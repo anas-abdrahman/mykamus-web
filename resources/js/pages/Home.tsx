@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import EntryCard from '../components/EntryCard';
 import Icon from '../components/Icon';
@@ -30,6 +30,22 @@ export default function Home({
     const [shownEntries, setShownEntries] = useState(results);
     const [nextOffset, setNextOffset] = useState(firstNextOffset);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [isPinned, setIsPinned] = useState(false);
+    const topMarker = useRef<HTMLDivElement>(null);
+
+    // The search box stays at the top while you scroll the results; once you have scrolled, it shrinks to the field only.
+    useEffect(() => {
+        const marker = topMarker.current;
+        if (!hasSearched || !marker) {
+            setIsPinned(false);
+            return;
+        }
+
+        const observer = new IntersectionObserver(([entry]) => setIsPinned(!entry.isIntersecting));
+        observer.observe(marker);
+
+        return () => observer.disconnect();
+    }, [hasSearched]);
 
     useEffect(() => {
         setShownEntries(results);
@@ -58,7 +74,7 @@ export default function Home({
     return (
         <>
             {hasSearched ? (
-                <div className="top-space" />
+                <div className="top-space" ref={topMarker} />
             ) : (
                 <section className="welcome">
                     <h1>Welcome!</h1>
@@ -66,7 +82,9 @@ export default function Home({
                 </section>
             )}
 
-            <SearchCard query={query} language={language} />
+            <div className={hasSearched ? `search-pin ${isPinned ? 'pinned' : ''}` : undefined}>
+                <SearchCard query={query} language={language} />
+            </div>
 
             {!hasSearched && (
                 <>

@@ -201,6 +201,33 @@ main {
 .top-space {
     height: 8px;
 }
+.search-pin {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+}
+.search-pin.pinned::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0 -6px;
+    background: linear-gradient(#dceeff 75%, rgba(220, 238, 255, 0));
+    pointer-events: none;
+}
+.search-pin .seg {
+    transition:
+        max-height 0.25s,
+        opacity 0.2s,
+        margin 0.25s;
+    max-height: 120px;
+}
+.search-pin.pinned .seg {
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+    padding-block: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
 .searchcard {
     position: relative;
     z-index: 10;
