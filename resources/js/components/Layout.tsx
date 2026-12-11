@@ -126,17 +126,13 @@ export default function Layout({ children, wide = false }: { children: ReactNode
             <main className={wide ? 'wide' : ''}>{children}</main>
             <footer className="foot">
                 <nav className="foot-links" aria-label="More">
-                    <Link href="/developers">
-                        <Icon name="code" /> API
-                    </Link>
-                    <Link href="/about">
-                        <Icon name="info" /> About
-                    </Link>
+                    <Link href="/developers">API</Link>
+                    <Link href="/about">About</Link>
                     <a href={playStore} target="_blank" rel="noopener noreferrer">
-                        <Icon name="phone" /> Android
+                        Android app
                     </a>
                     <a href={repository} target="_blank" rel="noopener noreferrer">
-                        <Icon name="github" /> GitHub
+                        GitHub
                     </a>
                 </nav>
                 <p>© MyNasmah · Arabic · Malay · English dictionary</p>
