@@ -8,11 +8,78 @@
         <link rel="icon" href="/img/icon-512.png">
         <link rel="preload" href="/fonts/amiri_regular.ttf" as="font" type="font/ttf" crossorigin>
         <script>document.documentElement.style.setProperty('--ts', localStorage.getItem('textScale') || '1');</script>
+        <script>
+            // The intro plays once per browser session, and not for people who asked for less motion.
+            (function () {
+                try {
+                    if (!sessionStorage.getItem('splash') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        sessionStorage.setItem('splash', '1');
+                        document.documentElement.classList.add('splash');
+                        window.splashStartedAt = performance.now();
+                    }
+                } catch (error) {}
+            })();
+        </script>
+        <style>
+            /* Branded intro, inline so it paints with the very first frame (before any stylesheet or script loads). */
+            #splash { display: none; position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none; }
+            html.splash { overflow: hidden; }
+            html.splash #splash { display: block; animation: splash-failsafe 0s 9s forwards; }
+            html.splash .brand img { opacity: 0; }
+            .sp-bg { position: absolute; inset: 0; background: linear-gradient(#D9EDFF, #F7FAFF 35%, #AECDF0); transition: opacity .62s .16s; }
+            .sp-wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 180px; animation: sp-wave .7s ease-out both; }
+            .sp-column { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Poppins, system-ui, sans-serif; }
+            .sp-stage { position: relative; width: 280px; height: 236px; display: grid; place-items: center; }
+            .sp-glow { position: absolute; width: 280px; height: 280px; animation: sp-glow-in .8s .1s ease-out both; }
+            .sp-glow i { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(18,101,200,.4), rgba(18,101,200,0)); animation: sp-breathe 1.4s .9s ease-in-out infinite alternate; }
+            .sp-tile { position: relative; width: 184px; height: 184px; border-radius: 40px; overflow: hidden; background: #fff; box-shadow: 0 14px 34px -10px rgba(5,42,102,.45); animation: sp-tile .7s .08s cubic-bezier(.34,1.56,.64,1) both; will-change: transform; }
+            .sp-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+            .sp-spark { position: absolute; fill: #1265C8; animation: sp-spark .42s cubic-bezier(.34,1.8,.64,1) both; }
+            .sp-spark i { display: block; animation: sp-twinkle .8s .9s ease-in-out infinite alternate; }
+            .sp-spark.s1 { top: 4px; right: 18px; width: 26px; height: 26px; animation-delay: .52s; }
+            .sp-spark.s2 { top: 20px; left: 26px; width: 16px; height: 16px; animation-delay: .66s; }
+            .sp-spark.s3 { bottom: 14px; right: 26px; width: 20px; height: 20px; animation-delay: .8s; }
+            .sp-title { margin-top: 8px; font-size: 30px; font-weight: 700; color: #092B55; animation: sp-rise .42s .42s ease-out both; }
+            .sp-tagline { margin-top: 8px; display: flex; gap: 8px; color: #4A607C; font-size: 15px; }
+            .sp-tagline b { color: #1265C8; font-weight: 700; animation: sp-rise .38s ease-out both; }
+            .sp-tagline b:nth-of-type(1) { animation-delay: .64s; }
+            .sp-tagline b:nth-of-type(2) { animation-delay: .77s; }
+            .sp-tagline b:nth-of-type(3) { animation-delay: .9s; }
+            .sp-fade { transition: opacity .22s; }
+            #splash.leaving .sp-fade { opacity: 0; }
+            #splash.leaving .sp-bg { opacity: 0; }
+            @keyframes splash-failsafe { to { visibility: hidden; } }
+            @keyframes sp-wave { from { opacity: 0; transform: translateY(120px); } }
+            @keyframes sp-glow-in { from { opacity: 0; transform: scale(.5); } }
+            @keyframes sp-breathe { to { transform: scale(1.1); } }
+            @keyframes sp-tile { from { opacity: 0; transform: scale(.5) rotate(-8deg); } }
+            @keyframes sp-spark { from { opacity: 0; transform: scale(0); } }
+            @keyframes sp-twinkle { to { opacity: .35; } }
+            @keyframes sp-rise { from { opacity: 0; transform: translateY(12px); } }
+        </style>
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         {{ inertia_head }}
     </head>
     <body>
+        <div id="splash" aria-hidden="true">
+            <div class="sp-bg"></div>
+            <svg class="sp-wave sp-fade" viewBox="0 0 360 180" preserveAspectRatio="none">
+                <path fill="#38A6E8" fill-opacity=".15" d="M0,70 C70,20 130,110 210,78 C265,56 315,26 360,44 L360,180 L0,180 Z"/>
+                <path fill="#1265C8" fill-opacity=".3" d="M0,112 C80,82 150,140 240,108 C290,90 330,78 360,86 L360,180 L0,180 Z"/>
+            </svg>
+            <div class="sp-column">
+                <div class="sp-stage">
+                    <div class="sp-glow sp-fade"><i></i></div>
+                    <div class="sp-tile"><img src="/img/logo.jpg" alt="" width="184" height="184"></div>
+                    <div class="sp-spark s1 sp-fade"><i><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12,0 L14.6,9.4 L24,12 L14.6,14.6 L12,24 L9.4,14.6 L0,12 L9.4,9.4 Z"/></svg></i></div>
+<div class="sp-spark s2 sp-fade"><i><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12,0 L14.6,9.4 L24,12 L14.6,14.6 L12,24 L9.4,14.6 L0,12 L9.4,9.4 Z"/></svg></i></div>
+<div class="sp-spark s3 sp-fade"><i><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12,0 L14.6,9.4 L24,12 L14.6,14.6 L12,24 L9.4,14.6 L0,12 L9.4,9.4 Z"/></svg></i></div>
+                </div>
+                <div class="sp-title sp-fade">MyKamus</div>
+                <div class="sp-tagline sp-fade"><b>Arab</b><span>·</span><b>Melayu</b><span>·</span><b>English</b></div>
+            </div>
+        </div>
         {{ inertia }}
     </body>
 </html>

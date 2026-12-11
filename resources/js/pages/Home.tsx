@@ -76,9 +76,6 @@ export default function Home({
                             <Icon name="history" /> History
                         </Link>
                     </div>
-                    <p className="kbd">
-                        Press <kbd>/</kbd> to search
-                    </p>
                 </>
             )}
 

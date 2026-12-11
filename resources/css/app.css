@@ -450,28 +450,6 @@ main {
 .alts a:active {
     transform: scale(0.95);
 }
-.kbd {
-    display: none;
-    text-align: center;
-    color: var(--muted);
-    font-size: 0.8rem;
-    margin: 22px 0 0;
-}
-kbd {
-    font:
-        600 0.75rem Poppins,
-        sans-serif;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-bottom-width: 2px;
-    border-radius: 6px;
-    padding: 1px 7px;
-}
-@media (hover: hover) and (pointer: fine) {
-    .kbd {
-        display: block;
-    }
-}
 @keyframes float {
     50% {
         transform: translateY(-6px);

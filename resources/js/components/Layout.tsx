@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useStored } from '../lib/storage';
 import { onToast } from '../lib/toast';
 import Icon from './Icon';
+import SplashFlight from './SplashFlight';
 
 export default function Layout({ children }: { children: ReactNode }) {
     const [message, setMessage] = useState('');
@@ -67,6 +68,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
     return (
         <>
+            <SplashFlight />
             <header className="bar">
                 <details className="menu" ref={menuRef}>
                     <summary aria-label="Open menu">
