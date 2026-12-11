@@ -700,6 +700,16 @@ mark {
 .list .card {
     margin: 12px 0;
 }
+.foot-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    vertical-align: middle;
+}
+.foot-github .i {
+    width: 16px;
+    height: 16px;
+}
 .foot {
     text-align: center;
     padding: 16px;

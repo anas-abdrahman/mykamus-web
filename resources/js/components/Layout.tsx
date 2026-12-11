@@ -7,6 +7,8 @@ import { onToast } from '../lib/toast';
 import Icon from './Icon';
 import SplashFlight from './SplashFlight';
 
+const repository = 'https://github.com/anas-abdrahman/mykamus-web';
+
 export default function Layout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
     const [message, setMessage] = useState('');
     const [visible, setVisible] = useState(false);
@@ -91,8 +93,15 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                                 <Icon name="download" /> Install app
                             </button>
                         )}
-                        <Link href="/about">About</Link>
-                        <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">Android app</a>
+                        <Link href="/about">
+                            <Icon name="info" /> About
+                        </Link>
+                        <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">
+                            <Icon name="phone" /> Android app
+                        </a>
+                        <a href={repository} target="_blank" rel="noopener noreferrer">
+                            <Icon name="github" /> Open source on GitHub
+                        </a>
                     </nav>
                 </details>
                 <Link className="brand" href="/">
@@ -102,7 +111,10 @@ export default function Layout({ children, wide = false }: { children: ReactNode
             </header>
             <main className={wide ? 'wide' : ''}>{children}</main>
             <footer className="foot">
-                © MyNasmah · <Link href="/developers">API</Link> · <Link href="/about">About</Link>
+                © MyNasmah · <Link href="/developers">API</Link> · <Link href="/about">About</Link> ·{' '}
+                <a className="foot-github" href={repository} target="_blank" rel="noopener noreferrer">
+                    <Icon name="github" /> Open source
+                </a>
             </footer>
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
