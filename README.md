@@ -1,34 +1,78 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# MyKamus Web
 
-## About Laravel
+An Arabic · Malay · English dictionary on the web, with more than 79,000 entries and a **free public API**.
+It is the web companion of the MyKamus Android app.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+![Search](docs/images/web-search.png)
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Search in Arabic, Malay or English, with suggestions as you type and "Did you mean" for misspellings
+- Result count, paging, favourites and history
+- Entry pages with their own URL, plus a sitemap for search engines
+- Light theme, a splash screen and smooth transitions, matching the mobile app
+- Keyboard: `/` focuses the search box, `Esc` clears it
+- **Free public API** (`/api/v1`) with an OpenAPI 3.1 spec and live documentation at `/developers`
 
-## Learning Laravel
+![API documentation](docs/images/web-api-docs.png)
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+## Built with
 
-## Code of Conduct
+[Laravel for Rust](https://laravel.com/rust/docs) · Inertia v3 · React 19 · TypeScript · Vite · SQLite (the dictionary is loaded in memory)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Run it locally
 
-## Security Vulnerabilities
+You need Rust and Node.js.
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+```bash
+cp .env.example .env
+npm install
+cargo run -- key:generate   # if APP_KEY is empty
+cargo run -- migrate
+npm run dev                 # server, queue worker and Vite together
+```
 
-## License
+Then open the address printed by the server (`SERVER_PORT` in `.env`).
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Useful commands:
+
+```bash
+cargo test            # API and page tests
+npm run check         # format + lint
+npm run types:check   # TypeScript
+npm run build         # production assets
+```
+
+## The API
+
+Base URL: `https://<your-host>/api/v1`. No key, no sign-up, CORS open, 120 requests per minute per IP.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /search` | Search entries (paged with `next_offset`) |
+| `GET /words/{id}` | One entry |
+| `GET /words?ids=1,2,3` | Several entries at once |
+| `GET /suggest` | Autocomplete |
+| `GET /translate` | Translate a word between the three languages |
+| `GET /spellcheck` | Suggest corrections |
+| `GET /random` | A random entry |
+| `GET /stats` | Dictionary facts |
+| `GET /openapi.json` | The machine-readable spec |
+
+```bash
+curl "https://<your-host>/api/v1/search?query=kitab&language=ms&limit=2"
+```
+
+The full guide, with a live "try it" for every endpoint, is at `/developers`.
+
+## Deploying
+
+```bash
+npm run build
+cargo build --release
+cargo run --release -- migrate   # needed once: the rate limiter uses the database cache
+```
+
+## Licence
+
+See [LICENSE.md](LICENSE.md).
