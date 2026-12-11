@@ -66,6 +66,27 @@ export default function Layout({ children, wide = false }: { children: ReactNode
         return () => document.removeEventListener('keydown', onKey);
     }, []);
 
+    // The menu closes when you press anywhere outside it, or Esc.
+    useEffect(() => {
+        const closeOutside = (event: PointerEvent) => {
+            if (menuRef.current?.open && !menuRef.current.contains(event.target as Node)) menuRef.current.open = false;
+        };
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && menuRef.current?.open) {
+                menuRef.current.open = false;
+                menuRef.current.querySelector('summary')?.focus();
+            }
+        };
+
+        document.addEventListener('pointerdown', closeOutside);
+        document.addEventListener('keydown', closeOnEscape);
+
+        return () => {
+            document.removeEventListener('pointerdown', closeOutside);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, []);
+
     const closeMenu = () => {
         if (menuRef.current) menuRef.current.open = false;
     };

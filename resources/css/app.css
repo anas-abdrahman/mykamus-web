@@ -126,6 +126,9 @@ main {
     cursor: pointer;
     color: var(--text);
 }
+.menu summary:focus:not(:focus-visible) {
+    outline: none;
+}
 .menu summary::-webkit-details-marker {
     display: none;
 }
@@ -147,11 +150,16 @@ main {
     display: flex;
     flex-direction: column;
 }
+.menu nav .i {
+    width: 22px;
+    height: 22px;
+    color: var(--primary);
+}
 .menu nav a,
 .menu nav button {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     padding: 11px 14px;
     border-radius: 12px;
     color: var(--text);
@@ -704,11 +712,12 @@ mark {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    vertical-align: middle;
+    line-height: 1;
+    vertical-align: bottom;
 }
 .foot-github .i {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 .foot {
     text-align: center;

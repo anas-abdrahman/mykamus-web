@@ -27,7 +27,8 @@ export type IconName = keyof typeof paths;
 export default function Icon({ name, className = '' }: { name: IconName; className?: string }) {
     return (
         <svg className={`i ${className}`} viewBox="0 0 24 24" aria-hidden="true">
-            <path d={paths[name]} />
+            {/* The GitHub mark fills its whole square, so it is drawn a little smaller to look as big as the others. */}
+            <path d={paths[name]} transform={name === 'github' ? 'translate(2.2 2.2) scale(.82)' : undefined} />
         </svg>
     );
 }
