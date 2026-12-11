@@ -1,0 +1,14 @@
+target
+node_modules
+public/build
+public/hot
+bootstrap/ssr
+storage
+.git
+.idea
+.vscode
+.env
+.env.*
+docs
+tests
+*.md

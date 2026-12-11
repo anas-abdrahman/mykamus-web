@@ -80,6 +80,18 @@ node bootstrap/ssr/app.js         # keep running beside the app (port 13714)
 Set `INERTIA_SSR=true` and `APP_URL` (used for canonical links, the sitemap and share pictures) in the production `.env`.
 If the SSR process is down the site still works: pages are then rendered in the browser.
 
+### Docker / Coolify
+
+The repository has a `Dockerfile` (it builds the assets, the Rust binary, and runs the SSR process beside it).
+In Coolify choose the **Dockerfile** build pack, port **3000**, and set these environment variables:
+
+```
+APP_KEY=...        # cargo run -- key:generate --show
+APP_URL=https://your-domain
+```
+
+Mount a persistent volume at `/app/storage` to keep the cache across deploys.
+
 ## Licence
 
 See [LICENSE.md](LICENSE.md).
