@@ -11,6 +11,9 @@ It is the web companion of the MyKamus Android app.
 - Result count, paging, favourites and history
 - Entry pages with their own URL, plus a sitemap for search engines
 - Light theme, a splash screen and smooth transitions, matching the mobile app
+- Server-side rendering, so search engines see every word page as real HTML
+- Installable as an app (PWA), and words you have opened still work offline
+- A share picture for every word (`/og/{slug}`), drawn on demand, for WhatsApp, Telegram, X and Facebook
 - Keyboard: `/` focuses the search box, `Esc` clears it
 - **Free public API** (`/api/v1`) with an OpenAPI 3.1 spec and live documentation at `/developers`
 
@@ -68,10 +71,14 @@ The full guide, with a live "try it" for every endpoint, is at `/developers`.
 ## Deploying
 
 ```bash
-npm run build
+npm run build:ssr                 # browser assets and the server-rendering bundle
 cargo build --release
-cargo run --release -- migrate   # needed once: the rate limiter uses the database cache
+cargo run --release -- migrate    # needed once: the rate limiter uses the database cache
+node bootstrap/ssr/app.js         # keep running beside the app (port 13714)
 ```
+
+Set `INERTIA_SSR=true` and `APP_URL` (used for canonical links, the sitemap and share pictures) in the production `.env`.
+If the SSR process is down the site still works: pages are then rendered in the browser.
 
 ## Licence
 

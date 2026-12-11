@@ -1,6 +1,6 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
-use laravel::head::{Head, OgType, Robots};
+use laravel::head::{Head, OgType, Robots, TwitterCard};
 use laravel::http::middleware::Throttle;
 
 use crate::routes;
@@ -28,6 +28,8 @@ pub fn configure() -> ApplicationBuilder {
                     .description("Free online Arabic–Malay–English dictionary with more than 79,000 entries. Search in three languages, with diacritics and pronunciation.")
                     .canonical()
                     .og_type(OgType::Website)
+                    .og_image(crate::http::handlers::kamus::share_card("/og", "MyKamus: Arabic, Malay and English dictionary"))
+                    .twitter_card(TwitterCard::SummaryLargeImage)
                     .og_site_name(&config.app.name),
             );
             head.errors(Head::new().robots([Robots::NoIndex, Robots::Follow]));

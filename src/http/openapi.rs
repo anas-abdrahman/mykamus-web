@@ -8,10 +8,24 @@ fn parameter(name: &str, location: &str, description: &str, required: bool, sche
 }
 
 fn language_parameter(name: &str, description: &str, required: bool, example: &str) -> Value {
-    parameter(name, "query", description, required, json!({ "type": "string", "enum": ["ar", "ms", "en"] }), json!(example))
+    parameter(
+        name,
+        "query",
+        description,
+        required,
+        json!({ "type": "string", "enum": ["ar", "ms", "en"] }),
+        json!(example),
+    )
 }
 
-fn operation(id: &str, summary: &str, description: &str, parameters: Vec<Value>, schema: &str, example: Value) -> Value {
+fn operation(
+    id: &str,
+    summary: &str,
+    description: &str,
+    parameters: Vec<Value>,
+    schema: &str,
+    example: Value,
+) -> Value {
     let mut responses = json!({
         "200": {
             "description": "Success",

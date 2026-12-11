@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light" />
+        <title>Offline — MyKamus</title>
+        <style>
+            @font-face {
+                font-family: Poppins;
+                src: url(/fonts/poppins_medium.ttf);
+                font-weight: 500;
+            }
+            body {
+                margin: 0;
+                min-height: 100dvh;
+                display: grid;
+                place-items: center;
+                text-align: center;
+                padding: 24px;
+                font:
+                    500 16px Poppins,
+                    system-ui,
+                    sans-serif;
+                color: #0b2a55;
+                background: linear-gradient(#d9edff, #f7faff 45%, #aecdf0);
+            }
+            img {
+                width: 96px;
+                height: 96px;
+                border-radius: 24px;
+                box-shadow: 0 16px 30px -12px rgba(5, 42, 102, 0.5);
+            }
+            h1 {
+                margin: 20px 0 6px;
+                font-size: 1.5rem;
+            }
+            p {
+                margin: 0 0 22px;
+                color: #4a6283;
+            }
+            button {
+                border: 0;
+                border-radius: 999px;
+                padding: 12px 28px;
+                background: #1265c8;
+                color: #fff;
+                font: inherit;
+                font-weight: 600;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <img src="/img/icon-512.png" alt="" />
+            <h1>You are offline</h1>
+            <p>This page was not saved yet.<br />Words you opened before still work.</p>
+            <button onclick="location.reload()">Try again</button>
+        </main>
+    </body>
+</html>

@@ -1,10 +1,10 @@
-use laravel::head::{self, Head, Robots};
+use laravel::head::{self, Head, ImageType, OgImage, Robots, TwitterCard};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::dictionary::{self, Language};
-use crate::http::openapi;
+use crate::http::{og_image, openapi};
 
 const PAGE_SIZE: usize = 30;
 
@@ -85,7 +85,12 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
     head::merge(
         Head::new()
             .title(format!("{word} — {}", entry.malay))
-            .description(format!("{word} — Malay: {}. English: {}.", entry.malay, entry.english)),
+            .description(format!("{word} — Malay: {}. English: {}.", entry.malay, entry.english))
+            .og_image(share_card(
+                &format!("/og/{}", entry.slug),
+                &format!("{word}: {} in Malay, {} in English", entry.malay, entry.english),
+            ))
+            .twitter_card(TwitterCard::SummaryLargeImage),
     );
 
     Ok(inertia::render("Word", props! { entry }))
@@ -114,7 +119,9 @@ pub async fn about() -> Page {
 
 /// A different word every time, for the "Random" shortcut.
 pub async fn random() -> Redirect {
-    let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos() as u64);
+    let seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos() as u64);
 
     Redirect::to(format!("/word/{}", dictionary::get().random(seed).slug))
 }
@@ -126,7 +133,10 @@ pub async fn developers() -> Page {
             .description("A free, key-less JSON API for the MyKamus Arabic–Malay–English dictionary: search, suggestions, translation and spell-check."),
     );
 
-    inertia::render("Developers", props! { spec => openapi::spec(&base_url()), base_url => base_url() })
+    inertia::render(
+        "Developers",
+        props! { spec => openapi::spec(&base_url()), base_url => base_url() },
+    )
 }
 
 pub async fn sitemap_index() -> Response {
@@ -166,6 +176,48 @@ pub async fn sitemap(Params(page): Params<usize>) -> laravel::Result<Response> {
 }
 
 const SITEMAP_SIZE: usize = 40_000;
+
+/// The picture other apps show when a link is shared.
+pub(crate) fn share_card(path: &str, description: &str) -> OgImage {
+    OgImage::new(format!("{}{path}", base_url()))
+        .mime(ImageType::Png)
+        .size(og_image::WIDTH, og_image::HEIGHT)
+        .alt(description)
+}
+
+/// The share picture of one word, drawn on demand and then kept.
+pub async fn share_picture(Params(slug): Params<String>) -> laravel::Result<Response> {
+    let id = slug
+        .split('-')
+        .next()
+        .and_then(|id| id.parse::<u32>().ok())
+        .or_abort(404)?;
+    let entry = dictionary::get().find(id).or_abort(404)?;
+
+    // Drawing takes a moment of CPU, so it runs away from the server's request threads.
+    let picture = tokio::task::spawn_blocking(move || og_image::for_entry(entry))
+        .await
+        .ok()
+        .flatten()
+        .or_abort(500)?;
+
+    Ok(png_response(&picture))
+}
+
+/// The share picture of the whole site.
+pub async fn share_picture_of_site() -> laravel::Result<Response> {
+    let picture = og_image::for_site().or_abort(500)?;
+
+    Ok(png_response(&picture))
+}
+
+fn png_response(picture: &[u8]) -> Response {
+    picture
+        .to_vec()
+        .into_response()
+        .with_header("content-type", "image/png")
+        .with_header("cache-control", "public, max-age=86400")
+}
 
 pub(super) fn base_url() -> String {
     std::env::var("APP_URL")

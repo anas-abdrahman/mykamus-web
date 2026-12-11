@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { useInstall } from '../lib/install';
 import { useStored } from '../lib/storage';
 import { onToast } from '../lib/toast';
 import Icon from './Icon';
@@ -11,6 +12,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
     const [visible, setVisible] = useState(false);
     const menuRef = useRef<HTMLDetailsElement>(null);
     const textScale = useStored<number>('textScale', 1);
+    const { canInstall, install } = useInstall();
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -84,6 +86,11 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                         <Link href="/developers">
                             <Icon name="code" /> API for developers
                         </Link>
+                        {canInstall && (
+                            <button type="button" onClick={() => void install()}>
+                                <Icon name="download" /> Install app
+                            </button>
+                        )}
                         <Link href="/about">About</Link>
                         <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">Android app</a>
                     </nav>

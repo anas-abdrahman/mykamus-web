@@ -147,7 +147,8 @@ main {
     display: flex;
     flex-direction: column;
 }
-.menu nav a {
+.menu nav a,
+.menu nav button {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -156,7 +157,16 @@ main {
     color: var(--text);
     font-weight: 500;
 }
-.menu nav a:hover {
+.menu nav button {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+}
+.menu nav a:hover,
+.menu nav button:hover {
     background: var(--tint);
 }
 .welcome {

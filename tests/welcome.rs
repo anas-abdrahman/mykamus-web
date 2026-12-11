@@ -113,10 +113,42 @@ async fn pages_set_no_cookies(app: Application) {
 
 #[laravel::test]
 async fn the_developer_page_is_public(app: Application) {
-    app.get("/developers").await.assert_inertia().component("Developers").has("base_url");
+    app.get("/developers")
+        .await
+        .assert_inertia()
+        .component("Developers")
+        .has("base_url");
 }
 
 #[laravel::test]
 async fn random_goes_to_a_word_page(app: Application) {
     app.get("/random").await.assert_redirect();
+}
+
+#[laravel::test]
+async fn a_word_has_its_own_share_picture(app: Application) {
+    let response = app.get("/og/41204-buku").await;
+    response.assert_ok();
+    assert_eq!(response.header("content-type").as_deref(), Some("image/png"));
+    assert!(response.header("cache-control").is_some_and(|value| value.contains("max-age")));
+
+    app.get("/og").await.assert_ok();
+    app.get("/og/99999999-nope").await.assert_status(404);
+}
+
+#[laravel::test]
+async fn a_word_page_points_to_its_share_picture(app: Application) {
+    app.get("/word/41204-buku")
+        .await
+        .assert_ok()
+        .assert_see("/og/41204-buku")
+        .assert_see("summary_large_image");
+}
+
+#[laravel::test]
+async fn the_site_can_be_installed_as_an_app(app: Application) {
+    app.get("/").await.assert_ok().assert_see("/manifest.json");
+    app.get("/manifest.json").await.assert_ok().assert_see("standalone");
+    app.get("/sw.js").await.assert_ok();
+    app.get("/offline.html").await.assert_ok();
 }

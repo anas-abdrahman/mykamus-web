@@ -1,0 +1,23 @@
+{
+    "name": "MyKamus: Arabic, Malay and English dictionary",
+    "short_name": "MyKamus",
+    "description": "Free Arabic–Malay–English dictionary with more than 79,000 entries.",
+    "id": "/",
+    "start_url": "/?source=pwa",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#D9EDFF",
+    "theme_color": "#D9EDFF",
+    "lang": "en",
+    "categories": ["education", "books", "reference"],
+    "icons": [
+        { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Favorites", "url": "/favorites", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Random word", "url": "/random", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
+    ]
+}

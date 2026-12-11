@@ -28,7 +28,10 @@ struct Word<'a> {
 }
 
 fn word(entry: &Entry) -> Word<'_> {
-    Word { url: format!("{}/word/{}", base_url(), entry.slug), entry }
+    Word {
+        url: format!("{}/word/{}", base_url(), entry.slug),
+        entry,
+    }
 }
 
 fn words<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<Word<'a>> {
@@ -36,7 +39,9 @@ fn words<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<Word<'a>> {
 }
 
 fn cached<T: Serialize>(body: T, seconds: u32) -> Response {
-    Json(body).into_response().with_header("cache-control", format!("public, max-age={seconds}"))
+    Json(body)
+        .into_response()
+        .with_header("cache-control", format!("public, max-age={seconds}"))
 }
 
 fn fresh<T: Serialize>(body: T) -> Response {
@@ -133,13 +138,26 @@ struct WordsResponse<'a> {
 }
 
 pub async fn batch(Query(params): Query<IdsParams>) -> laravel::Result<Response> {
-    let ids: Vec<u32> = params.ids.split(',').filter_map(|id| id.trim().parse().ok()).take(WORDS_MAX_IDS).collect();
+    let ids: Vec<u32> = params
+        .ids
+        .split(',')
+        .filter_map(|id| id.trim().parse().ok())
+        .take(WORDS_MAX_IDS)
+        .collect();
 
     if ids.is_empty() {
-        laravel::abort!(422, "The `ids` parameter is required: a comma-separated list of entry ids.");
+        laravel::abort!(
+            422,
+            "The `ids` parameter is required: a comma-separated list of entry ids."
+        );
     }
 
-    Ok(cached(WordsResponse { results: words(dictionary::get().find_many(&ids)) }, ONE_HOUR))
+    Ok(cached(
+        WordsResponse {
+            results: words(dictionary::get().find_many(&ids)),
+        },
+        ONE_HOUR,
+    ))
 }
 
 #[laravel::query]
@@ -160,16 +178,32 @@ struct SuggestResponse<'a> {
 pub async fn suggest(Query(params): Query<SuggestParams>) -> laravel::Result<Response> {
     let query = required_query(&params.query)?;
     let language = language_of(query, params.language.as_deref())?;
-    let limit = params.limit.unwrap_or(SUGGEST_DEFAULT_LIMIT).clamp(1, SUGGEST_MAX_LIMIT);
+    let limit = params
+        .limit
+        .unwrap_or(SUGGEST_DEFAULT_LIMIT)
+        .clamp(1, SUGGEST_MAX_LIMIT);
 
-    let suggestions = if query.chars().count() < 2 { Vec::new() } else { dictionary::get().suggest(query, language, limit) };
+    let suggestions = if query.chars().count() < 2 {
+        Vec::new()
+    } else {
+        dictionary::get().suggest(query, language, limit)
+    };
 
-    Ok(cached(SuggestResponse { query, language: language.code(), suggestions }, FIVE_MINUTES))
+    Ok(cached(
+        SuggestResponse {
+            query,
+            language: language.code(),
+            suggestions,
+        },
+        FIVE_MINUTES,
+    ))
 }
 
 pub async fn random() -> Response {
     let dictionary = dictionary::get();
-    let seed = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos() as u64);
+    let seed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos() as u64);
 
     fresh(word(dictionary.random(seed)))
 }
@@ -213,10 +247,21 @@ pub async fn translate(Query(params): Query<TranslateParams>) -> laravel::Result
         .into_iter()
         .filter(|entry| !text_in(entry, to).is_empty() && seen.insert(text_in(entry, to).to_lowercase()))
         .take(TRANSLATE_LIMIT)
-        .map(|entry| Translation { text: text_in(entry, to), entry: word(entry) })
+        .map(|entry| Translation {
+            text: text_in(entry, to),
+            entry: word(entry),
+        })
         .collect();
 
-    Ok(cached(TranslateResponse { query, from: from.code(), to: to.code(), translations }, FIVE_MINUTES))
+    Ok(cached(
+        TranslateResponse {
+            query,
+            from: from.code(),
+            to: to.code(),
+            translations,
+        },
+        FIVE_MINUTES,
+    ))
 }
 
 #[derive(Serialize)]
@@ -233,9 +278,21 @@ pub async fn spellcheck(Query(params): Query<SuggestParams>) -> laravel::Result<
     let dictionary = dictionary::get();
 
     let correct = dictionary.search(query, language, 0, 1).1 > 0;
-    let suggestions = if correct { Vec::new() } else { dictionary.did_you_mean(query, language, 5) };
+    let suggestions = if correct {
+        Vec::new()
+    } else {
+        dictionary.did_you_mean(query, language, 5)
+    };
 
-    Ok(cached(SpellcheckResponse { query, language: language.code(), correct, suggestions }, FIVE_MINUTES))
+    Ok(cached(
+        SpellcheckResponse {
+            query,
+            language: language.code(),
+            correct,
+            suggestions,
+        },
+        FIVE_MINUTES,
+    ))
 }
 
 #[derive(Serialize)]
@@ -256,9 +313,18 @@ pub async fn stats() -> Response {
         Stats {
             entries: dictionary::get().len(),
             languages: [
-                LanguageInfo { code: "ar", name: "Arabic" },
-                LanguageInfo { code: "ms", name: "Malay" },
-                LanguageInfo { code: "en", name: "English" },
+                LanguageInfo {
+                    code: "ar",
+                    name: "Arabic",
+                },
+                LanguageInfo {
+                    code: "ms",
+                    name: "Malay",
+                },
+                LanguageInfo {
+                    code: "en",
+                    name: "English",
+                },
             ],
             api_version: "1",
         },
