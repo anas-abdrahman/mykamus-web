@@ -209,8 +209,12 @@ main {
 .search-pin.pinned::before {
     content: '';
     position: absolute;
-    inset: -8px 0 -6px;
-    background: linear-gradient(#dceeff 75%, rgba(220, 238, 255, 0));
+    z-index: -1;
+    inset: -10px -16px -18px;
+    /* Same colours as the fixed page background at the top of the screen, so the band cannot be seen, only what it hides. */
+    background: linear-gradient(var(--hero-a), color-mix(in srgb, var(--hero-a), var(--bg) 30%));
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
     pointer-events: none;
 }
 .search-pin .seg {
