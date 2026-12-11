@@ -2,12 +2,11 @@ import { Link, router } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useInstall } from '../lib/install';
+import { playStore, repository } from '../lib/links';
 import { useStored } from '../lib/storage';
 import { onToast } from '../lib/toast';
 import Icon from './Icon';
 import SplashFlight from './SplashFlight';
-
-const repository = 'https://github.com/anas-abdrahman/mykamus-web';
 
 export default function Layout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
     const [message, setMessage] = useState('');
@@ -117,7 +116,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                         <Link href="/about">
                             <Icon name="info" /> About
                         </Link>
-                        <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">
+                        <a href={playStore}>
                             <Icon name="phone" /> Android app
                         </a>
                         <a href={repository} target="_blank" rel="noopener noreferrer">
@@ -132,10 +131,21 @@ export default function Layout({ children, wide = false }: { children: ReactNode
             </header>
             <main className={wide ? 'wide' : ''}>{children}</main>
             <footer className="foot">
-                © MyNasmah · <Link href="/developers">API</Link> · <Link href="/about">About</Link> ·{' '}
-                <a className="foot-github" href={repository} target="_blank" rel="noopener noreferrer">
-                    <Icon name="github" /> Open source
-                </a>
+                <nav className="foot-links" aria-label="More">
+                    <Link href="/developers">
+                        <Icon name="code" /> API
+                    </Link>
+                    <Link href="/about">
+                        <Icon name="info" /> About
+                    </Link>
+                    <a href={playStore} target="_blank" rel="noopener noreferrer">
+                        <Icon name="phone" /> Android
+                    </a>
+                    <a href={repository} target="_blank" rel="noopener noreferrer">
+                        <Icon name="github" /> GitHub
+                    </a>
+                </nav>
+                <p>© MyNasmah · Arabic · Malay · English dictionary</p>
             </footer>
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
