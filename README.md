@@ -90,6 +90,7 @@ APP_KEY=...        # cargo run -- key:generate --show
 APP_URL=https://your-domain
 ```
 
+`APP_URL` must be the exact domain the site is served on: requests for any other host name are rejected with 400.
 Mount a persistent volume at `/app/storage` to keep the cache across deploys.
 
 ## Licence

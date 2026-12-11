@@ -10,6 +10,12 @@ COPY resources ./resources
 COPY public ./public
 RUN npm run build:ssr
 
+# 1b. The packages the page renderer needs when it runs
+FROM node:24-bookworm-slim AS packages
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
 # 2. The Rust server
 FROM rust:1-bookworm AS server
 WORKDIR /app
@@ -30,6 +36,8 @@ RUN apt-get update \
 COPY --from=server /app/target/release/mykamus-web ./mykamus-web
 COPY --from=assets /app/public ./public
 COPY --from=assets /app/bootstrap ./bootstrap
+COPY --from=packages /app/node_modules ./node_modules
+COPY package.json ./package.json
 COPY resources/views ./resources/views
 COPY resources/data ./resources/data
 COPY docker-start.sh ./docker-start.sh
