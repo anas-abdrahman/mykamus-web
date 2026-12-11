@@ -111,6 +111,45 @@ impl Dictionary {
         (ranked.into_iter().skip(offset).take(limit).collect(), total)
     }
 
+    /// Words spelled almost like the text, for "did you mean". Only Malay and English have Latin spelling to compare.
+    pub fn did_you_mean(&self, query: &str, language: Language, limit: usize) -> Vec<String> {
+        if language == Language::Arabic {
+            return Vec::new();
+        }
+
+        let needle = normalize_latin(query);
+        let length = needle.chars().count();
+        let allowed = match length {
+            0..=2 => return Vec::new(),
+            3..=4 => 1,
+            5..=8 => 2,
+            _ => 3,
+        };
+
+        let mut best: Vec<(usize, String)> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+
+        for entry in &self.entries {
+            let text = if language == Language::Malay { &entry.malay } else { &entry.english };
+
+            for part in text.split([',', ';']) {
+                let word = part.trim();
+                let folded = normalize_latin(word);
+
+                if folded.chars().count().abs_diff(length) > allowed || folded == needle || !seen.insert(folded.clone()) {
+                    continue;
+                }
+
+                if let Some(distance) = edit_distance(&needle, &folded, allowed) {
+                    best.push((distance, word.to_string()));
+                }
+            }
+        }
+
+        best.sort_by(|a, b| (a.0, a.1.len()).cmp(&(b.0, b.1.len())));
+        best.into_iter().take(limit).map(|(_, word)| word).collect()
+    }
+
     /// Distinct headwords starting with the text, for the autocomplete list.
     pub fn suggest(&self, query: &str, language: Language, limit: usize) -> Vec<String> {
         let mut seen = std::collections::HashSet::new();
@@ -200,6 +239,32 @@ fn tier(haystack: &str, needle: &str, language: Language) -> Option<u8> {
     }
 
     Some(4)
+}
+
+/// Levenshtein distance, or `None` once it is certain to exceed `max`.
+fn edit_distance(a: &str, b: &str, max: usize) -> Option<usize> {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut previous: Vec<usize> = (0..=b.len()).collect();
+
+    for (i, ca) in a.iter().enumerate() {
+        let mut current = vec![i + 1];
+
+        for (j, cb) in b.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            current.push((previous[j] + cost).min(previous[j + 1] + 1).min(current[j] + 1));
+        }
+
+        if current.iter().all(|distance| *distance > max) {
+            return None;
+        }
+
+        previous = current;
+    }
+
+    let distance = previous[b.len()];
+
+    (distance <= max).then_some(distance)
 }
 
 fn first_meaning(text: &str) -> String {

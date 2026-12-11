@@ -16,6 +16,13 @@ pub struct Search {
 }
 
 #[derive(Serialize)]
+struct Alternative {
+    code: &'static str,
+    label: &'static str,
+    count: usize,
+}
+
+#[derive(Serialize)]
 struct Home<'a> {
     q: String,
     lang: &'static str,
@@ -23,6 +30,8 @@ struct Home<'a> {
     results: Vec<&'a Entry>,
     more_offset: Option<usize>,
     count: usize,
+    alternatives: Vec<Alternative>,
+    suggestions: Vec<String>,
     total: usize,
 }
 
@@ -38,10 +47,16 @@ pub async fn index(Query(search): Query<Search>) -> View {
         dictionary.search(&q, language, offset, PAGE_SIZE)
     };
 
+    let alternatives = if q.is_empty() || count > 0 { Vec::new() } else { other_languages(&q, language) };
+
+    let suggestions = if q.is_empty() || count > 0 { Vec::new() } else { dictionary.did_you_mean(&q, language, 3) };
+
     let page = Home {
         searched: !q.is_empty(),
         more_offset: (offset + PAGE_SIZE < count).then_some(offset + PAGE_SIZE),
         count,
+        alternatives,
+        suggestions,
         total: dictionary.len(),
         lang: language.code(),
         results,
@@ -138,10 +153,22 @@ fn xml_response(xml: String) -> Response {
     xml.into_response().with_header("content-type", "application/xml; charset=utf-8")
 }
 
+/// The other languages in which the same text does match, offered when the chosen one finds nothing.
+fn other_languages(q: &str, current: Language) -> Vec<Alternative> {
+    let dictionary = dictionary::get();
+
+    [(Language::Arabic, "Arab"), (Language::Malay, "Melayu"), (Language::English, "English")]
+        .into_iter()
+        .filter(|(language, _)| *language != current)
+        .map(|(language, label)| Alternative { code: language.code(), label, count: dictionary.search(q, language, 0, 0).1 })
+        .filter(|alternative| alternative.count > 0)
+        .collect()
+}
+
 fn pick_language(q: &str, requested: Option<&str>) -> Language {
     if dictionary::is_arabic(q) {
         return Language::Arabic;
     }
 
-    requested.and_then(Language::parse).filter(|language| *language != Language::Arabic).unwrap_or(Language::Malay)
+    requested.and_then(Language::parse).unwrap_or(Language::Malay)
 }

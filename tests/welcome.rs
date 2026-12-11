@@ -40,3 +40,19 @@ async fn pages_set_no_cookies(app: Application) {
     response.assert_ok();
     assert!(cookie.is_none());
 }
+
+#[laravel::test]
+async fn the_chosen_language_tab_is_kept(app: Application) {
+    app.get("/?q=maksimum&l=ar").await.assert_ok().assert_see("value=\"ar\" checked");
+    app.get("/?q=maksimum&l=ms").await.assert_ok().assert_see("value=\"ms\" checked");
+}
+
+#[laravel::test]
+async fn an_empty_result_offers_the_languages_that_do_match(app: Application) {
+    app.get("/?q=maksimum&l=ar").await.assert_ok().assert_see("No result found").assert_see("l=ms");
+}
+
+#[laravel::test]
+async fn a_misspelled_word_gets_suggestions(app: Application) {
+    app.get("/?q=maksmum&l=ms").await.assert_ok().assert_see("Did you mean").assert_see("Maksimum");
+}
