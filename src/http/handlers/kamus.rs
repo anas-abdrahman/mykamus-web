@@ -3,7 +3,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::dictionary::{self, Entry, Language};
+use crate::dictionary::{self, Language};
+use crate::http::openapi;
 
 const PAGE_SIZE: usize = 30;
 
@@ -20,12 +21,6 @@ struct Alternative {
     code: &'static str,
     label: &'static str,
     count: usize,
-}
-
-#[derive(Serialize)]
-pub struct Results<'a> {
-    pub results: Vec<&'a Entry>,
-    pub next_offset: Option<usize>,
 }
 
 pub async fn index(Query(search): Query<Search>) -> Page {
@@ -74,22 +69,6 @@ pub async fn index(Query(search): Query<Search>) -> Page {
     )
 }
 
-/// The next page of a search, for "load more".
-pub async fn more_results(Query(search): Query<Search>) -> Json<Results<'static>> {
-    let query = search.query.trim();
-    let language = pick_language(query, search.language.as_deref());
-    let offset = search.offset.unwrap_or(0);
-
-    let (results, result_count) = if query.is_empty() {
-        (Vec::new(), 0)
-    } else {
-        dictionary::get().search(query, language, offset, PAGE_SIZE)
-    };
-    let next_offset = (offset + PAGE_SIZE < result_count).then_some(offset + PAGE_SIZE);
-
-    Json(Results { results, next_offset })
-}
-
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
     let id = slug
         .split('-')
@@ -133,39 +112,21 @@ pub async fn about() -> Page {
     inertia::render("About", props! {})
 }
 
-#[laravel::query]
-pub struct Suggest {
-    #[default]
-    query: String,
-    language: Option<String>,
+/// A different word every time, for the "Random" shortcut.
+pub async fn random() -> Redirect {
+    let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos() as u64);
+
+    Redirect::to(format!("/word/{}", dictionary::get().random(seed).slug))
 }
 
-pub async fn suggest(Query(input): Query<Suggest>) -> Json<Vec<String>> {
-    let query = input.query.trim();
-    let language = pick_language(query, input.language.as_deref());
+pub async fn developers() -> Page {
+    head::merge(
+        Head::new()
+            .title("Free dictionary API")
+            .description("A free, key-less JSON API for the MyKamus Arabic–Malay–English dictionary: search, suggestions, translation and spell-check."),
+    );
 
-    if query.chars().count() < 2 {
-        return Json(Vec::new());
-    }
-
-    Json(dictionary::get().suggest(query, language, 8))
-}
-
-#[laravel::query]
-pub struct Ids {
-    #[default]
-    ids: String,
-}
-
-pub async fn entries(Query(input): Query<Ids>) -> Json<Vec<Entry>> {
-    let ids: Vec<u32> = input
-        .ids
-        .split(',')
-        .filter_map(|id| id.trim().parse().ok())
-        .take(200)
-        .collect();
-
-    Json(dictionary::get().find_many(&ids).into_iter().cloned().collect())
+    inertia::render("Developers", props! { spec => openapi::spec(&base_url()), base_url => base_url() })
 }
 
 pub async fn sitemap_index() -> Response {
@@ -206,7 +167,7 @@ pub async fn sitemap(Params(page): Params<usize>) -> laravel::Result<Response> {
 
 const SITEMAP_SIZE: usize = 40_000;
 
-fn base_url() -> String {
+pub(super) fn base_url() -> String {
     std::env::var("APP_URL")
         .unwrap_or_default()
         .trim_end_matches('/')

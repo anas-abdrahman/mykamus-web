@@ -110,6 +110,11 @@ impl Dictionary {
             .map(|index| &self.entries[index])
     }
 
+    /// Any entry; the same seed always gives the same one.
+    pub fn random(&self, seed: u64) -> &Entry {
+        &self.entries[(seed % self.entries.len() as u64) as usize]
+    }
+
     pub fn find_many(&self, ids: &[u32]) -> Vec<&Entry> {
         ids.iter().filter_map(|id| self.find(*id)).collect()
     }

@@ -106,10 +106,10 @@ export default function SearchCard({ query, language }: { query: string; languag
             const word = newText.trim();
             if (word.length < 2) return setSuggestions([]);
 
-            void fetch(`/api/suggest?query=${encodeURIComponent(word)}&language=${newLanguage}`)
-                .then((response) => response.json() as Promise<string[]>)
-                .then((words) => {
-                    if (latestText.current.trim() === word) setSuggestions(words);
+            void fetch(`/api/v1/suggest?query=${encodeURIComponent(word)}&language=${newLanguage}`)
+                .then((response) => response.json() as Promise<{ suggestions: string[] }>)
+                .then((body) => {
+                    if (latestText.current.trim() === word) setSuggestions(body.suggestions);
                 });
         }, 120);
     }

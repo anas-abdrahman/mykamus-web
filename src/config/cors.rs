@@ -10,8 +10,8 @@ fn cors() -> Cors {
         origins: Allowed::Any,
         origin_patterns: Vec::new(),
         headers: Allowed::Any,
-        exposed_headers: Vec::new(),
-        max_age: Some(0.seconds().into()),
+        exposed_headers: ["x-ratelimit-limit", "x-ratelimit-remaining", "retry-after"].map(|name| name.parse().expect("a valid header name")).to_vec(),
+        max_age: Some(1.hours().into()),
         credentials: false,
     }
 }

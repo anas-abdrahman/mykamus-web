@@ -6,7 +6,7 @@ import { onToast } from '../lib/toast';
 import Icon from './Icon';
 import SplashFlight from './SplashFlight';
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
     const [message, setMessage] = useState('');
     const [visible, setVisible] = useState(false);
     const menuRef = useRef<HTMLDetailsElement>(null);
@@ -69,7 +69,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     return (
         <>
             <SplashFlight />
-            <header className="bar">
+            <header className={`bar ${wide ? 'wide' : ''}`}>
                 <details className="menu" ref={menuRef}>
                     <summary aria-label="Open menu">
                         <Icon name="menu" />
@@ -81,6 +81,9 @@ export default function Layout({ children }: { children: ReactNode }) {
                         <Link href="/favorites?tab=history">
                             <Icon name="history" /> History
                         </Link>
+                        <Link href="/developers">
+                            <Icon name="code" /> API for developers
+                        </Link>
                         <Link href="/about">About</Link>
                         <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">Android app</a>
                     </nav>
@@ -90,9 +93,9 @@ export default function Layout({ children }: { children: ReactNode }) {
                     <span>MyKamus</span>
                 </Link>
             </header>
-            <main>{children}</main>
+            <main className={wide ? 'wide' : ''}>{children}</main>
             <footer className="foot">
-                © MyNasmah · <Link href="/about">About</Link>
+                © MyNasmah · <Link href="/developers">API</Link> · <Link href="/about">About</Link>
             </footer>
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
@@ -102,3 +105,5 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 
 export const withLayout = (page: ReactNode) => <Layout>{page}</Layout>;
+
+export const withWideLayout = (page: ReactNode) => <Layout wide>{page}</Layout>;

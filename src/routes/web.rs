@@ -15,6 +15,8 @@ pub fn routes(route: &mut Router) {
             route.get("/word/{slug}", kamus::show);
             route.get("/favorites", kamus::saved);
             route.get("/about", kamus::about);
+        route.get("/random", kamus::random);
+        route.get("/developers", kamus::developers);
 
             route.fallback(async || laravel::abort(404));
         });

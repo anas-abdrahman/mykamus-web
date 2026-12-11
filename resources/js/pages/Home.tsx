@@ -44,7 +44,9 @@ export default function Home({
         if (nextOffset === null) return;
 
         setIsLoadingMore(true);
-        void fetch(`/api/search?query=${encodeURIComponent(query)}&language=${language}&offset=${nextOffset}`)
+        void fetch(
+            `/api/v1/search?query=${encodeURIComponent(query)}&language=${language}&limit=30&offset=${nextOffset}`,
+        )
             .then((response) => response.json() as Promise<{ results: Entry[]; next_offset: number | null }>)
             .then((page) => {
                 setShownEntries((current) => [...current, ...page.results]);
@@ -74,6 +76,9 @@ export default function Home({
                         </Link>
                         <Link href="/favorites?tab=history">
                             <Icon name="history" /> History
+                        </Link>
+                        <Link href="/random">
+                            <Icon name="shuffle" /> Random
                         </Link>
                     </div>
                 </>

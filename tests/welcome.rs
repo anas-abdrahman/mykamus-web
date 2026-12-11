@@ -110,3 +110,13 @@ async fn pages_set_no_cookies(app: Application) {
     response.assert_ok();
     assert!(cookie.is_none());
 }
+
+#[laravel::test]
+async fn the_developer_page_is_public(app: Application) {
+    app.get("/developers").await.assert_inertia().component("Developers").has("base_url");
+}
+
+#[laravel::test]
+async fn random_goes_to_a_word_page(app: Application) {
+    app.get("/random").await.assert_redirect();
+}

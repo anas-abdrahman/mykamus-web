@@ -1,6 +1,7 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel::head::{Head, OgType, Robots};
+use laravel::http::middleware::Throttle;
 
 use crate::routes;
 
@@ -13,6 +14,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_routing(|routing, _| {
             // The dictionary is public and read-only, so its pages run without sessions or cookies.
             routing.routes(routes::web::routes).api(routes::api::routes).channels(routes::channels::routes).health("/up");
+        })
+        .with_middleware(|middleware, _| {
+            // Generous for a person typing (one suggestion request per pause), a ceiling for scripts.
+            middleware.api(|api| {
+                api.append(Throttle::per_minute(120));
+            });
         })
         .with_head(|head, config| {
             head.defaults(

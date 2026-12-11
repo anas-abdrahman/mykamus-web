@@ -23,9 +23,9 @@ export default function Favorites({ tab: initialTab }: { tab: Tab }) {
     useEffect(() => {
         if (!idsKey) return;
 
-        void fetch(`/api/entries?ids=${idsKey}`)
-            .then((response) => response.json() as Promise<Entry[]>)
-            .then((list) => setEntries(Object.fromEntries(list.map((entry) => [entry.id, entry]))));
+        void fetch(`/api/v1/words?ids=${idsKey}`)
+            .then((response) => response.json() as Promise<{ results: Entry[] }>)
+            .then((body) => setEntries(Object.fromEntries(body.results.map((entry) => [entry.id, entry]))));
     }, [idsKey]);
 
     const shown = ids.map((id) => entries[id]).filter(Boolean);
