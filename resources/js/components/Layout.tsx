@@ -116,12 +116,6 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                         <Link href="/about">
                             <Icon name="info" /> About
                         </Link>
-                        <a href={playStore}>
-                            <Icon name="phone" /> Android app
-                        </a>
-                        <a href={repository} target="_blank" rel="noopener noreferrer">
-                            <Icon name="github" /> Open source on GitHub
-                        </a>
                     </nav>
                 </details>
                 <Link className="brand" href="/">
