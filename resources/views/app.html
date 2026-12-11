@@ -9,11 +9,11 @@
         <link rel="preload" href="/fonts/amiri_regular.ttf" as="font" type="font/ttf" crossorigin>
         <script>document.documentElement.style.setProperty('--ts', localStorage.getItem('textScale') || '1');</script>
         <script>
-            // The intro plays once per browser session, and not for people who asked for less motion.
+            // The intro plays on every full page load (not when moving between pages inside the site), and not for people
+            // who asked for less motion.
             (function () {
                 try {
-                    if (!sessionStorage.getItem('splash') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                        sessionStorage.setItem('splash', '1');
+                    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
                         document.documentElement.classList.add('splash');
                         window.splashStartedAt = performance.now();
                     }
