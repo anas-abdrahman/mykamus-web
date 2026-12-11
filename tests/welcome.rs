@@ -130,7 +130,11 @@ async fn a_word_has_its_own_share_picture(app: Application) {
     let response = app.get("/og/41204-buku").await;
     response.assert_ok();
     assert_eq!(response.header("content-type").as_deref(), Some("image/png"));
-    assert!(response.header("cache-control").is_some_and(|value| value.contains("max-age")));
+    assert!(
+        response
+            .header("cache-control")
+            .is_some_and(|value| value.contains("max-age"))
+    );
 
     app.get("/og").await.assert_ok();
     app.get("/og/99999999-nope").await.assert_status(404);
