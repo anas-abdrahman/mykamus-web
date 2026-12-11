@@ -1,0 +1,11 @@
+{% extends "layouts.app" %}
+{% block title %}Favorites — MyKamus{% endblock %}
+{% block canonical %}/favorites{% endblock %}
+{% block content %}
+<section class="page">
+  <div class="dhead"><a class="icon" href="/" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></a><h1 id="ptitle">Favorites</h1></div>
+  <div class="seg solo"><label><input type="radio" name="tab" value="fav" checked><span>Favorites</span></label><label><input type="radio" name="tab" value="hist"><span>History</span></label></div>
+  <div id="saved-list" class="list"></div>
+  <button id="clear-hist" class="soft wide" hidden type="button">Clear all</button>
+</section>
+{% endblock %}

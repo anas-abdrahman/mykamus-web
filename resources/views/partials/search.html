@@ -1,0 +1,14 @@
+<form class="searchcard" action="/" method="get" role="search" autocomplete="off">
+  <div class="field">
+    <svg class="i lead"><use href="#i-search"/></svg>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Insert Word to search" data-ph-ar="أدخل الكلمة للبحث" data-ph-ms="Masukkan perkataan" data-ph-en="Insert Word to search" enterkeyhint="search" autofocus>
+    <button type="button" id="clear" class="icon" aria-label="Clear search" hidden><svg class="i"><use href="#i-close"/></svg></button>
+    <button type="button" id="mic" class="icon accent" aria-label="Voice search" hidden><svg class="i"><use href="#i-mic"/></svg></button>
+    <ul id="suggest" hidden></ul>
+  </div>
+  <div class="seg" role="tablist">
+    <label><input type="radio" name="l" value="ar" {% if lang == "ar" %}checked{% endif %}><span>Arab</span></label>
+    <label><input type="radio" name="l" value="ms" {% if lang == "ms" %}checked{% endif %}><span>Melayu</span></label>
+    <label><input type="radio" name="l" value="en" {% if lang == "en" %}checked{% endif %}><span>English</span></label>
+  </div>
+</form>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>{% block title %}MyKamus — Arabic · Malay · English Dictionary{% endblock %}</title>
+<meta name="description" content="{% block description %}Free online Arabic–Malay–English dictionary with more than 79,000 entries. Search in three languages, with diacritics and pronunciation.{% endblock %}">
+<meta name="theme-color" content="#D9EDFF">
+<link rel="canonical" href="{% block canonical %}/{% endblock %}">
+<link rel="icon" href="/img/icon-512.png">
+<meta property="og:title" content="MyKamus">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/img/icon-512.png">
+<link rel="preload" href="/fonts/amiri_regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/css/app.css?v=2">
+<script>document.documentElement.style.setProperty('--ts', localStorage.getItem('textScale') || '1');</script>
+</head>
+<body>
+{% include "partials/icons.html" %}
+<header class="bar">
+  <details class="menu">
+    <summary aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></summary>
+    <nav>
+      <a href="/favorites"><svg class="i"><use href="#i-heart"/></svg> Favorites</a>
+      <a href="/favorites?tab=history"><svg class="i"><use href="#i-history"/></svg> History</a>
+      <a href="/about">About</a>
+      <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">Android app</a>
+    </nav>
+  </details>
+  <a class="brand" href="/"><img src="/img/icon-512.png" alt="" width="34" height="34"><span>MyKamus</span></a>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer class="foot">© MyNasmah · <a href="/about">About</a></footer>
+<div id="toast" role="status"></div>
+<script src="/js/app.js?v=2" defer></script>
+</body>
+</html>
