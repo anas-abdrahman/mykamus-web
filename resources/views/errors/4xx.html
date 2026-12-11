@@ -1,9 +1,0 @@
-{% extends "layouts.app" %}
-{% block title %}{{ status }} — MyKamus{% endblock %}
-{% block content %}
-<section class="welcome">
-  <h1>{{ status }}</h1>
-  <p>{% if status == 404 %}This page or word could not be found.{% else %}The request could not be processed.{% endif %}</p>
-  <a class="more" href="/">Back to search</a>
-</section>
-{% endblock %}

@@ -1,7 +1,7 @@
 mod app;
 pub mod config;
-pub mod dictionary;
 mod console;
+pub mod dictionary;
 pub mod events;
 pub mod http;
 pub mod listeners;

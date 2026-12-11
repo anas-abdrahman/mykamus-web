@@ -1,0 +1,102 @@
+import { Link, router } from '@inertiajs/react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+
+import { useStored } from '../lib/storage';
+import { onToast } from '../lib/toast';
+import Icon from './Icon';
+
+export default function Layout({ children }: { children: ReactNode }) {
+    const [message, setMessage] = useState('');
+    const [visible, setVisible] = useState(false);
+    const menuRef = useRef<HTMLDetailsElement>(null);
+    const textScale = useStored<number>('textScale', 1);
+
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout>;
+
+        const stop = onToast((text) => {
+            setMessage(text);
+            setVisible(true);
+            clearTimeout(timer);
+            timer = setTimeout(() => setVisible(false), 1600);
+        });
+
+        return () => {
+            stop();
+            clearTimeout(timer);
+        };
+    }, []);
+
+    useEffect(() => {
+        document.documentElement.style.setProperty('--ts', String(textScale));
+    }, [textScale]);
+
+    // press / anywhere to start searching
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            const tagName = (event.target as HTMLElement).tagName;
+            if (
+                event.key !== '/' ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.altKey ||
+                tagName === 'INPUT' ||
+                tagName === 'TEXTAREA'
+            )
+                return;
+
+            event.preventDefault();
+            const searchField = document.getElementById('query') as HTMLInputElement | null;
+
+            if (searchField) {
+                searchField.focus();
+                searchField.select();
+            } else {
+                router.visit('/');
+            }
+        };
+
+        document.addEventListener('keydown', onKey);
+
+        return () => document.removeEventListener('keydown', onKey);
+    }, []);
+
+    const closeMenu = () => {
+        if (menuRef.current) menuRef.current.open = false;
+    };
+
+    return (
+        <>
+            <header className="bar">
+                <details className="menu" ref={menuRef}>
+                    <summary aria-label="Open menu">
+                        <Icon name="menu" />
+                    </summary>
+                    <nav onClick={closeMenu}>
+                        <Link href="/favorites">
+                            <Icon name="heart" /> Favorites
+                        </Link>
+                        <Link href="/favorites?tab=history">
+                            <Icon name="history" /> History
+                        </Link>
+                        <Link href="/about">About</Link>
+                        <a href="https://play.google.com/store/apps/details?id=com.mynasmah.mykamus">Android app</a>
+                    </nav>
+                </details>
+                <Link className="brand" href="/">
+                    <img src="/img/icon-512.png" alt="" width="34" height="34" />
+                    <span>MyKamus</span>
+                </Link>
+            </header>
+            <main>{children}</main>
+            <footer className="foot">
+                © MyNasmah · <Link href="/about">About</Link>
+            </footer>
+            <div id="toast" role="status" className={visible ? 'on' : ''}>
+                {message}
+            </div>
+        </>
+    );
+}
+
+export const withLayout = (page: ReactNode) => <Layout>{page}</Layout>;

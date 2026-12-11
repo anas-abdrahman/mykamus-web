@@ -1,5 +1,6 @@
+use laravel::head::{self, Head, Robots};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::view::View;
 use serde::Serialize;
 
 use crate::dictionary::{self, Entry, Language};
@@ -9,10 +10,9 @@ const PAGE_SIZE: usize = 30;
 #[laravel::query]
 pub struct Search {
     #[default]
-    q: String,
-    l: Option<String>,
+    query: String,
+    language: Option<String>,
     offset: Option<usize>,
-    fragment: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -23,80 +23,132 @@ struct Alternative {
 }
 
 #[derive(Serialize)]
-struct Home<'a> {
-    q: String,
-    lang: &'static str,
-    searched: bool,
-    results: Vec<&'a Entry>,
-    more_offset: Option<usize>,
-    count: usize,
-    alternatives: Vec<Alternative>,
-    suggestions: Vec<String>,
-    total: usize,
+pub struct Results<'a> {
+    pub results: Vec<&'a Entry>,
+    pub next_offset: Option<usize>,
 }
 
-pub async fn index(Query(search): Query<Search>) -> View {
+pub async fn index(Query(search): Query<Search>) -> Page {
     let dictionary = dictionary::get();
-    let q = search.q.trim().to_string();
-    let language = if q.is_empty() && search.l.is_none() { Language::Arabic } else { pick_language(&q, search.l.as_deref()) };
-    let offset = search.offset.unwrap_or(0);
+    let query = search.query.trim().to_string();
+    let language = if query.is_empty() && search.language.is_none() {
+        Language::Arabic
+    } else {
+        pick_language(&query, search.language.as_deref())
+    };
 
-    let (results, count) = if q.is_empty() {
+    if query.is_empty() {
+        head::merge(Head::new().exact_title("MyKamus — Arabic · Malay · English Dictionary"));
+    } else {
+        head::merge(Head::new().title(&query).robots([Robots::NoIndex, Robots::Follow]));
+    }
+
+    let (results, result_count) = if query.is_empty() {
         (Vec::new(), 0)
     } else {
-        dictionary.search(&q, language, offset, PAGE_SIZE)
+        dictionary.search(&query, language, 0, PAGE_SIZE)
+    };
+    let next_offset = (PAGE_SIZE < result_count).then_some(PAGE_SIZE);
+    let alternatives = if query.is_empty() || result_count > 0 {
+        Vec::new()
+    } else {
+        other_languages(&query, language)
+    };
+    let suggestions = if query.is_empty() || result_count > 0 {
+        Vec::new()
+    } else {
+        dictionary.did_you_mean(&query, language, 3)
     };
 
-    let alternatives = if q.is_empty() || count > 0 { Vec::new() } else { other_languages(&q, language) };
-
-    let suggestions = if q.is_empty() || count > 0 { Vec::new() } else { dictionary.did_you_mean(&q, language, 3) };
-
-    let page = Home {
-        searched: !q.is_empty(),
-        more_offset: (offset + PAGE_SIZE < count).then_some(offset + PAGE_SIZE),
-        count,
-        alternatives,
-        suggestions,
-        total: dictionary.len(),
-        lang: language.code(),
-        results,
-        q,
-    };
-
-    view("home", page).fragment_if(search.fragment.as_deref() == Some("results"), "results")
+    inertia::render(
+        "Home",
+        props! {
+            language => language.code(),
+            query,
+            results,
+            result_count,
+            next_offset,
+            alternatives,
+            suggestions,
+        },
+    )
 }
 
-pub async fn show(Params(slug): Params<String>) -> laravel::Result<View> {
-    let id = slug.split('-').next().and_then(|id| id.parse::<u32>().ok()).or_abort(404)?;
+/// The next page of a search, for "load more".
+pub async fn more_results(Query(search): Query<Search>) -> Json<Results<'static>> {
+    let query = search.query.trim();
+    let language = pick_language(query, search.language.as_deref());
+    let offset = search.offset.unwrap_or(0);
+
+    let (results, result_count) = if query.is_empty() {
+        (Vec::new(), 0)
+    } else {
+        dictionary::get().search(query, language, offset, PAGE_SIZE)
+    };
+    let next_offset = (offset + PAGE_SIZE < result_count).then_some(offset + PAGE_SIZE);
+
+    Json(Results { results, next_offset })
+}
+
+pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
+    let id = slug
+        .split('-')
+        .next()
+        .and_then(|id| id.parse::<u32>().ok())
+        .or_abort(404)?;
     let entry = dictionary::get().find(id).or_abort(404)?;
 
-    Ok(view("word", data! { entry, canonical => format!("/word/{}", entry.slug) }))
+    let word = if entry.form.is_empty() {
+        entry.arabic.clone()
+    } else {
+        format!("{} : {}", entry.arabic, entry.form)
+    };
+    head::merge(
+        Head::new()
+            .title(format!("{word} — {}", entry.malay))
+            .description(format!("{word} — Malay: {}. English: {}.", entry.malay, entry.english)),
+    );
+
+    Ok(inertia::render("Word", props! { entry }))
 }
 
-pub async fn saved() -> View {
-    view("saved", ())
+#[laravel::query]
+pub struct FavoritesTab {
+    #[default]
+    tab: String,
 }
 
-pub async fn about() -> View {
-    view("about", ())
+pub async fn saved(Query(input): Query<FavoritesTab>) -> Page {
+    head::merge(Head::new().title("Favorites").robots([Robots::NoIndex, Robots::Follow]));
+
+    inertia::render(
+        "Favorites",
+        props! { tab => if input.tab == "history" { "history" } else { "favorites" } },
+    )
+}
+
+pub async fn about() -> Page {
+    head::merge(Head::new().title("About"));
+
+    inertia::render("About", props! {})
 }
 
 #[laravel::query]
 pub struct Suggest {
     #[default]
-    q: String,
-    l: Option<String>,
+    query: String,
+    language: Option<String>,
 }
 
 pub async fn suggest(Query(input): Query<Suggest>) -> Json<Vec<String>> {
-    let q = input.q.trim();
-    let language = pick_language(q, input.l.as_deref());
+    let query = input.query.trim();
+    let language = pick_language(query, input.language.as_deref());
 
-    if q.chars().count() < 2 {
+    if query.chars().count() < 2 {
         return Json(Vec::new());
     }
 
-    Json(dictionary::get().suggest(q, language, 8))
+    Json(dictionary::get().suggest(query, language, 8))
 }
 
 #[laravel::query]
@@ -106,7 +158,12 @@ pub struct Ids {
 }
 
 pub async fn entries(Query(input): Query<Ids>) -> Json<Vec<Entry>> {
-    let ids: Vec<u32> = input.ids.split(',').filter_map(|id| id.trim().parse().ok()).take(200).collect();
+    let ids: Vec<u32> = input
+        .ids
+        .split(',')
+        .filter_map(|id| id.trim().parse().ok())
+        .take(200)
+        .collect();
 
     Json(dictionary::get().find_many(&ids).into_iter().cloned().collect())
 }
@@ -115,7 +172,9 @@ pub async fn sitemap_index() -> Response {
     let pages = dictionary::get().len().div_ceil(SITEMAP_SIZE);
     let base = base_url();
 
-    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
     for page in 1..=pages {
         xml.push_str(&format!("<sitemap><loc>{base}/sitemap/{page}</loc></sitemap>\n"));
     }
@@ -131,7 +190,9 @@ pub async fn sitemap(Params(page): Params<usize>) -> laravel::Result<Response> {
 
     (page > 0 && start < dictionary.len()).then_some(()).or_abort(404)?;
 
-    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+    let mut xml = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
     if page == 1 {
         xml.push_str(&format!("<url><loc>{base}/</loc></url>\n"));
     }
@@ -146,27 +207,39 @@ pub async fn sitemap(Params(page): Params<usize>) -> laravel::Result<Response> {
 const SITEMAP_SIZE: usize = 40_000;
 
 fn base_url() -> String {
-    std::env::var("APP_URL").unwrap_or_default().trim_end_matches('/').to_string()
+    std::env::var("APP_URL")
+        .unwrap_or_default()
+        .trim_end_matches('/')
+        .to_string()
 }
 
 fn xml_response(xml: String) -> Response {
-    xml.into_response().with_header("content-type", "application/xml; charset=utf-8")
+    xml.into_response()
+        .with_header("content-type", "application/xml; charset=utf-8")
 }
 
 /// The other languages in which the same text does match, offered when the chosen one finds nothing.
-fn other_languages(q: &str, current: Language) -> Vec<Alternative> {
+fn other_languages(query: &str, current: Language) -> Vec<Alternative> {
     let dictionary = dictionary::get();
 
-    [(Language::Arabic, "Arab"), (Language::Malay, "Melayu"), (Language::English, "English")]
-        .into_iter()
-        .filter(|(language, _)| *language != current)
-        .map(|(language, label)| Alternative { code: language.code(), label, count: dictionary.search(q, language, 0, 0).1 })
-        .filter(|alternative| alternative.count > 0)
-        .collect()
+    [
+        (Language::Arabic, "Arab"),
+        (Language::Malay, "Melayu"),
+        (Language::English, "English"),
+    ]
+    .into_iter()
+    .filter(|(language, _)| *language != current)
+    .map(|(language, label)| Alternative {
+        code: language.code(),
+        label,
+        count: dictionary.search(query, language, 0, 0).1,
+    })
+    .filter(|alternative| alternative.count > 0)
+    .collect()
 }
 
-fn pick_language(q: &str, requested: Option<&str>) -> Language {
-    if dictionary::is_arabic(q) {
+fn pick_language(query: &str, requested: Option<&str>) -> Language {
+    if dictionary::is_arabic(query) {
         return Language::Arabic;
     }
 

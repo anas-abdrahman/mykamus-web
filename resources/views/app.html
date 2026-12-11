@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="color-scheme" content="light">
+        <meta name="theme-color" content="#D9EDFF">
+        <link rel="icon" href="/img/icon-512.png">
+        <link rel="preload" href="/fonts/amiri_regular.ttf" as="font" type="font/ttf" crossorigin>
+        <script>document.documentElement.style.setProperty('--ts', localStorage.getItem('textScale') || '1');</script>
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body>
+        {{ inertia }}
+    </body>
+</html>

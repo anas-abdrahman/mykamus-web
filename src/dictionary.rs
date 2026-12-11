@@ -60,28 +60,32 @@ impl Dictionary {
     fn load() -> rusqlite::Result<Self> {
         let path = std::env::var("DICTIONARY_PATH").unwrap_or_else(|_| "resources/data/kamus.db".into());
         let connection = Connection::open_with_flags(PathBuf::from(path), OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        let mut statement = connection
-            .prepare("SELECT id, arab_cari, arab_ori, arab_des, melayu, english FROM kamus ORDER BY id")?;
+        let mut statement =
+            connection.prepare("SELECT id, arab_cari, arab_ori, arab_des, melayu, english FROM kamus ORDER BY id")?;
 
         let entries = statement
             .query_map([], |row| {
-                let cari: String = row.get::<_, Option<String>>(1)?.unwrap_or_default();
-                let ori: String = row.get::<_, Option<String>>(2)?.unwrap_or_default();
-                let des: String = row.get::<_, Option<String>>(3)?.unwrap_or_default();
+                let search_form: String = row.get::<_, Option<String>>(1)?.unwrap_or_default();
+                let original: String = row.get::<_, Option<String>>(2)?.unwrap_or_default();
+                let form: String = row.get::<_, Option<String>>(3)?.unwrap_or_default();
                 let malay: String = row.get::<_, Option<String>>(4)?.unwrap_or_default();
                 let english: String = row.get::<_, Option<String>>(5)?.unwrap_or_default();
                 let id: u32 = row.get(0)?;
 
-                let arabic = if ori.trim().is_empty() { cari.clone() } else { ori };
+                let arabic = if original.trim().is_empty() {
+                    search_form.clone()
+                } else {
+                    original
+                };
 
                 Ok(Entry {
                     id,
                     slug: slug(id, &malay, &english),
-                    search_ar: format!("{} {}", normalize_arabic(&cari), normalize_arabic(&arabic)),
+                    search_ar: format!("{} {}", normalize_arabic(&search_form), normalize_arabic(&arabic)),
                     search_ms: normalize_latin(&malay),
                     search_en: normalize_latin(&english),
                     arabic: arabic.trim().to_string(),
-                    form: des.trim().to_string(),
+                    form: form.trim().to_string(),
                     malay: malay.trim().to_string(),
                     english: english.trim().to_string(),
                 })
@@ -95,8 +99,15 @@ impl Dictionary {
         self.entries.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub fn find(&self, id: u32) -> Option<&Entry> {
-        self.entries.binary_search_by_key(&id, |entry| entry.id).ok().map(|index| &self.entries[index])
+        self.entries
+            .binary_search_by_key(&id, |entry| entry.id)
+            .ok()
+            .map(|index| &self.entries[index])
     }
 
     pub fn find_many(&self, ids: &[u32]) -> Vec<&Entry> {
@@ -130,13 +141,18 @@ impl Dictionary {
         let mut seen = std::collections::HashSet::new();
 
         for entry in &self.entries {
-            let text = if language == Language::Malay { &entry.malay } else { &entry.english };
+            let text = if language == Language::Malay {
+                &entry.malay
+            } else {
+                &entry.english
+            };
 
             for part in text.split([',', ';']) {
                 let word = part.trim();
                 let folded = normalize_latin(word);
 
-                if folded.chars().count().abs_diff(length) > allowed || folded == needle || !seen.insert(folded.clone()) {
+                if folded.chars().count().abs_diff(length) > allowed || folded == needle || !seen.insert(folded.clone())
+                {
                     continue;
                 }
 
@@ -146,7 +162,7 @@ impl Dictionary {
             }
         }
 
-        best.sort_by(|a, b| (a.0, a.1.len()).cmp(&(b.0, b.1.len())));
+        best.sort_by_key(|(distance, word)| (*distance, word.len()));
         best.into_iter().take(limit).map(|(_, word)| word).collect()
     }
 
@@ -234,37 +250,44 @@ fn tier(haystack: &str, needle: &str, language: Language) -> Option<u8> {
         return Some(2);
     }
 
-    if haystack.split([' ', ',', ';', '(', ')', '/', '-']).any(|word| word.starts_with(needle)) {
+    if haystack
+        .split([' ', ',', ';', '(', ')', '/', '-'])
+        .any(|word| word.starts_with(needle))
+    {
         return Some(3);
     }
 
     Some(4)
 }
 
-/// Levenshtein distance, or `None` once it is certain to exceed `max`.
-fn edit_distance(a: &str, b: &str, max: usize) -> Option<usize> {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
-    let mut previous: Vec<usize> = (0..=b.len()).collect();
+/// Levenshtein distance, or `None` once it is certain to exceed `max_distance`.
+fn edit_distance(from: &str, to: &str, max_distance: usize) -> Option<usize> {
+    let from: Vec<char> = from.chars().collect();
+    let to: Vec<char> = to.chars().collect();
+    let mut previous: Vec<usize> = (0..=to.len()).collect();
 
-    for (i, ca) in a.iter().enumerate() {
-        let mut current = vec![i + 1];
+    for (row, from_char) in from.iter().enumerate() {
+        let mut current = vec![row + 1];
 
-        for (j, cb) in b.iter().enumerate() {
-            let cost = usize::from(ca != cb);
-            current.push((previous[j] + cost).min(previous[j + 1] + 1).min(current[j] + 1));
+        for (column, to_char) in to.iter().enumerate() {
+            let cost = usize::from(from_char != to_char);
+            current.push(
+                (previous[column] + cost)
+                    .min(previous[column + 1] + 1)
+                    .min(current[column] + 1),
+            );
         }
 
-        if current.iter().all(|distance| *distance > max) {
+        if current.iter().all(|distance| *distance > max_distance) {
             return None;
         }
 
         previous = current;
     }
 
-    let distance = previous[b.len()];
+    let distance = previous[to.len()];
 
-    (distance <= max).then_some(distance)
+    (distance <= max_distance).then_some(distance)
 }
 
 fn first_meaning(text: &str) -> String {
@@ -301,7 +324,11 @@ pub fn normalize_arabic(text: &str) -> String {
 fn strip_article(text: &str) -> String {
     let stripped = text.strip_prefix("\u{0627}\u{0644}").unwrap_or(text);
 
-    if stripped.is_empty() { text.to_string() } else { stripped.to_string() }
+    if stripped.is_empty() {
+        text.to_string()
+    } else {
+        stripped.to_string()
+    }
 }
 
 pub fn is_arabic(text: &str) -> bool {
@@ -315,14 +342,26 @@ fn slug(id: u32, malay: &str, english: &str) -> String {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
-    let words = words.split('-').filter(|part| !part.is_empty()).collect::<Vec<_>>().join("-");
+    let words = words
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
     let words: String = words.chars().take(60).collect();
 
-    if words.is_empty() { id.to_string() } else { format!("{id}-{words}") }
+    if words.is_empty() {
+        id.to_string()
+    } else {
+        format!("{id}-{words}")
+    }
 }
 
 impl Dictionary {
     pub fn slugs(&self, start: usize, count: usize) -> impl Iterator<Item = &str> {
-        self.entries.iter().skip(start).take(count).map(|entry| entry.slug.as_str())
+        self.entries
+            .iter()
+            .skip(start)
+            .take(count)
+            .map(|entry| entry.slug.as_str())
     }
 }
