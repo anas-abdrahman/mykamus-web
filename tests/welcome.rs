@@ -129,7 +129,7 @@ async fn random_goes_to_a_word_page(app: Application) {
 async fn a_word_has_its_own_share_picture(app: Application) {
     let response = app.get("/og/41204-buku").await;
     response.assert_ok();
-    assert_eq!(response.header("content-type").as_deref(), Some("image/png"));
+    assert_eq!(response.header("content-type"), Some("image/png"));
     assert!(
         response
             .header("cache-control")
