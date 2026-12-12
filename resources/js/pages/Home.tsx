@@ -17,7 +17,7 @@ const drifting: [string, number, number, number, boolean][] = [
     ['Water', 74, 78, 9, false],
     ['ماء', 14, 80, 11, true],
     ['قلم', 48, 5, 13, true],
-    ['Light', 62, 64, 10, false],
+    ['Light', 24, 22, 10, false],
 ];
 
 type Props = {
