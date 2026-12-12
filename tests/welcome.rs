@@ -179,3 +179,11 @@ async fn the_ad_seller_file_is_served(app: Application) {
         .assert_ok()
         .assert_see("google.com, pub-4843117985594278, DIRECT");
 }
+
+#[laravel::test]
+async fn the_visitor_counter_stays_quiet_until_it_is_set_up(app: Application) {
+    app.get("/analytics.js")
+        .await
+        .assert_ok()
+        .assert_see("no visitor counter");
+}

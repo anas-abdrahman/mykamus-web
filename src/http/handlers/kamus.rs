@@ -259,6 +259,27 @@ pub(super) fn base_url() -> String {
         .to_string()
 }
 
+/// Loads the visitor counter (Umami) when `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` are set; otherwise does nothing.
+pub async fn analytics_script() -> Response {
+    let source = std::env::var("UMAMI_SCRIPT_URL").unwrap_or_default();
+    let website = std::env::var("UMAMI_WEBSITE_ID").unwrap_or_default();
+
+    let script = if source.is_empty() || website.is_empty() {
+        "/* no visitor counter set up */".to_string()
+    } else {
+        format!(
+            "(function(){{var s=document.createElement('script');s.defer=true;s.src={};s.setAttribute('data-website-id',{});document.head.appendChild(s);}})();",
+            serde_json::Value::String(source),
+            serde_json::Value::String(website),
+        )
+    };
+
+    script
+        .into_response()
+        .with_header("content-type", "text/javascript; charset=utf-8")
+        .with_header("cache-control", "public, max-age=3600")
+}
+
 fn xml_response(xml: String) -> Response {
     xml.into_response()
         .with_header("content-type", "application/xml; charset=utf-8")

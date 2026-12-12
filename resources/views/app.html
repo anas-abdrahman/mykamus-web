@@ -64,6 +64,7 @@
         </style>
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        <script defer src="/analytics.js"></script>
         {{ inertia_head }}
     </head>
     <body>

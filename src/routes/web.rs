@@ -7,6 +7,7 @@ use crate::http::middleware::HandleInertiaRequests;
 pub fn routes(route: &mut Router) {
     route.get("/sitemap.xml", kamus::sitemap_index);
     route.get("/sitemap/{page}", kamus::sitemap);
+    route.get("/analytics.js", kamus::analytics_script);
     route.get("/og", kamus::share_picture_of_site);
     route.get("/og/{slug}", kamus::share_picture);
 
