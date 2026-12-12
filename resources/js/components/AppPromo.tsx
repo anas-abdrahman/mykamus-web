@@ -1,18 +1,64 @@
+import { useEffect, useState } from 'react';
+
 import { playStoreFrom } from '../lib/links';
 import Icon from './Icon';
 
-/** A quiet invitation to get the Android app, with the place it was shown on, for the install report in Play Console. */
-export default function AppPromo({ place }: { place: string }) {
+const hiddenUntil = 'mykamus.promo-hidden-until';
+const week = 7 * 24 * 60 * 60 * 1000;
+
+/** A small bar at the bottom inviting to the Android app. Shows after a moment, and stays away for a week once closed. */
+export default function AppPromo() {
+    const [shown, setShown] = useState(false);
+
+    useEffect(() => {
+        const standalone = matchMedia('(display-mode: standalone)').matches;
+        const iPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        let until = 0;
+
+        try {
+            until = Number(localStorage.getItem(hiddenUntil)) || 0;
+        } catch {
+            // storage may be blocked; the bar then shows each visit
+        }
+
+        if (standalone || iPhone || Date.now() < until) return;
+
+        const timer = setTimeout(() => setShown(true), 4000);
+
+        return () => clearTimeout(timer);
+    }, []);
+
+    const close = () => {
+        setShown(false);
+
+        try {
+            localStorage.setItem(hiddenUntil, String(Date.now() + week));
+        } catch {
+            // nothing to remember it with
+        }
+    };
+
+    if (!shown) return null;
+
     return (
-        <a className="promo" href={playStoreFrom(place)} target="_blank" rel="noopener noreferrer">
-            <img src="/img/icon-192.png" alt="" width="34" height="34" />
+        <aside className="promo" aria-label="Get the Android app">
+            <img src="/img/icon-192.png" alt="" width="40" height="40" />
             <span className="promo-text">
                 <b>MyKamus for Android</b>
                 <small>Free · works offline</small>
             </span>
-            <span className="promo-go">
-                Get <Icon name="open" />
-            </span>
-        </a>
+            <a
+                className="promo-go"
+                href={playStoreFrom('bar')}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={close}
+            >
+                Get
+            </a>
+            <button className="promo-x" type="button" aria-label="Close" onClick={close}>
+                <Icon name="close" />
+            </button>
+        </aside>
     );
 }

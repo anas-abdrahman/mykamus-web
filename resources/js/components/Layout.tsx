@@ -5,6 +5,7 @@ import { useInstall } from '../lib/install';
 import { playStore, repository } from '../lib/links';
 import { useStored } from '../lib/storage';
 import { onToast } from '../lib/toast';
+import AppPromo from './AppPromo';
 import Icon from './Icon';
 import SplashFlight from './SplashFlight';
 
@@ -137,6 +138,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                 </nav>
                 <p>© MyNasmah · Arabic · Malay · English dictionary</p>
             </footer>
+            <AppPromo />
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
             </div>
