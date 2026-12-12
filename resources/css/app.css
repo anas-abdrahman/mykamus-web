@@ -1044,6 +1044,10 @@ html {
     height: 18px;
 }
 
+body:has(.promo) .foot {
+    padding-bottom: 96px;
+}
+
 /* welcome screen motion */
 main,
 .bar,
