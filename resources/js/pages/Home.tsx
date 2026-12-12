@@ -5,7 +5,20 @@ import EntryCard from '../components/EntryCard';
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
 import SearchCard from '../components/SearchCard';
+import WordShowcase from '../components/WordShowcase';
 import { type Entry, type Lang } from '../lib/types';
+
+// Words that drift slowly behind the welcome screen: [text, left %, top %, seconds, Arabic?].
+const drifting: [string, number, number, number, boolean][] = [
+    ['كتاب', 8, 12, 9, true],
+    ['Buku', 80, 9, 11, false],
+    ['علم', 88, 44, 10, true],
+    ['Ilmu', 6, 50, 12, false],
+    ['Water', 74, 78, 9, false],
+    ['ماء', 14, 80, 11, true],
+    ['قلم', 48, 5, 13, true],
+    ['Light', 40, 90, 10, false],
+];
 
 type Props = {
     query: string;
@@ -73,12 +86,27 @@ export default function Home({
 
     return (
         <>
+            {!hasSearched && (
+                <div className="drift" aria-hidden="true">
+                    {drifting.map(([text, left, top, seconds, isArabic]) => (
+                        <span
+                            key={text}
+                            lang={isArabic ? 'ar' : undefined}
+                            className={isArabic ? 'ar' : undefined}
+                            style={{ left: `${left}%`, top: `${top}%`, animationDuration: `${seconds}s` }}
+                        >
+                            {text}
+                        </span>
+                    ))}
+                </div>
+            )}
             {hasSearched ? (
                 <div className="top-space" ref={topMarker} />
             ) : (
                 <section className="welcome">
                     <h1>Welcome!</h1>
                     <p>Search and learn words in three languages.</p>
+                    <WordShowcase />
                 </section>
             )}
 

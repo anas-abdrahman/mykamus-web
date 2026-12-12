@@ -975,6 +975,146 @@ html {
         transform: scale(1);
     }
 }
+/* welcome screen motion */
+main,
+.bar,
+.foot {
+    position: relative;
+    z-index: 1;
+}
+.drift {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+.drift span {
+    position: absolute;
+    color: var(--primary);
+    opacity: 0;
+    font:
+        700 clamp(1.4rem, 4vw, 2.4rem) Poppins,
+        sans-serif;
+    animation:
+        drift 10s ease-in-out infinite alternate,
+        appear 1.2s 0.4s forwards;
+}
+.drift span.ar {
+    font-family: Amiri, serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 6vw, 3.6rem);
+}
+@keyframes drift {
+    from {
+        transform: translateY(0) rotate(-4deg);
+    }
+    to {
+        transform: translateY(-26px) rotate(5deg);
+    }
+}
+@keyframes appear {
+    to {
+        opacity: 0.12;
+    }
+}
+@media (max-width: 520px) {
+    .drift span:nth-child(n + 6) {
+        display: none;
+    }
+}
+.welcome h1 {
+    background: linear-gradient(100deg, var(--text) 30%, #2aa3e8 50%, var(--text) 70%) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation:
+        rise 0.55s 0.05s both,
+        shimmer 5s 1s ease-in-out infinite;
+}
+@keyframes shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -100% 0;
+    }
+}
+.showcase {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 98px;
+    margin-top: 14px;
+    padding: 10px 30px 12px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 14px 30px -16px rgba(5, 42, 102, 0.45);
+    color: var(--text);
+    animation: rise 0.6s 0.25s both;
+    transition:
+        transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+        background 0.2s;
+}
+.showcase:hover {
+    background: var(--card);
+    transform: translateY(-3px) scale(1.03);
+}
+.sc-ar {
+    font:
+        400 3rem/1.25 Amiri,
+        serif;
+    color: var(--primary);
+    animation: word-in 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.sc-tr {
+    color: var(--muted);
+    font-size: 0.95rem;
+    animation: word-in 0.55s 0.08s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.sc-tr b {
+    color: var(--text);
+    font-weight: 600;
+}
+@keyframes word-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.92);
+        filter: blur(6px);
+    }
+}
+body:has(.welcome) {
+    animation: sea 70s linear infinite;
+}
+@keyframes sea {
+    from {
+        background-position:
+            0 88%,
+            0 0;
+    }
+    to {
+        background-position:
+            900px 88%,
+            0 0;
+    }
+}
+.searchcard:focus-within {
+    animation: none;
+    box-shadow:
+        0 0 0 4px rgba(18, 101, 200, 0.14),
+        var(--shadow);
+}
+.shortcuts a:hover .i {
+    animation: wiggle 0.5s;
+}
+@keyframes wiggle {
+    30% {
+        transform: rotate(-14deg) scale(1.15);
+    }
+    60% {
+        transform: rotate(10deg) scale(1.1);
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     * {
         animation: none !important;
