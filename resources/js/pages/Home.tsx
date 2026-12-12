@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import AppPromo from '../components/AppPromo';
 import EntryCard from '../components/EntryCard';
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
@@ -127,6 +128,7 @@ export default function Home({
                             <Icon name="shuffle" /> Random
                         </Link>
                     </div>
+                    <AppPromo place="home" />
                 </>
             )}
 

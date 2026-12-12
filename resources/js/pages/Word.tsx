@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import AppPromo from '../components/AppPromo';
 import { arabicOf } from '../components/EntryCard';
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
@@ -105,6 +106,8 @@ export default function Word({ entry }: { entry: Entry }) {
                     <Icon name="copy" /> Copy
                 </button>
             </div>
+
+            <AppPromo place="word" />
         </article>
     );
 }

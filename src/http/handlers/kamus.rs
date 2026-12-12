@@ -1,3 +1,4 @@
+use laravel::head::schema::Thing;
 use laravel::head::{self, Head, ImageType, OgImage, Robots, TwitterCard};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -33,7 +34,22 @@ pub async fn index(Query(search): Query<Search>) -> Page {
     };
 
     if query.is_empty() {
-        head::merge(Head::new().exact_title("MyKamus — Arabic · Malay · English Dictionary"));
+        head::merge(
+            Head::new()
+                .exact_title("MyKamus — Arabic · Malay · English Dictionary")
+                // Lets Google show a search box for the site in its results.
+                .schema(
+                    Thing::new("WebSite")
+                        .set("name", "MyKamus")
+                        .set("url", format!("{}/", base_url()))
+                        .set(
+                            "potentialAction",
+                            Thing::new("SearchAction")
+                                .set("target", format!("{}/?query={{search_term_string}}", base_url()))
+                                .set("query-input", "required name=search_term_string"),
+                        ),
+                ),
+        );
     } else {
         head::merge(Head::new().title(&query).robots([Robots::NoIndex, Robots::Follow]));
     }
@@ -90,7 +106,24 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
                 &format!("/og/{}", entry.slug),
                 &format!("{word}: {} in Malay, {} in English", entry.malay, entry.english),
             ))
-            .twitter_card(TwitterCard::SummaryLargeImage),
+            .twitter_card(TwitterCard::SummaryLargeImage)
+            // The word as a dictionary entry, so search engines understand what the page is.
+            .schema(
+                Thing::new("DefinedTerm")
+                    .set("name", &word)
+                    .set(
+                        "description",
+                        format!("Malay: {}. English: {}.", entry.malay, entry.english),
+                    )
+                    .set("inLanguage", "ar")
+                    .set("url", format!("{}/word/{}", base_url(), entry.slug))
+                    .set(
+                        "inDefinedTermSet",
+                        Thing::new("DefinedTermSet")
+                            .set("name", "MyKamus Arabic–Malay–English dictionary")
+                            .set("url", format!("{}/", base_url())),
+                    ),
+            ),
     );
 
     Ok(inertia::render("Word", props! { entry }))

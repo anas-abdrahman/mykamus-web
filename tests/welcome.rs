@@ -156,3 +156,26 @@ async fn the_site_can_be_installed_as_an_app(app: Application) {
     app.get("/sw.js").await.assert_ok();
     app.get("/offline.html").await.assert_ok();
 }
+
+#[laravel::test]
+async fn pages_describe_themselves_to_search_engines(app: Application) {
+    app.get("/word/41204-buku")
+        .await
+        .assert_ok()
+        .assert_see("application/ld+json")
+        .assert_see("DefinedTerm");
+
+    app.get("/")
+        .await
+        .assert_ok()
+        .assert_see("SearchAction")
+        .assert_see("search_term_string");
+}
+
+#[laravel::test]
+async fn the_ad_seller_file_is_served(app: Application) {
+    app.get("/app-ads.txt")
+        .await
+        .assert_ok()
+        .assert_see("google.com, pub-4843117985594278, DIRECT");
+}
