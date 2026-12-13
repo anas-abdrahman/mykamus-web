@@ -104,6 +104,9 @@ func Terms(entryID int64, content models.Content) []models.Term {
 	for position, form := range Forms(content.Form) {
 		add(Arabic, models.Related, 0, position+1, form)
 	}
+	for position, plural := range Forms(content.Plural) {
+		add(Arabic, models.Plural, 0, position, plural)
+	}
 	for _, list := range []struct {
 		language Language
 		text     string
@@ -128,7 +131,7 @@ func Tidy(content models.Content) models.Content {
 	content.English = JoinSenses(Senses(content.English))
 	content.WordType = strings.TrimSpace(content.WordType)
 	content.Root = strings.TrimSpace(content.Root)
-	content.Plural = strings.TrimSpace(content.Plural)
+	content.Plural = strings.Join(Forms(content.Plural), formSeparator)
 
 	examples := []models.Example{}
 	for _, example := range content.Examples {

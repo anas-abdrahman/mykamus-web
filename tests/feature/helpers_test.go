@@ -15,7 +15,7 @@ import (
 // open starts the site with a few hundred words of the dictionary.
 func open(t *testing.T) *laraveltest.Client {
 	t.Helper()
-	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": "https://kamus.test"}))
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": "https://kamus.test", "ANTHROPIC_API_KEY": ""}))
 	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
 		t.Fatal(err)
 	}

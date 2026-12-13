@@ -5,10 +5,10 @@ import (
 	"io"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/repository"
 )
 
 // Export is every correction as one file, to keep a copy away from the server.
@@ -16,7 +16,11 @@ func Export(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.EditDictionary()); err != nil {
 		return web.Fail(err)
 	}
-	revisions, err := model.Query[models.EntryRevision]().OrderBy("id").Get(r)
+	rows, err := repository.Queries(r).ListRevisions(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	revisions, err := repository.Revisions(rows)
 	if err != nil {
 		return web.Fail(err)
 	}

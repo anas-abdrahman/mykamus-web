@@ -74,6 +74,7 @@ func staff(route *routing.Router) {
 	signedIn.Get("/new", admin.NewEntry)
 	signedIn.Get("/entries/{id}", admin.Entry)
 	signedIn.Post("/entries", admin.AddWord)
+	signedIn.Post("/assist", admin.Assist).Middleware(middleware.ThrottlePerMinute(10))
 	signedIn.Post("/entries/{id}/revision", admin.SaveDraft)
 	signedIn.Post("/revisions/{id}/review", admin.Review)
 	signedIn.Post("/revisions/{id}/publish", admin.Publish)

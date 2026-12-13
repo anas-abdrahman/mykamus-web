@@ -98,7 +98,7 @@ func New(records []Record) *Dictionary {
 			English:       content.English,
 			Slug:          slug(record.Entry.ID, content.Malay, content.English),
 			record:        record,
-			searchArabic:  NormalizeArabic(record.Entry.ArabicSearch) + " " + NormalizeArabic(content.Arabic),
+			searchArabic:  NormalizeArabic(record.Entry.Spelling) + " " + NormalizeArabic(content.Arabic),
 			searchMalay:   NormalizeLatin(content.Malay),
 			searchEnglish: NormalizeLatin(content.English),
 		}

@@ -9,11 +9,12 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/database/queries"
 	"app/dictionary"
 	"app/models"
+	"app/repository"
 	"app/services"
 )
 
@@ -34,7 +35,7 @@ func overviewOf(ctx context.Context) (overview, error) {
 	if err != nil {
 		return overview{}, err
 	}
-	reports, err := model.Query[models.Report]().WhereEq("resolved", false).Count(ctx)
+	reports, err := repository.Queries(ctx).CountOpenReports(ctx)
 	if err != nil {
 		return overview{}, err
 	}
@@ -87,7 +88,7 @@ func Quality(r *web.Request) *web.Response {
 
 // Reports lists what visitors say is wrong.
 func Reports(r *web.Request) *web.Response {
-	reports, err := model.Query[models.Report]().WhereEq("resolved", false).OrderByDesc("id").Limit(mostReports).Get(r)
+	rows, err := repository.Queries(r).ListOpenReports(r, mostReports)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -101,6 +102,7 @@ func Reports(r *web.Request) *web.Response {
 		Arabic string `json:"arabic"`
 		Malay  string `json:"malay"`
 	}
+	reports := repository.Reports(rows)
 	lines := make([]line, len(reports))
 	for i, report := range reports {
 		lines[i] = line{Report: report}
@@ -123,13 +125,14 @@ func ResolveReport(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	report, err := model.Find[models.Report](r, id)
+	changed, err := repository.Queries(r).ResolveReport(r, queries.ResolveReportParams{
+		ID: id, ResolvedBy: repository.ID(models.CurrentUser(r).ID),
+	})
 	if err != nil {
 		return web.Fail(err)
 	}
-	report.Resolved = true
-	if err := model.Save(r, &report); err != nil {
-		return web.Fail(err)
+	if changed == 0 {
+		return web.Abort(http.StatusNotFound)
 	}
 	inertia.Flash(r, "toast", "Laporan "+strconv.FormatInt(id, 10)+" ditanda selesai.")
 	return web.Back()

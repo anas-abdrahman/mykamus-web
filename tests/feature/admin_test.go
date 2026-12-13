@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 
 	"app/database/factories"
 	"app/models"
+	"app/repository"
 )
 
 // staff returns a browser signed in as a new member of staff.
@@ -24,11 +24,15 @@ func correction(malay string) url.Values {
 
 func onlyRevision(t *testing.T, client *laraveltest.Client) models.EntryRevision {
 	t.Helper()
-	revisions, err := model.Query[models.EntryRevision]().Where("status", "<>", models.Published).Get(client.Context())
-	if err != nil || len(revisions) != 1 {
-		t.Fatalf("want one open revision, got %d (%v)", len(revisions), err)
+	rows, err := repository.Queries(client.Context()).ListOpenRevisions(client.Context(), 10)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("want one open revision, got %d (%v)", len(rows), err)
 	}
-	return revisions[0]
+	revision, err := repository.Revision(rows[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return revision
 }
 
 func step(revision models.EntryRevision, action string) string {
@@ -91,9 +95,12 @@ func TestDraftReachesNobodyUntilPublished(t *testing.T) {
 	contains(t, client.Get("/api/v1/changes?after=1").Body, `"results":[]`)
 
 	// The history keeps how the entry was.
-	history, err := model.Query[models.EntryRevision]().WhereEq("entry_id", 1).OrderByRaw("version desc nulls last").
-		Get(client.Context())
-	if err != nil || len(history) != 2 || history[1].Version != nil || history[1].Content.V.Malay != before["malay"] {
+	rows, err := repository.Queries(client.Context()).ListEntryRevisions(client.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, err := repository.Revisions(rows)
+	if err != nil || len(history) != 2 || history[1].Version != nil || history[1].Content.Malay != before["malay"] {
 		t.Errorf("history = %+v (%v)", history, err)
 	}
 }
@@ -128,7 +135,7 @@ func TestOnlyAdminWritesAndPublishes(t *testing.T) {
 
 	// Changed words have not been checked, so the review is dropped.
 	post(t, admin, "/admin/entries/1/revision", correction("Dua"), 302)
-	if changed := onlyRevision(t, client); changed.Status != models.Draft || changed.ReviewerID != nil || changed.Content.V.Malay != "Dua" {
+	if changed := onlyRevision(t, client); changed.Status != models.Draft || changed.ReviewerID != nil || changed.Content.Malay != "Dua" {
 		t.Errorf("revision = %+v", changed)
 	}
 }

@@ -4,6 +4,17 @@ export type RevisionStatus = 'draft' | 'reviewed' | 'published';
 
 export type Example = { arabic: string; malay: string; english: string };
 
+/** What the AI proposes for a word. Empty text means it was not sure. */
+export type AiSuggestion = {
+    malay: string;
+    english: string;
+    word_type: string;
+    root: string;
+    plural: string;
+    examples: Example[];
+    notes: string;
+};
+
 /** An entry as a person reads and writes it. */
 export type Words = {
     arabic: string;

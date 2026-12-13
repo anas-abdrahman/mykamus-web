@@ -8,7 +8,7 @@ import (
 )
 
 func record(id int64, spelling string, content models.Content) Record {
-	return Record{Entry: models.Entry{ID: id, ArabicSearch: spelling}, Terms: Terms(id, content)}
+	return Record{Entry: models.Entry{ID: id, Spelling: spelling}, Terms: Terms(id, content)}
 }
 
 func sample() *Dictionary {

@@ -1,0 +1,18 @@
+# Generates database/queries from the SQL: run `sqlc generate` (v1.30.0) after changing database/sql.
+version: '2'
+sql:
+    - engine: postgresql
+      schema: database/sql/schema
+      queries: database/sql/queries
+      gen:
+          go:
+              package: queries
+              out: database/queries
+              sql_package: database/sql
+              emit_json_tags: true
+              overrides:
+                  - db_type: pg_catalog.numeric
+                    go_type: float64
+                  - db_type: pg_catalog.numeric
+                    nullable: true
+                    go_type: database/sql.NullFloat64

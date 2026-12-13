@@ -2,6 +2,8 @@ package admin
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,6 +16,7 @@ import (
 
 	"app/dictionary"
 	"app/models"
+	"app/repository"
 	"app/services"
 )
 
@@ -39,15 +42,15 @@ func Entries(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	waiting, err := model.Query[models.EntryRevision]().
-		Where("status", "<>", models.Published).
-		OrderByDesc("updated_at").
-		Limit(mostWaiting).
-		Get(r)
+	rows, err := repository.Queries(r).ListOpenRevisions(r, mostWaiting)
 	if err != nil {
 		return web.Fail(err)
 	}
-	published, err := model.Query[models.EntryRevision]().WhereNotNull("version").Count(r)
+	waiting, err := repository.Revisions(rows)
+	if err != nil {
+		return web.Fail(err)
+	}
+	published, err := repository.Queries(r).CountPublications(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -77,11 +80,10 @@ func find(ctx context.Context, query string, language dictionary.Language) ([]re
 	}
 
 	if id, ok := dictionary.Number(query); ok {
-		exists, err := model.Query[models.Entry]().WhereEq("id", id).Exists(ctx)
-		if err != nil || !exists {
-			return results, err
-		}
 		record, err := dictionary.Read(ctx, id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return results, nil
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -129,10 +131,11 @@ func Entry(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	// Publications first, newest first; the copy of the original has no version and comes last.
-	revisions, err := model.Query[models.EntryRevision]().
-		WhereEq("entry_id", id).
-		OrderByRaw("version desc nulls last, id desc").
-		Get(r)
+	rows, err := repository.Queries(r).ListEntryRevisions(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+	revisions, err := repository.Revisions(rows)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -155,7 +158,7 @@ func Entry(r *web.Request) *web.Response {
 		people[strconv.FormatInt(person.ID, 10)] = person.Name
 	}
 
-	reports, err := model.Query[models.Report]().WhereEq("entry_id", id).WhereEq("resolved", false).OrderByDesc("id").Get(r)
+	reports, err := repository.Queries(r).ListOpenEntryReports(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -176,7 +179,7 @@ func Entry(r *web.Request) *web.Response {
 	return inertia.Render("admin/Entry", inertia.Props{
 		"id":         id,
 		"entry":      record.Content(),
-		"reports":    reports,
+		"reports":    repository.Reports(reports),
 		"suggestion": suggestion,
 		"open":       open,
 		"history":    history,

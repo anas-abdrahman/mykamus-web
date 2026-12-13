@@ -5,9 +5,8 @@ import (
 	"strconv"
 	"testing"
 
-	"go.laravel.com/model"
-
 	"app/models"
+	"app/repository"
 )
 
 func TestAWordIsStoredAsTerms(t *testing.T) {
@@ -21,10 +20,13 @@ func TestAWordIsStoredAsTerms(t *testing.T) {
 	post(t, admin, "/admin/entries/1/revision", form, 302)
 	post(t, admin, step(onlyRevision(t, client), "publish"), nil, 302)
 
-	terms, err := model.Query[models.Term]().WhereEq("entry_id", 1).WhereEq("language", "ms").OrderBy("position").
-		Get(client.Context())
-	if err != nil || len(terms) != 3 || terms[2].Sense != 1 || terms[2].Text != "Surat" {
-		t.Fatalf("terms = %+v (%v)", terms, err)
+	terms, err := repository.Queries(client.Context()).ListEntryTranslations(client.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	malay := terms[len(terms)-3:]
+	if malay[2].LanguageCode != "ms" || malay[2].SenseGroup != 1 || malay[2].Text != "Surat" {
+		t.Fatalf("terms = %+v", terms)
 	}
 
 	page := props(t, client.Get("/word/1").Body, "Word")

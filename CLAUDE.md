@@ -11,7 +11,11 @@ The Arabic–Malay–English dictionary: website, public API and the admin where
 | `routes` | Which address reaches which handler. Public pages have no session or cookies |
 | `handlers` | HTTP only: read the request, call the domain, answer |
 | `actions` | The life of a correction: draft, review, publish (business rules) |
-| `dictionary` | Search and ranking, in memory; import of the shipped dictionary |
+| `dictionary` | Reading and writing entries; search and ranking, in memory; import of the shipped dictionary |
+| `assessment`, `progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
+| `assistant` | Asks Claude for suggestions, for staff only |
+| `database/sql` | Schema (the migrations) and queries; `sqlc generate` after changing either |
+| `repository` | Small helpers between the generated queries and the models |
 | `ogimage` | The share pictures |
 | `models`, `database` | Data and migrations. Never edit a migration that has been deployed |
 | `resources/js` | Pages and components (public in English, admin in Malay) |

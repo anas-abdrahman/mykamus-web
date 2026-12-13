@@ -21,6 +21,19 @@ npm run dev                   # or the Dev button in EnvKit
 Staff accounts: `go run . admin:create`, then sign in at `/admin`. For a throwaway local admin and teacher, set
 `SEED_ADMIN_PASSWORD` in `.env` and run `go run . db:seed`.
 
+## Database
+
+PostgreSQL, one schema for each domain (`lexicon`, `translation`, `morphology`, `learning`, `ai` and so on). The SQL
+is in `database/sql`: `schema` holds the migrations, `queries` the statements that `sqlc generate` turns into Go.
+
+The database user must own its database: the first migration sets its `search_path` and installs `pg_trgm`.
+
+## AI suggestions (optional)
+
+With `ANTHROPIC_API_KEY` set, staff get a "Minta cadangan AI" button on the entry page that asks Claude for meanings,
+word type, root, plural and examples. Each use is billed to that key, at most 200 a day. A suggestion is only shown
+and recorded in `ai.suggestions`; a person copies what is right into a draft. Without the key the button is hidden.
+
 ## Checks
 
 ```sh
@@ -31,5 +44,5 @@ npm run check && npm run types:check
 ## Deploy
 
 The `Dockerfile` builds everything. Set `APP_KEY` (`./mykamus key:generate --show`), `APP_URL` and `DATABASE_URL`;
-optionally `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID`. On start the container migrates and, the first time, imports
+optionally `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` and `ANTHROPIC_API_KEY`. On start the container migrates and, the first time, imports
 the dictionary. Back up the PostgreSQL database: it holds the corrections.

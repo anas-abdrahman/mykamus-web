@@ -1,6 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 
+import Assistant from '@/components/admin/Assistant';
+
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +13,8 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Example, Words } from '@/lib/admin';
 
 type Props = {
+    /** Empty while a new word is being written. */
+    id: number | null;
     /** Where the draft is sent. */
     action: string;
     title: string;
@@ -53,7 +57,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
     );
 }
 
-export default function CorrectionForm({ action, title, start, note, original, suggestion, onDirty }: Props) {
+export default function CorrectionForm({ id, action, title, start, note, original, suggestion, onDirty }: Props) {
     const form = useForm({ ...fields(start), hidden: start.hidden, note });
 
     const change = (field: keyof typeof form.data, value: string | boolean | Example[]) => {
@@ -128,6 +132,15 @@ export default function CorrectionForm({ action, title, start, note, original, s
                     <p className="text-muted-foreground -mt-2 text-xs">
                         Pisahkan maksud yang sama dengan koma (,) dan maksud yang berbeza dengan koma bertitik (;).
                     </p>
+                    <Assistant
+                        id={id}
+                        words={form.data}
+                        wordTypes={wordTypes}
+                        onUse={(values) => {
+                            form.setData({ ...form.data, ...values });
+                            onDirty(true);
+                        }}
+                    />
                     <div className="grid gap-4 sm:grid-cols-3">
                         <Field id="word_type" label="Jenis kata">
                             <select

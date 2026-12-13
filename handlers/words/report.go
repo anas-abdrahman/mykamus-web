@@ -4,13 +4,13 @@ import (
 	"net/http"
 	"strings"
 
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/database/queries"
 	"app/dictionary"
-	"app/models"
+	"app/repository"
 	"app/services"
 )
 
@@ -53,13 +53,14 @@ func Report(r *web.Request) *web.Response {
 	if form.Website != "" {
 		return thanks
 	}
-	open, err := model.Query[models.Report]().WhereEq("entry_id", id).WhereEq("resolved", false).Count(r)
+	q := repository.Queries(r)
+	open, err := q.CountOpenEntryReports(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if open < mostOpenReports {
-		report := models.Report{EntryID: id, Message: strings.TrimSpace(form.Message)}
-		if err := model.Create(r, &report); err != nil {
+		report := queries.CreateReportParams{EntryID: id, Message: strings.TrimSpace(form.Message)}
+		if err := q.CreateReport(r, report); err != nil {
 			return web.Fail(err)
 		}
 	}

@@ -76,6 +76,7 @@ export default function Entry({ id, entry, open, history, people, reports, sugge
             {canEdit && (
                 <CorrectionForm
                     key={id ?? 'new'}
+                    id={id}
                     action={id === null ? '/admin/entries' : `/admin/entries/${id}/revision`}
                     title={id === null ? 'Perkataan baru' : 'Pembetulan'}
                     start={open?.content ?? current ?? blank}

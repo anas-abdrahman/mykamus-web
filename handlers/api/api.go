@@ -11,11 +11,11 @@ import (
 	"unicode/utf8"
 
 	"go.laravel.com/config"
-	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/database/queries"
 	"app/dictionary"
-	"app/models"
+	"app/repository"
 	"app/services"
 )
 
@@ -300,12 +300,11 @@ func Stats(r *web.Request) *web.Response {
 // current.
 func Changes(r *web.Request) *web.Response {
 	after, _ := dictionary.Number(r.URL.Query().Get("after"))
-	revisions, err := model.Query[models.EntryRevision]().
-		WhereEq("status", models.Published).
-		Where("version", ">", after).
-		OrderBy("version").
-		Limit(changesPerPage + 1).
-		Get(r)
+	rows, err := repository.Queries(r).ListChanges(r, queries.ListChangesParams{After: after, Most: changesPerPage + 1})
+	if err != nil {
+		return web.Fail(err)
+	}
+	revisions, err := repository.Revisions(rows)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -326,7 +325,7 @@ func Changes(r *web.Request) *web.Response {
 	changes := make([]change, len(revisions))
 	for i, revision := range revisions {
 		latest = *revision.Version
-		content := revision.Content.V
+		content := revision.Content
 		changes[i] = change{latest, revision.EntryID, content.Arabic, content.Form, content.Malay, content.English,
 			content.Hidden, revision.ReviewerID != nil}
 	}

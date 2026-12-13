@@ -15,9 +15,11 @@ type Role string
 const (
 	Admin   Role = "admin"
 	Teacher Role = "teacher"
+	// Learner is someone who studies; learners never see the admin pages.
+	Learner Role = "learner"
 )
 
-// User is a member of staff. Visitors of the dictionary have no account.
+// User is an account. Visitors of the dictionary need none.
 type User struct {
 	ID              int64      `json:"id"`
 	Name            string     `json:"name"`
@@ -28,6 +30,16 @@ type User struct {
 	RememberToken   *string    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+// TableName puts staff and learners in the schema of accounts.
+func (User) TableName() string {
+	return "auth.users"
+}
+
+// IsStaff reports whether the user may see the admin pages.
+func (u User) IsStaff() bool {
+	return u.Role == Admin || u.Role == Teacher
 }
 
 // AuthIdentifier is the id kept in the session.
