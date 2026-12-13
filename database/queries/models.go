@@ -12,34 +12,9 @@ import (
 	"github.com/google/uuid"
 )
 
-type AiEmbedding struct {
-	ID          int64         `json:"id"`
-	ModelID     int64         `json:"model_id"`
-	EntryID     int64         `json:"entry_id"`
-	SenseID     sql.NullInt64 `json:"sense_id"`
-	Content     string        `json:"content"`
-	ContentHash string        `json:"content_hash"`
-	Embedding   []float32     `json:"embedding"`
-	CreatedAt   time.Time     `json:"created_at"`
-}
-
-type AiEmbeddingModel struct {
-	ID         int64  `json:"id"`
-	Provider   string `json:"provider"`
-	Name       string `json:"name"`
-	Dimensions int32  `json:"dimensions"`
-}
-
-type AiSuggestion struct {
-	ID           int64           `json:"id"`
-	EntryID      sql.NullInt64   `json:"entry_id"`
-	Arabic       string          `json:"arabic"`
-	Model        string          `json:"model"`
-	Content      json.RawMessage `json:"content"`
-	InputTokens  int32           `json:"input_tokens"`
-	OutputTokens int32           `json:"output_tokens"`
-	RequestedBy  sql.NullInt64   `json:"requested_by"`
-	CreatedAt    time.Time       `json:"created_at"`
+type AccessRole struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
 }
 
 type AssessmentAcceptedAnswer struct {
@@ -128,22 +103,34 @@ type AssessmentResult struct {
 	LastSubmittedAt interface{} `json:"last_submitted_at"`
 }
 
-type AuthRole struct {
-	Code string `json:"code"`
-	Name string `json:"name"`
+type AssistantEmbedding struct {
+	ID          int64         `json:"id"`
+	ModelID     int64         `json:"model_id"`
+	EntryID     int64         `json:"entry_id"`
+	SenseID     sql.NullInt64 `json:"sense_id"`
+	Content     string        `json:"content"`
+	ContentHash string        `json:"content_hash"`
+	Embedding   []float32     `json:"embedding"`
+	CreatedAt   time.Time     `json:"created_at"`
 }
 
-type AuthUser struct {
-	ID              int64          `json:"id"`
-	PublicID        uuid.UUID      `json:"public_id"`
-	Name            string         `json:"name"`
-	Email           string         `json:"email"`
-	EmailVerifiedAt sql.NullTime   `json:"email_verified_at"`
-	Password        string         `json:"password"`
-	Role            string         `json:"role"`
-	RememberToken   sql.NullString `json:"remember_token"`
-	CreatedAt       time.Time      `json:"created_at"`
-	UpdatedAt       time.Time      `json:"updated_at"`
+type AssistantEmbeddingModel struct {
+	ID         int64  `json:"id"`
+	Provider   string `json:"provider"`
+	Name       string `json:"name"`
+	Dimensions int32  `json:"dimensions"`
+}
+
+type AssistantSuggestion struct {
+	ID           int64           `json:"id"`
+	EntryID      sql.NullInt64   `json:"entry_id"`
+	Arabic       string          `json:"arabic"`
+	Model        string          `json:"model"`
+	Content      json.RawMessage `json:"content"`
+	InputTokens  int32           `json:"input_tokens"`
+	OutputTokens int32           `json:"output_tokens"`
+	RequestedBy  sql.NullInt64   `json:"requested_by"`
+	CreatedAt    time.Time       `json:"created_at"`
 }
 
 type CorpusExample struct {
@@ -202,26 +189,17 @@ type GrammarTopic struct {
 	TitleEn    string        `json:"title_en"`
 }
 
-type KnowledgeCitation struct {
-	ID       int64         `json:"id"`
-	SourceID int64         `json:"source_id"`
-	EntryID  int64         `json:"entry_id"`
-	SenseID  sql.NullInt64 `json:"sense_id"`
-	Locator  string        `json:"locator"`
-	Quote    string        `json:"quote"`
-}
-
-type KnowledgeContributor struct {
-	ID     int64         `json:"id"`
-	UserID sql.NullInt64 `json:"user_id"`
-	Name   string        `json:"name"`
-	Bio    string        `json:"bio"`
-}
-
-type KnowledgeEntryContributor struct {
-	EntryID       int64  `json:"entry_id"`
-	ContributorID int64  `json:"contributor_id"`
-	Role          string `json:"role"`
+type IdentityUser struct {
+	ID              int64          `json:"id"`
+	PublicID        uuid.UUID      `json:"public_id"`
+	Name            string         `json:"name"`
+	Email           string         `json:"email"`
+	EmailVerifiedAt sql.NullTime   `json:"email_verified_at"`
+	Password        string         `json:"password"`
+	Role            string         `json:"role"`
+	RememberToken   sql.NullString `json:"remember_token"`
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
 }
 
 type KnowledgeReport struct {
@@ -247,16 +225,53 @@ type KnowledgeRevision struct {
 	UpdatedAt   time.Time       `json:"updated_at"`
 }
 
-type KnowledgeSource struct {
-	ID        int64          `json:"id"`
-	Kind      string         `json:"kind"`
-	Title     string         `json:"title"`
-	Author    string         `json:"author"`
-	Publisher string         `json:"publisher"`
-	Year      sql.NullInt16  `json:"year"`
-	Isbn      sql.NullString `json:"isbn"`
-	Url       sql.NullString `json:"url"`
-	License   string         `json:"license"`
+type LanguageLanguage struct {
+	Code       string         `json:"code"`
+	Name       string         `json:"name"`
+	NativeName string         `json:"native_name"`
+	Direction  string         `json:"direction"`
+	ParentCode sql.NullString `json:"parent_code"`
+	IsActive   bool           `json:"is_active"`
+}
+
+type LanguageLanguageScript struct {
+	LanguageCode string `json:"language_code"`
+	ScriptCode   string `json:"script_code"`
+	IsDefault    bool   `json:"is_default"`
+}
+
+type LanguagePartsOfSpeech struct {
+	Code   string `json:"code"`
+	NameEn string `json:"name_en"`
+	NameMs string `json:"name_ms"`
+	NameAr string `json:"name_ar"`
+}
+
+type LanguageProficiencyLevel struct {
+	Code      string `json:"code"`
+	Framework string `json:"framework"`
+	Name      string `json:"name"`
+	Rank      int16  `json:"rank"`
+}
+
+type LanguageRelationType struct {
+	Code        string `json:"code"`
+	Name        string `json:"name"`
+	IsSymmetric bool   `json:"is_symmetric"`
+}
+
+type LanguageScript struct {
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	Direction string `json:"direction"`
+}
+
+type LanguageTransliterationSystem struct {
+	Code        string `json:"code"`
+	Name        string `json:"name"`
+	FromScript  string `json:"from_script"`
+	ToScript    string `json:"to_script"`
+	Description string `json:"description"`
 }
 
 type LearningCourse struct {
@@ -269,6 +284,7 @@ type LearningCourse struct {
 	Status             string         `json:"status"`
 	CreatedAt          time.Time      `json:"created_at"`
 	UpdatedAt          time.Time      `json:"updated_at"`
+	OwnerID            sql.NullInt64  `json:"owner_id"`
 }
 
 type LearningCourseLesson struct {
@@ -575,55 +591,6 @@ type ProgressUserAchievement struct {
 	EarnedAt      time.Time `json:"earned_at"`
 }
 
-type ReferenceLanguage struct {
-	Code       string         `json:"code"`
-	Name       string         `json:"name"`
-	NativeName string         `json:"native_name"`
-	Direction  string         `json:"direction"`
-	ParentCode sql.NullString `json:"parent_code"`
-	IsActive   bool           `json:"is_active"`
-}
-
-type ReferenceLanguageScript struct {
-	LanguageCode string `json:"language_code"`
-	ScriptCode   string `json:"script_code"`
-	IsDefault    bool   `json:"is_default"`
-}
-
-type ReferencePartsOfSpeech struct {
-	Code   string `json:"code"`
-	NameEn string `json:"name_en"`
-	NameMs string `json:"name_ms"`
-	NameAr string `json:"name_ar"`
-}
-
-type ReferenceProficiencyLevel struct {
-	Code      string `json:"code"`
-	Framework string `json:"framework"`
-	Name      string `json:"name"`
-	Rank      int16  `json:"rank"`
-}
-
-type ReferenceRelationType struct {
-	Code        string `json:"code"`
-	Name        string `json:"name"`
-	IsSymmetric bool   `json:"is_symmetric"`
-}
-
-type ReferenceScript struct {
-	Code      string `json:"code"`
-	Name      string `json:"name"`
-	Direction string `json:"direction"`
-}
-
-type ReferenceTransliterationSystem struct {
-	Code        string `json:"code"`
-	Name        string `json:"name"`
-	FromScript  string `json:"from_script"`
-	ToScript    string `json:"to_script"`
-	Description string `json:"description"`
-}
-
 type SearchTerm struct {
 	EntryID      int64          `json:"entry_id"`
 	LanguageCode string         `json:"language_code"`
@@ -654,6 +621,40 @@ type SemanticsRelation struct {
 	TypeCode    string    `json:"type_code"`
 	Note        string    `json:"note"`
 	CreatedAt   time.Time `json:"created_at"`
+}
+
+type SourcesCitation struct {
+	ID       int64         `json:"id"`
+	SourceID int64         `json:"source_id"`
+	EntryID  int64         `json:"entry_id"`
+	SenseID  sql.NullInt64 `json:"sense_id"`
+	Locator  string        `json:"locator"`
+	Quote    string        `json:"quote"`
+}
+
+type SourcesContributor struct {
+	ID     int64         `json:"id"`
+	UserID sql.NullInt64 `json:"user_id"`
+	Name   string        `json:"name"`
+	Bio    string        `json:"bio"`
+}
+
+type SourcesEntryContributor struct {
+	EntryID       int64  `json:"entry_id"`
+	ContributorID int64  `json:"contributor_id"`
+	Role          string `json:"role"`
+}
+
+type SourcesSource struct {
+	ID        int64          `json:"id"`
+	Kind      string         `json:"kind"`
+	Title     string         `json:"title"`
+	Author    string         `json:"author"`
+	Publisher string         `json:"publisher"`
+	Year      sql.NullInt16  `json:"year"`
+	Isbn      sql.NullString `json:"isbn"`
+	Url       sql.NullString `json:"url"`
+	License   string         `json:"license"`
 }
 
 type SpeakingAttempt struct {

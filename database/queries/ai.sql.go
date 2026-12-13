@@ -12,7 +12,7 @@ import (
 )
 
 const countRecentSuggestions = `-- name: CountRecentSuggestions :one
-SELECT count(*) FROM ai.suggestions WHERE created_at > now() - interval '24 hours'
+SELECT count(*) FROM assistant.suggestions WHERE created_at > now() - interval '24 hours'
 `
 
 func (q *Queries) CountRecentSuggestions(ctx context.Context) (int64, error) {
@@ -23,7 +23,7 @@ func (q *Queries) CountRecentSuggestions(ctx context.Context) (int64, error) {
 }
 
 const saveSuggestion = `-- name: SaveSuggestion :exec
-INSERT INTO ai.suggestions (entry_id, arabic, model, content, input_tokens, output_tokens, requested_by)
+INSERT INTO assistant.suggestions (entry_id, arabic, model, content, input_tokens, output_tokens, requested_by)
 VALUES ($7, $1, $2, $3, $4, $5, $6)
 `
 

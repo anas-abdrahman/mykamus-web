@@ -34,7 +34,7 @@ type User struct {
 
 // TableName puts staff and learners in the schema of accounts.
 func (User) TableName() string {
-	return "auth.users"
+	return "identity.users"
 }
 
 // IsStaff reports whether the user may see the admin pages.

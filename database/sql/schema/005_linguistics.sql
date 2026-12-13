@@ -1,6 +1,6 @@
 CREATE TABLE morphology.roots (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    language_code text NOT NULL DEFAULT 'ar' REFERENCES reference.languages (code),
+    language_code text NOT NULL DEFAULT 'ar' REFERENCES language.languages (code),
     letters       text NOT NULL CHECK (letters <> ''),
     meaning       text NOT NULL DEFAULT '',
     UNIQUE (language_code, letters)
@@ -54,7 +54,7 @@ CREATE INDEX topics_parent ON grammar.topics (parent_id);
 CREATE TABLE grammar.rules (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     topic_id      bigint NOT NULL REFERENCES grammar.topics (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     position      smallint NOT NULL DEFAULT 0,
     title         text NOT NULL,
     body          text NOT NULL
@@ -71,7 +71,7 @@ CREATE INDEX entry_rules_rule ON grammar.entry_rules (rule_id);
 -- I'rab: a sentence and what each of its words is doing.
 CREATE TABLE grammar.analyses (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    language_code text NOT NULL DEFAULT 'ar' REFERENCES reference.languages (code),
+    language_code text NOT NULL DEFAULT 'ar' REFERENCES language.languages (code),
     sentence      text NOT NULL,
     created_at    timestamptz NOT NULL DEFAULT now()
 );
@@ -100,7 +100,7 @@ CREATE TABLE corpus.examples (
 
 CREATE TABLE corpus.example_texts (
     example_id    bigint NOT NULL REFERENCES corpus.examples (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     text          text NOT NULL CHECK (text <> ''),
     PRIMARY KEY (example_id, language_code)
 );
@@ -109,7 +109,7 @@ CREATE TABLE semantics.relations (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     from_entry_id bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
     to_entry_id   bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
-    type_code     text NOT NULL REFERENCES reference.relation_types (code),
+    type_code     text NOT NULL REFERENCES language.relation_types (code),
     note          text NOT NULL DEFAULT '',
     created_at    timestamptz NOT NULL DEFAULT now(),
     UNIQUE (from_entry_id, to_entry_id, type_code),

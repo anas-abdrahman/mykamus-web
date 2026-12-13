@@ -1,4 +1,4 @@
-CREATE TABLE knowledge.sources (
+CREATE TABLE sources.sources (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kind       text NOT NULL CHECK (kind IN ('book', 'article', 'website', 'dictionary', 'person')),
     title      text NOT NULL,
@@ -10,27 +10,27 @@ CREATE TABLE knowledge.sources (
     license    text NOT NULL DEFAULT ''
 );
 
-CREATE TABLE knowledge.citations (
+CREATE TABLE sources.citations (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    source_id bigint NOT NULL REFERENCES knowledge.sources (id),
+    source_id bigint NOT NULL REFERENCES sources.sources (id),
     entry_id  bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
     sense_id  bigint REFERENCES lexicon.senses (id) ON DELETE SET NULL,
     locator   text NOT NULL DEFAULT '',
     quote     text NOT NULL DEFAULT ''
 );
-CREATE INDEX citations_entry ON knowledge.citations (entry_id);
-CREATE INDEX citations_source ON knowledge.citations (source_id);
+CREATE INDEX citations_entry ON sources.citations (entry_id);
+CREATE INDEX citations_source ON sources.citations (source_id);
 
-CREATE TABLE knowledge.contributors (
+CREATE TABLE sources.contributors (
     id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id bigint UNIQUE REFERENCES auth.users (id) ON DELETE SET NULL,
+    user_id bigint UNIQUE REFERENCES identity.users (id) ON DELETE SET NULL,
     name    text NOT NULL,
     bio     text NOT NULL DEFAULT ''
 );
 
-CREATE TABLE knowledge.entry_contributors (
+CREATE TABLE sources.entry_contributors (
     entry_id       bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
-    contributor_id bigint NOT NULL REFERENCES knowledge.contributors (id) ON DELETE CASCADE,
+    contributor_id bigint NOT NULL REFERENCES sources.contributors (id) ON DELETE CASCADE,
     role           text NOT NULL CHECK (role IN ('author', 'editor', 'reviewer', 'translator', 'narrator')),
     PRIMARY KEY (entry_id, contributor_id, role)
 );
@@ -45,9 +45,9 @@ CREATE TABLE knowledge.revisions (
     status       text NOT NULL CHECK (status IN ('draft', 'reviewed', 'published')),
     -- Counts up with every publication; apps ask for what came after the version they have.
     version      bigint UNIQUE,
-    author_id    bigint NOT NULL REFERENCES auth.users (id),
-    reviewer_id  bigint REFERENCES auth.users (id),
-    publisher_id bigint REFERENCES auth.users (id),
+    author_id    bigint NOT NULL REFERENCES identity.users (id),
+    reviewer_id  bigint REFERENCES identity.users (id),
+    publisher_id bigint REFERENCES identity.users (id),
     created_at   timestamptz NOT NULL DEFAULT now(),
     updated_at   timestamptz NOT NULL DEFAULT now(),
     CHECK (version IS NULL OR status = 'published')
@@ -61,7 +61,7 @@ CREATE TABLE knowledge.reports (
     entry_id    bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
     message     text NOT NULL CHECK (char_length(message) BETWEEN 1 AND 500),
     resolved_at timestamptz,
-    resolved_by bigint REFERENCES auth.users (id) ON DELETE SET NULL,
+    resolved_by bigint REFERENCES identity.users (id) ON DELETE SET NULL,
     created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX reports_open ON knowledge.reports (created_at) WHERE resolved_at IS NULL;

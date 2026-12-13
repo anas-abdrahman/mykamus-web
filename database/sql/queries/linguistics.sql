@@ -49,7 +49,7 @@ ON CONFLICT (from_entry_id, to_entry_id, type_code) DO NOTHING;
 -- A symmetric relation is stored once and read from both ends.
 SELECT r.type_code, CASE WHEN r.from_entry_id = sqlc.arg(entry_id)::bigint THEN r.to_entry_id ELSE r.from_entry_id END::bigint AS other_id
 FROM semantics.relations r
-JOIN reference.relation_types t ON t.code = r.type_code
+JOIN language.relation_types t ON t.code = r.type_code
 WHERE r.from_entry_id = sqlc.arg(entry_id)::bigint OR (t.is_symmetric AND r.to_entry_id = sqlc.arg(entry_id)::bigint)
 ORDER BY r.type_code, 2;
 
@@ -63,10 +63,10 @@ INSERT INTO semantics.entry_domains (entry_id, domain_id) VALUES ($1, $2) ON CON
 SELECT entry_id FROM semantics.entry_domains WHERE domain_id = $1 ORDER BY entry_id;
 
 -- name: CreateEmbeddingModel :one
-INSERT INTO ai.embedding_models (provider, name, dimensions) VALUES ($1, $2, $3) RETURNING id;
+INSERT INTO assistant.embedding_models (provider, name, dimensions) VALUES ($1, $2, $3) RETURNING id;
 
 -- name: SetEmbedding :exec
-INSERT INTO ai.embeddings (model_id, entry_id, content, content_hash, embedding)
+INSERT INTO assistant.embeddings (model_id, entry_id, content, content_hash, embedding)
 VALUES (sqlc.arg(model_id), sqlc.arg(entry_id), sqlc.arg(content), sqlc.arg(content_hash),
         ARRAY(SELECT v::real FROM jsonb_array_elements_text(sqlc.arg(embedding)::jsonb) AS v))
 ON CONFLICT (model_id, entry_id, sense_id)
@@ -75,8 +75,8 @@ DO UPDATE SET content = excluded.content, content_hash = excluded.content_hash, 
 -- name: NearestEntries :many
 -- An exact scan: fine for tests and small sets. Add a pgvector index before searching the whole dictionary this way.
 SELECT e.entry_id,
-       ai.cosine_similarity(e.embedding, ARRAY(SELECT v::real FROM jsonb_array_elements_text(sqlc.arg(embedding)::jsonb) AS v))::double precision AS similarity
-FROM ai.embeddings e
+       assistant.cosine_similarity(e.embedding, ARRAY(SELECT v::real FROM jsonb_array_elements_text(sqlc.arg(embedding)::jsonb) AS v))::double precision AS similarity
+FROM assistant.embeddings e
 WHERE e.model_id = sqlc.arg(model_id)
 ORDER BY 2 DESC, 1
 LIMIT sqlc.arg(most);

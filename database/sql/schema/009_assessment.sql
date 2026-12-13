@@ -4,8 +4,8 @@ CREATE TABLE assessment.questions (
     public_id     uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     type          text NOT NULL CHECK (type IN ('multiple_choice', 'multiple_select', 'true_false', 'fill_blank',
                                                 'matching', 'ordering', 'translation', 'short_answer')),
-    language_code text NOT NULL REFERENCES reference.languages (code),
-    level_code    text REFERENCES reference.proficiency_levels (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
+    level_code    text REFERENCES language.proficiency_levels (code),
     prompt        text NOT NULL,
     explanation   text NOT NULL DEFAULT '',
     media_id      bigint REFERENCES media.assets (id) ON DELETE SET NULL,
@@ -39,7 +39,7 @@ CREATE TABLE assessment.accepted_answers (
 CREATE TABLE assessment.quizzes (
     id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     public_id          uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
-    level_code         text REFERENCES reference.proficiency_levels (code),
+    level_code         text REFERENCES language.proficiency_levels (code),
     pass_percent       smallint NOT NULL DEFAULT 60 CHECK (pass_percent BETWEEN 0 AND 100),
     time_limit_seconds integer CHECK (time_limit_seconds > 0),
     status             text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
@@ -48,7 +48,7 @@ CREATE TABLE assessment.quizzes (
 
 CREATE TABLE assessment.quiz_texts (
     quiz_id       bigint NOT NULL REFERENCES assessment.quizzes (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     title         text NOT NULL,
     instructions  text NOT NULL DEFAULT '',
     PRIMARY KEY (quiz_id, language_code)
@@ -69,7 +69,7 @@ CREATE TABLE assessment.attempts (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     public_id    uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     quiz_id      bigint NOT NULL REFERENCES assessment.quizzes (id),
-    user_id      bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id      bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     -- submitted: waiting for a person (or AI) to mark typed answers; graded: the score is final.
     status       text NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'submitted', 'graded')),
     score        numeric(8, 2) CHECK (score >= 0),
@@ -116,7 +116,7 @@ CREATE TABLE learning.lesson_blocks (
     position      smallint NOT NULL CHECK (position >= 0),
     kind          text NOT NULL CHECK (kind IN ('text', 'audio', 'image', 'video', 'word', 'example', 'grammar', 'quiz')),
     -- Empty for blocks that read the same in every language.
-    language_code text REFERENCES reference.languages (code),
+    language_code text REFERENCES language.languages (code),
     body          text NOT NULL DEFAULT '',
     media_id      bigint REFERENCES media.assets (id),
     entry_id      bigint REFERENCES lexicon.entries (id),

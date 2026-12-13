@@ -90,7 +90,7 @@ func (q *Queries) CreateDomain(ctx context.Context, arg CreateDomainParams) (int
 }
 
 const createEmbeddingModel = `-- name: CreateEmbeddingModel :one
-INSERT INTO ai.embedding_models (provider, name, dimensions) VALUES ($1, $2, $3) RETURNING id
+INSERT INTO assistant.embedding_models (provider, name, dimensions) VALUES ($1, $2, $3) RETURNING id
 `
 
 type CreateEmbeddingModelParams struct {
@@ -350,7 +350,7 @@ func (q *Queries) ListEntriesOfRoot(ctx context.Context, letters string) ([]int6
 const listRelations = `-- name: ListRelations :many
 SELECT r.type_code, CASE WHEN r.from_entry_id = $1::bigint THEN r.to_entry_id ELSE r.from_entry_id END::bigint AS other_id
 FROM semantics.relations r
-JOIN reference.relation_types t ON t.code = r.type_code
+JOIN language.relation_types t ON t.code = r.type_code
 WHERE r.from_entry_id = $1::bigint OR (t.is_symmetric AND r.to_entry_id = $1::bigint)
 ORDER BY r.type_code, 2
 `
@@ -425,8 +425,8 @@ func (q *Queries) ListRules(ctx context.Context, arg ListRulesParams) ([]Grammar
 
 const nearestEntries = `-- name: NearestEntries :many
 SELECT e.entry_id,
-       ai.cosine_similarity(e.embedding, ARRAY(SELECT v::real FROM jsonb_array_elements_text($1::jsonb) AS v))::double precision AS similarity
-FROM ai.embeddings e
+       assistant.cosine_similarity(e.embedding, ARRAY(SELECT v::real FROM jsonb_array_elements_text($1::jsonb) AS v))::double precision AS similarity
+FROM assistant.embeddings e
 WHERE e.model_id = $2
 ORDER BY 2 DESC, 1
 LIMIT $3
@@ -499,7 +499,7 @@ func (q *Queries) SetConjugation(ctx context.Context, arg SetConjugationParams) 
 }
 
 const setEmbedding = `-- name: SetEmbedding :exec
-INSERT INTO ai.embeddings (model_id, entry_id, content, content_hash, embedding)
+INSERT INTO assistant.embeddings (model_id, entry_id, content, content_hash, embedding)
 VALUES ($1, $2, $3, $4,
         ARRAY(SELECT v::real FROM jsonb_array_elements_text($5::jsonb) AS v))
 ON CONFLICT (model_id, entry_id, sense_id)

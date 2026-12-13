@@ -4,8 +4,8 @@ CREATE TABLE learning.lessons (
     id                   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     public_id            uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     slug                 text NOT NULL UNIQUE,
-    target_language_code text NOT NULL REFERENCES reference.languages (code),
-    level_code           text REFERENCES reference.proficiency_levels (code),
+    target_language_code text NOT NULL REFERENCES language.languages (code),
+    level_code           text REFERENCES language.proficiency_levels (code),
     minutes              smallint CHECK (minutes > 0),
     status               text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
     created_at           timestamptz NOT NULL DEFAULT now(),
@@ -14,7 +14,7 @@ CREATE TABLE learning.lessons (
 
 CREATE TABLE learning.lesson_texts (
     lesson_id     bigint NOT NULL REFERENCES learning.lessons (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     title         text NOT NULL,
     summary       text NOT NULL DEFAULT '',
     PRIMARY KEY (lesson_id, language_code)
@@ -29,7 +29,7 @@ CREATE TABLE learning.objectives (
 
 CREATE TABLE learning.objective_texts (
     objective_id  bigint NOT NULL REFERENCES learning.objectives (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     text          text NOT NULL,
     PRIMARY KEY (objective_id, language_code)
 );
@@ -38,17 +38,19 @@ CREATE TABLE learning.courses (
     id                   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     public_id            uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     slug                 text NOT NULL UNIQUE,
-    target_language_code text NOT NULL REFERENCES reference.languages (code),
-    level_code           text REFERENCES reference.proficiency_levels (code),
+    target_language_code text NOT NULL REFERENCES language.languages (code),
+    level_code           text REFERENCES language.proficiency_levels (code),
     image_id             bigint REFERENCES media.assets (id) ON DELETE SET NULL,
     status               text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
     created_at           timestamptz NOT NULL DEFAULT now(),
-    updated_at           timestamptz NOT NULL DEFAULT now()
+    updated_at           timestamptz NOT NULL DEFAULT now(),
+    -- The teacher who made it; empty for courses of the site itself.
+    owner_id             bigint REFERENCES identity.users (id) ON DELETE SET NULL
 );
 
 CREATE TABLE learning.course_texts (
     course_id     bigint NOT NULL REFERENCES learning.courses (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     title         text NOT NULL,
     description   text NOT NULL DEFAULT '',
     PRIMARY KEY (course_id, language_code)
@@ -71,7 +73,7 @@ CREATE TABLE learning.paths (
 
 CREATE TABLE learning.path_texts (
     path_id       bigint NOT NULL REFERENCES learning.paths (id) ON DELETE CASCADE,
-    language_code text NOT NULL REFERENCES reference.languages (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
     title         text NOT NULL,
     description   text NOT NULL DEFAULT '',
     PRIMARY KEY (path_id, language_code)
@@ -89,7 +91,7 @@ CREATE TABLE learning.path_courses (
 CREATE TABLE learning.decks (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     public_id   uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
-    owner_id    bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    owner_id    bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     title       text NOT NULL,
     description text NOT NULL DEFAULT '',
     is_shared   boolean NOT NULL DEFAULT false,

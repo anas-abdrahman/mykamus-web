@@ -1,6 +1,6 @@
 -- What each learner has done, apart from the content itself.
 CREATE TABLE progress.enrollments (
-    user_id      bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id      bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     course_id    bigint NOT NULL REFERENCES learning.courses (id) ON DELETE CASCADE,
     enrolled_at  timestamptz NOT NULL DEFAULT now(),
     completed_at timestamptz,
@@ -8,7 +8,7 @@ CREATE TABLE progress.enrollments (
 );
 
 CREATE TABLE progress.lesson_progress (
-    user_id      bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id      bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     lesson_id    bigint NOT NULL REFERENCES learning.lessons (id) ON DELETE CASCADE,
     percent      smallint NOT NULL DEFAULT 0 CHECK (percent BETWEEN 0 AND 100),
     started_at   timestamptz NOT NULL DEFAULT now(),
@@ -19,7 +19,7 @@ CREATE TABLE progress.lesson_progress (
 
 -- Spaced repetition of one word for one learner.
 CREATE TABLE progress.review_states (
-    user_id       bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id       bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     entry_id      bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
     ease          real NOT NULL DEFAULT 2.5 CHECK (ease >= 1.3),
     interval_days integer NOT NULL DEFAULT 0 CHECK (interval_days >= 0),
@@ -32,7 +32,7 @@ CREATE INDEX review_states_due ON progress.review_states (user_id, due_on);
 
 -- One row per learner per day studied; streaks are counted from these.
 CREATE TABLE progress.study_days (
-    user_id bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     day     date NOT NULL,
     seconds integer NOT NULL DEFAULT 0 CHECK (seconds >= 0),
     points  integer NOT NULL DEFAULT 0 CHECK (points >= 0),
@@ -42,7 +42,7 @@ CREATE TABLE progress.study_days (
 -- The history of performance: what was done and how well.
 CREATE TABLE progress.activities (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id     bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id     bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     kind        text NOT NULL CHECK (kind IN ('lesson', 'quiz', 'speaking', 'listening', 'writing', 'review', 'tutor')),
     subject_id  bigint NOT NULL,
     percent     numeric(5, 2) CHECK (percent BETWEEN 0 AND 100),
@@ -60,14 +60,14 @@ CREATE TABLE progress.achievements (
 
 CREATE TABLE progress.achievement_texts (
     achievement_id bigint NOT NULL REFERENCES progress.achievements (id) ON DELETE CASCADE,
-    language_code  text NOT NULL REFERENCES reference.languages (code),
+    language_code  text NOT NULL REFERENCES language.languages (code),
     name           text NOT NULL,
     description    text NOT NULL DEFAULT '',
     PRIMARY KEY (achievement_id, language_code)
 );
 
 CREATE TABLE progress.user_achievements (
-    user_id        bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id        bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     achievement_id bigint NOT NULL REFERENCES progress.achievements (id) ON DELETE CASCADE,
     earned_at      timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, achievement_id)
@@ -75,9 +75,9 @@ CREATE TABLE progress.user_achievements (
 
 CREATE TABLE progress.study_plans (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id       bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id       bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     path_id       bigint REFERENCES learning.paths (id) ON DELETE SET NULL,
-    target_level  text REFERENCES reference.proficiency_levels (code),
+    target_level  text REFERENCES language.proficiency_levels (code),
     daily_minutes smallint NOT NULL CHECK (daily_minutes BETWEEN 1 AND 600),
     ends_on       date,
     is_active     boolean NOT NULL DEFAULT true,
@@ -89,10 +89,10 @@ CREATE UNIQUE INDEX study_plans_one_active ON progress.study_plans (user_id) WHE
 CREATE TABLE tutoring.sessions (
     id                        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     public_id                 uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
-    user_id                   bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
-    target_language_code      text NOT NULL REFERENCES reference.languages (code),
-    explanation_language_code text NOT NULL REFERENCES reference.languages (code),
-    level_code                text REFERENCES reference.proficiency_levels (code),
+    user_id                   bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
+    target_language_code      text NOT NULL REFERENCES language.languages (code),
+    explanation_language_code text NOT NULL REFERENCES language.languages (code),
+    level_code                text REFERENCES language.proficiency_levels (code),
     topic                     text NOT NULL DEFAULT '',
     started_at                timestamptz NOT NULL DEFAULT now(),
     ended_at                  timestamptz
@@ -124,7 +124,7 @@ CREATE INDEX message_references_message ON tutoring.message_references (message_
 -- What the learner thought of an answer.
 CREATE TABLE tutoring.feedback (
     message_id bigint NOT NULL REFERENCES tutoring.messages (id) ON DELETE CASCADE,
-    user_id    bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id    bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     helpful    boolean NOT NULL,
     comment    text NOT NULL DEFAULT '',
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -138,7 +138,7 @@ CREATE TABLE tutoring.evaluations (
     score       numeric(5, 2) CHECK (score BETWEEN 0 AND 100),
     summary     text NOT NULL,
     model       text NOT NULL DEFAULT '',
-    verified_by bigint REFERENCES auth.users (id) ON DELETE SET NULL,
+    verified_by bigint REFERENCES identity.users (id) ON DELETE SET NULL,
     created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX tutoring_evaluations_session ON tutoring.evaluations (session_id);

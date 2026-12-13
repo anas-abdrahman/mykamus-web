@@ -4,8 +4,8 @@
 CREATE TABLE speaking.exercises (
     id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kind               text NOT NULL CHECK (kind IN ('pronunciation', 'repeat', 'read_aloud', 'respond')),
-    language_code      text NOT NULL REFERENCES reference.languages (code),
-    level_code         text REFERENCES reference.proficiency_levels (code),
+    language_code      text NOT NULL REFERENCES language.languages (code),
+    level_code         text REFERENCES language.proficiency_levels (code),
     prompt             text NOT NULL,
     expected_text      text NOT NULL DEFAULT '',
     reference_audio_id bigint REFERENCES media.assets (id) ON DELETE SET NULL,
@@ -15,7 +15,7 @@ CREATE TABLE speaking.exercises (
 
 CREATE TABLE speaking.recordings (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    user_id    bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id    bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     audio_id   bigint NOT NULL REFERENCES media.assets (id),
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (id, user_id)
@@ -24,7 +24,7 @@ CREATE TABLE speaking.recordings (
 CREATE TABLE speaking.attempts (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     exercise_id  bigint NOT NULL REFERENCES speaking.exercises (id),
-    user_id      bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id      bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     recording_id bigint NOT NULL,
     created_at   timestamptz NOT NULL DEFAULT now(),
     -- A learner can only hand in their own recording.
@@ -42,7 +42,7 @@ CREATE TABLE speaking.evaluations (
     completeness numeric(5, 2) CHECK (completeness BETWEEN 0 AND 100),
     feedback     text NOT NULL DEFAULT '',
     model        text NOT NULL DEFAULT '',
-    verified_by  bigint REFERENCES auth.users (id) ON DELETE SET NULL,
+    verified_by  bigint REFERENCES identity.users (id) ON DELETE SET NULL,
     created_at   timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX speaking_evaluations_attempt ON speaking.evaluations (attempt_id);
@@ -50,8 +50,8 @@ CREATE INDEX speaking_evaluations_attempt ON speaking.evaluations (attempt_id);
 CREATE TABLE listening.tracks (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     audio_id      bigint NOT NULL REFERENCES media.assets (id),
-    language_code text NOT NULL REFERENCES reference.languages (code),
-    level_code    text REFERENCES reference.proficiency_levels (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
+    level_code    text REFERENCES language.proficiency_levels (code),
     title         text NOT NULL,
     transcript    text NOT NULL DEFAULT '',
     created_at    timestamptz NOT NULL DEFAULT now()
@@ -74,7 +74,7 @@ CREATE TABLE listening.exercise_questions (
 );
 
 CREATE TABLE listening.progress (
-    user_id      bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id      bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     track_id     bigint NOT NULL REFERENCES listening.tracks (id) ON DELETE CASCADE,
     position_ms  integer NOT NULL DEFAULT 0 CHECK (position_ms >= 0),
     plays        integer NOT NULL DEFAULT 1 CHECK (plays >= 0),
@@ -85,8 +85,8 @@ CREATE TABLE listening.progress (
 
 CREATE TABLE writing.exercises (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    language_code text NOT NULL REFERENCES reference.languages (code),
-    level_code    text REFERENCES reference.proficiency_levels (code),
+    language_code text NOT NULL REFERENCES language.languages (code),
+    level_code    text REFERENCES language.proficiency_levels (code),
     prompt        text NOT NULL,
     min_words     integer CHECK (min_words > 0),
     max_words     integer CHECK (max_words > 0),
@@ -98,7 +98,7 @@ CREATE TABLE writing.exercises (
 CREATE TABLE writing.submissions (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     exercise_id bigint NOT NULL REFERENCES writing.exercises (id),
-    user_id     bigint NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    user_id     bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     version     integer NOT NULL CHECK (version > 0),
     body        text NOT NULL CHECK (body <> ''),
     created_at  timestamptz NOT NULL DEFAULT now(),
@@ -116,7 +116,7 @@ CREATE TABLE writing.corrections (
     replacement   text NOT NULL,
     explanation   text NOT NULL DEFAULT '',
     rule_id       bigint REFERENCES grammar.rules (id) ON DELETE SET NULL,
-    verified_by   bigint REFERENCES auth.users (id) ON DELETE SET NULL,
+    verified_by   bigint REFERENCES identity.users (id) ON DELETE SET NULL,
     created_at    timestamptz NOT NULL DEFAULT now(),
     CHECK (end_at >= start_at)
 );
@@ -129,7 +129,7 @@ CREATE TABLE writing.evaluations (
     score         numeric(5, 2) NOT NULL CHECK (score BETWEEN 0 AND 100),
     feedback      text NOT NULL DEFAULT '',
     model         text NOT NULL DEFAULT '',
-    verified_by   bigint REFERENCES auth.users (id) ON DELETE SET NULL,
+    verified_by   bigint REFERENCES identity.users (id) ON DELETE SET NULL,
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX writing_evaluations_submission ON writing.evaluations (submission_id);

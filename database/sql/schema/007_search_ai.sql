@@ -27,7 +27,7 @@ $$;
 
 -- Embeddings are kept as plain arrays, which every PostgreSQL has. When the pgvector extension is installed, a later
 -- migration can add a vector column and an approximate-nearest-neighbour index beside them.
-CREATE TABLE ai.embedding_models (
+CREATE TABLE assistant.embedding_models (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     provider   text NOT NULL,
     name       text NOT NULL,
@@ -35,9 +35,9 @@ CREATE TABLE ai.embedding_models (
     UNIQUE (provider, name)
 );
 
-CREATE TABLE ai.embeddings (
+CREATE TABLE assistant.embeddings (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    model_id     bigint NOT NULL REFERENCES ai.embedding_models (id) ON DELETE CASCADE,
+    model_id     bigint NOT NULL REFERENCES assistant.embedding_models (id) ON DELETE CASCADE,
     entry_id     bigint NOT NULL REFERENCES lexicon.entries (id) ON DELETE CASCADE,
     sense_id     bigint REFERENCES lexicon.senses (id) ON DELETE CASCADE,
     content      text NOT NULL,
@@ -46,21 +46,21 @@ CREATE TABLE ai.embeddings (
     created_at   timestamptz NOT NULL DEFAULT now(),
     UNIQUE NULLS NOT DISTINCT (model_id, entry_id, sense_id)
 );
-CREATE INDEX embeddings_entry ON ai.embeddings (entry_id);
+CREATE INDEX embeddings_entry ON assistant.embeddings (entry_id);
 
-CREATE OR REPLACE FUNCTION ai.check_dimensions() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION assistant.check_dimensions() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF cardinality(NEW.embedding) <> (SELECT dimensions FROM ai.embedding_models WHERE id = NEW.model_id) THEN
+    IF cardinality(NEW.embedding) <> (SELECT dimensions FROM assistant.embedding_models WHERE id = NEW.model_id) THEN
         RAISE EXCEPTION 'embedding has % numbers, not what its model produces', cardinality(NEW.embedding)
             USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER embeddings_dimensions BEFORE INSERT OR UPDATE ON ai.embeddings
-    FOR EACH ROW EXECUTE FUNCTION ai.check_dimensions();
+CREATE TRIGGER embeddings_dimensions BEFORE INSERT OR UPDATE ON assistant.embeddings
+    FOR EACH ROW EXECUTE FUNCTION assistant.check_dimensions();
 
-CREATE OR REPLACE FUNCTION ai.cosine_similarity(a real[], b real[]) RETURNS double precision
+CREATE OR REPLACE FUNCTION assistant.cosine_similarity(a real[], b real[]) RETURNS double precision
     LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS $$
     SELECT sum(x * y) / nullif(sqrt(sum(x * x)) * sqrt(sum(y * y)), 0)
     FROM unnest(a, b) AS pair(x, y)
@@ -68,7 +68,7 @@ $$;
 
 -- What the assistant proposed to a member of staff. It is never part of the dictionary: a person copies what they
 -- agree with into a draft, which is reviewed and published like any other correction.
-CREATE TABLE ai.suggestions (
+CREATE TABLE assistant.suggestions (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     entry_id      bigint REFERENCES lexicon.entries (id) ON DELETE CASCADE,
     arabic        text NOT NULL,
@@ -76,8 +76,8 @@ CREATE TABLE ai.suggestions (
     content       jsonb NOT NULL,
     input_tokens  integer NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
     output_tokens integer NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
-    requested_by  bigint REFERENCES auth.users (id) ON DELETE SET NULL,
+    requested_by  bigint REFERENCES identity.users (id) ON DELETE SET NULL,
     created_at    timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX suggestions_entry ON ai.suggestions (entry_id);
-CREATE INDEX suggestions_created ON ai.suggestions (created_at);
+CREATE INDEX suggestions_entry ON assistant.suggestions (entry_id);
+CREATE INDEX suggestions_created ON assistant.suggestions (created_at);

@@ -12,7 +12,7 @@ import (
 )
 
 const addEntryContributor = `-- name: AddEntryContributor :exec
-INSERT INTO knowledge.entry_contributors (entry_id, contributor_id, role) VALUES ($1, $2, $3)
+INSERT INTO sources.entry_contributors (entry_id, contributor_id, role) VALUES ($1, $2, $3)
 ON CONFLICT DO NOTHING
 `
 
@@ -72,7 +72,7 @@ func (q *Queries) CountPublications(ctx context.Context) (int64, error) {
 }
 
 const createCitation = `-- name: CreateCitation :exec
-INSERT INTO knowledge.citations (source_id, entry_id, locator, quote) VALUES ($1, $2, $3, $4)
+INSERT INTO sources.citations (source_id, entry_id, locator, quote) VALUES ($1, $2, $3, $4)
 `
 
 type CreateCitationParams struct {
@@ -93,7 +93,7 @@ func (q *Queries) CreateCitation(ctx context.Context, arg CreateCitationParams) 
 }
 
 const createContributor = `-- name: CreateContributor :one
-INSERT INTO knowledge.contributors (user_id, name) VALUES ($1, $2) RETURNING id
+INSERT INTO sources.contributors (user_id, name) VALUES ($1, $2) RETURNING id
 `
 
 type CreateContributorParams struct {
@@ -153,7 +153,7 @@ func (q *Queries) CreateRevision(ctx context.Context, arg CreateRevisionParams) 
 }
 
 const createSource = `-- name: CreateSource :one
-INSERT INTO knowledge.sources (kind, title, author, publisher, year, url, license)
+INSERT INTO sources.sources (kind, title, author, publisher, year, url, license)
 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
 `
 
@@ -247,8 +247,8 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Kno
 }
 
 const listCitations = `-- name: ListCitations :many
-SELECT s.title, s.author, c.locator, c.quote FROM knowledge.citations c
-JOIN knowledge.sources s ON s.id = c.source_id
+SELECT s.title, s.author, c.locator, c.quote FROM sources.citations c
+JOIN sources.sources s ON s.id = c.source_id
 WHERE c.entry_id = $1 ORDER BY c.id
 `
 
@@ -288,8 +288,8 @@ func (q *Queries) ListCitations(ctx context.Context, entryID int64) ([]ListCitat
 }
 
 const listEntryContributors = `-- name: ListEntryContributors :many
-SELECT c.name, e.role FROM knowledge.entry_contributors e
-JOIN knowledge.contributors c ON c.id = e.contributor_id
+SELECT c.name, e.role FROM sources.entry_contributors e
+JOIN sources.contributors c ON c.id = e.contributor_id
 WHERE e.entry_id = $1 ORDER BY e.role, c.name
 `
 
