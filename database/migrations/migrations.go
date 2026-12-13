@@ -18,4 +18,9 @@ var All = []db.Migration{
 	file("009_assessment"),
 	file("010_skills"),
 	file("011_progress_tutoring"),
+	file("012_access"),
+	file("013_community"),
+	file("014_discussion_social_reputation"),
+	file("015_knowledge_review"),
+	file("016_moderation_notifications"),
 }

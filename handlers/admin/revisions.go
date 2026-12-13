@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/models"
+	"app/modules/dictionary/corrections"
 )
 
 const tooLong = "Teks ini terlalu panjang."
@@ -63,20 +63,20 @@ func (e *Example) Rules() validation.Rules {
 }
 
 // correction reads the form for someone who may write corrections.
-func correction(r *web.Request) (actions.Correction, *web.Response) {
+func correction(r *web.Request) (corrections.Correction, *web.Response) {
 	if err := auth.Authorize(r, models.EditDictionary()); err != nil {
-		return actions.Correction{}, web.Fail(err)
+		return corrections.Correction{}, web.Fail(err)
 	}
 	form, err := r.Validate[Words]()
 	if err != nil {
-		return actions.Correction{}, web.Fail(err)
+		return corrections.Correction{}, web.Fail(err)
 	}
 
 	examples := make([]models.Example, len(form.Examples))
 	for i, example := range form.Examples {
 		examples[i] = models.Example(example)
 	}
-	return actions.Correction{
+	return corrections.Correction{
 		Note: form.Note,
 		Content: models.Content{
 			Arabic: form.Arabic, Form: form.Form, Malay: form.Malay, English: form.English,
@@ -92,7 +92,7 @@ func AddWord(r *web.Request) *web.Response {
 	if failed != nil {
 		return failed
 	}
-	id, err := actions.AddWord(r, *models.CurrentUser(r), input)
+	id, err := corrections.AddWord(r, *models.CurrentUser(r), input)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -109,7 +109,7 @@ func SaveDraft(r *web.Request) *web.Response {
 	if failed != nil {
 		return failed
 	}
-	if err := actions.SaveDraft(r, *models.CurrentUser(r), id, input); err != nil {
+	if err := corrections.SaveDraft(r, *models.CurrentUser(r), id, input); err != nil {
 		return web.Fail(err)
 	}
 	return web.Back()
@@ -118,19 +118,19 @@ func SaveDraft(r *web.Request) *web.Response {
 // Review records that the signed-in person checked a draft.
 func Review(r *web.Request) *web.Response {
 	return step(r, models.ReviewDictionary(), func(ctx context.Context, user models.User, id int64) error {
-		return actions.Review(ctx, user, id)
+		return corrections.Review(ctx, user, id)
 	}, "Draf ditanda sudah disemak.")
 }
 
 // Publish puts a correction in front of visitors and apps.
 func Publish(r *web.Request) *web.Response {
-	return step(r, models.EditDictionary(), actions.Publish, "Pembetulan sudah terbit.")
+	return step(r, models.EditDictionary(), corrections.Publish, "Pembetulan sudah terbit.")
 }
 
 // Discard drops a draft.
 func Discard(r *web.Request) *web.Response {
 	return step(r, models.EditDictionary(), func(ctx context.Context, _ models.User, id int64) error {
-		return actions.Discard(ctx, id)
+		return corrections.Discard(ctx, id)
 	}, "Draf dibuang.")
 }
 

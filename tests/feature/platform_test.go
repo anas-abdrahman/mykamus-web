@@ -11,12 +11,12 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/assessment"
 	"app/database/factories"
 	"app/database/queries"
-	"app/dictionary"
 	"app/models"
-	"app/progress"
+	"app/modules/dictionary"
+	"app/modules/learning/assessment"
+	"app/modules/learning/progress"
 	"app/repository"
 )
 

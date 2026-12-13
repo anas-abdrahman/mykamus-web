@@ -11,9 +11,9 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"app/assistant"
 	"app/database/queries"
 	"app/models"
+	"app/modules/assistant"
 	"app/repository"
 	"app/services"
 )

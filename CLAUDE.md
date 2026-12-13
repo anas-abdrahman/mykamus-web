@@ -6,16 +6,16 @@ The Arabic–Malay–English dictionary: website, public API and the admin where
 
 ## Layout
 
+New domain code goes in its module under `modules/`; `database`, `models`, `routes`, `services` are shared.
+
 | Path | Holds |
 | --- | --- |
 | `routes` | Which address reaches which handler. Public pages have no session or cookies |
 | `handlers` | HTTP only: read the request, call the domain, answer |
-| `actions` | The life of a correction: draft, review, publish (business rules) |
-| `dictionary` | Reading and writing entries; search and ranking, in memory; import of the shipped dictionary |
-| `assessment`, `progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
-| `assistant` | Asks Claude for suggestions, for staff only |
-| `database/sql` | Schema (the migrations) and queries; `sqlc generate` after changing either |
-| `repository` | Small helpers between the generated queries and the models |
+| `modules/dictionary` | Reading and writing entries, search, import; `corrections`: draft, review, publish |
+| `modules/learning` | `assessment` (quizzes, attempts), `progress` (lessons, streaks, review cards), courses |
+| `modules/community` | Accounts and roles, questions and articles, reference knowledge, moderation, notifications |
+| `modules/assistant` | Asks Claude for suggestions, for staff only |
 | `ogimage` | The share pictures |
 | `models`, `database` | Data and migrations. Never edit a migration that has been deployed |
 | `resources/js` | Pages and components (public in English, admin in Malay) |

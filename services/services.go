@@ -8,8 +8,8 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
-	"app/assistant"
-	"app/dictionary"
+	"app/modules/assistant"
+	"app/modules/dictionary"
 	"app/ogimage"
 )
 
