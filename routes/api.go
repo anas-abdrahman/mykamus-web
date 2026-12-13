@@ -9,7 +9,7 @@ import (
 )
 
 // API is the public, read-only JSON API.
-func API(route *routing.Router, cfg *config.Config) {
+func API(route *routing.Router, _ *config.Config) {
 	// Generous for a person typing (one suggestion request per pause), a ceiling for scripts.
 	v1 := route.Prefix("/v1").Middleware(middleware.ThrottlePerMinute(120))
 

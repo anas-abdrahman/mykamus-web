@@ -30,14 +30,17 @@ type User struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
+// AuthIdentifier is the id kept in the session.
 func (u User) AuthIdentifier() string {
 	return strconv.FormatInt(u.ID, 10)
 }
 
+// AuthPassword is the password hash to check against.
 func (u User) AuthPassword() string {
 	return u.Password
 }
 
+// AuthRememberToken is the "remember me" token.
 func (u User) AuthRememberToken() string {
 	if u.RememberToken == nil {
 		return ""
@@ -46,6 +49,7 @@ func (u User) AuthRememberToken() string {
 	return *u.RememberToken
 }
 
+// CurrentUser is who is signed in, or nil.
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
 }

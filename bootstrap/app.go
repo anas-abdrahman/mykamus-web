@@ -38,7 +38,7 @@ func Options() laravel.Options {
 			API:    routes.API,
 			Health: "/up",
 		},
-		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			// The reverse proxy reaches the app over Docker's private networks.
 			m.Proxies = []string{"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
 
@@ -81,6 +81,7 @@ func pageHead() head.Config {
 			Type:          "website",
 			SiteName:      "MyKamus",
 			TwitterCard:   "summary_large_image",
+			Meta:          map[string]string{"og:image:type": "image/png"},
 			Images: []head.Image{{
 				URL:    "/og",
 				Alt:    "MyKamus: Arabic, Malay and English dictionary",

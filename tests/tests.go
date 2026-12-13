@@ -1,3 +1,4 @@
+// Package tests holds the application's tests.
 package tests
 
 import (
@@ -8,6 +9,7 @@ import (
 	"app/bootstrap"
 )
 
+// New starts the application for a test, with an empty database.
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{

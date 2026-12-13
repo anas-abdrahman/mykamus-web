@@ -22,7 +22,7 @@ import (
 )
 
 // Web holds the pages of the site and of the admin.
-func Web(route *routing.Router, cfg *config.Config) {
+func Web(route *routing.Router, _ *config.Config) {
 	// The dictionary is public and read-only: these pages set no cookies.
 	public := route.Without(
 		middleware.EncryptCookies{},

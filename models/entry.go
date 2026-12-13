@@ -1,3 +1,4 @@
+// Package models holds the application's models.
 package models
 
 import "time"

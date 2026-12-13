@@ -50,6 +50,9 @@ func TestLogin(t *testing.T) {
 
 	client.WithoutRedirects().Get("/admin").AssertRedirect("/admin/login")
 	post(t, client, "/admin/entries/1/revision", correction("x"), 302)
+	if who, signedIn := props(t, client.Get("/admin/login").Body, "admin/Login")["staff"]; signedIn {
+		t.Errorf("the sign-in page says someone is signed in: %v", who)
+	}
 
 	user := client.Create(factories.User)
 	visitor := client.NewBrowser()

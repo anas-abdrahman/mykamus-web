@@ -1,0 +1,11 @@
+.git
+node_modules
+public/build
+public/hot
+bootstrap/ssr
+.env
+.env.*
+docs
+tests
+storage/framework
+storage/logs

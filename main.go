@@ -1,3 +1,4 @@
+// Package main holds the application's main.
 package main
 
 import (

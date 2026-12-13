@@ -1,3 +1,4 @@
+// Package services holds the application's services.
 package services
 
 import (
@@ -17,6 +18,8 @@ type Services struct {
 	// Pictures draws the share pictures; the fonts are read when first needed.
 	Pictures func() (*ogimage.Drawer, error)
 	Umami    Umami
+	// SeedPassword is the password of the local test staff; empty everywhere else.
+	SeedPassword string
 }
 
 // Umami is the visitor counter. It does nothing unless both fields are set.
@@ -30,7 +33,8 @@ func New(env *config.Env, app *laravel.App) Services {
 	public := app.Config().App.PublicPath()
 
 	return Services{
-		Dictionary: &dictionary.Published{},
+		Dictionary:   &dictionary.Published{},
+		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
 		Pictures: sync.OnceValues(func() (*ogimage.Drawer, error) {
 			return ogimage.New(public)
 		}),
