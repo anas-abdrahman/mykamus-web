@@ -62,6 +62,47 @@
             @keyframes sp-twinkle { to { opacity: .35; } }
             @keyframes sp-rise { from { opacity: 0; transform: translateY(12px); } }
         </style>
+        <script>
+            // A script or stylesheet of this site that fails to load (seen right after a deploy, when a "not found" answer
+            // was kept by the browser): fetch the page's files again past the cache, then reload. At most once a minute.
+            (function () {
+                var build = location.origin + '/build/';
+                var waiting = false;
+                function repair(failed) {
+                    if (waiting || failed.indexOf(build) !== 0) return;
+                    waiting = true;
+                    setTimeout(function () {
+                        try {
+                            if (Date.now() - Number(sessionStorage.getItem('repairedAt') || 0) < 60000) return;
+                            sessionStorage.setItem('repairedAt', String(Date.now()));
+                        } catch (error) {
+                            return;
+                        }
+                        var files = [failed];
+                        document.querySelectorAll('script[src], link[href]').forEach(function (element) {
+                            var url = element.src || element.href;
+                            if (url.indexOf(build) === 0) files.push(url);
+                        });
+                        Promise.all(files.map(function (url) {
+                            return fetch(url, { cache: 'reload' }).then(function (response) {
+                                return response.ok;
+                            });
+                        })).then(function (loaded) {
+                            if (loaded.every(Boolean)) location.reload();
+                        }, function () {});
+                    }, 500);
+                }
+                addEventListener('error', function (event) {
+                    var target = event.target;
+                    if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) repair(target.src || target.href);
+                }, true);
+                // A page's code that Vite loads later (when moving between pages).
+                addEventListener('vite:preloadError', function (event) {
+                    var found = String(event.payload && event.payload.message).match(/(https?:\/\/[^\s]+|\/build\/[^\s]+)/);
+                    if (found) repair(new URL(found[0], location.origin).href);
+                });
+            })();
+        </script>
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         <script defer src="/analytics.js"></script>

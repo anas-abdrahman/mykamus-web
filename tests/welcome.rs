@@ -192,3 +192,11 @@ async fn the_visitor_counter_stays_quiet_until_it_is_set_up(app: Application) {
 async fn the_privacy_policy_has_its_own_page(app: Application) {
     app.get("/privacy").await.assert_ok().assert_see("Privacy Policy");
 }
+
+#[laravel::test]
+async fn a_missing_file_is_never_cached(app: Application) {
+    app.get("/build/assets/gone-12345.js")
+        .await
+        .assert_status(404)
+        .assert_header("cache-control", "no-store");
+}

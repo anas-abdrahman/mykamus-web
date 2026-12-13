@@ -19,6 +19,7 @@ pub fn configure() -> ApplicationBuilder {
             // The site runs behind a reverse proxy (Docker networks use these private ranges): trust it, so the visitor's
             // own address is used for the rate limit and links start with https.
             middleware.trust_proxies(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
+            middleware.append(crate::http::middleware::NeverCacheMissing);
             // Generous for a person typing (one suggestion request per pause), a ceiling for scripts.
             middleware.api(|api| {
                 api.append(Throttle::per_minute(120));
