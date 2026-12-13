@@ -1,0 +1,513 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "MyKamus API",
+        "version": "1.0.0",
+        "summary": "A free Arabic · Malay · English dictionary API.",
+        "description": "Search more than 79,000 entries in Arabic, Malay and English. No API key, no sign-up: every endpoint is a read-only `GET` that returns JSON, and any website may call it from the browser (CORS is open). Please keep to the rate limit."
+    },
+    "servers": [{ "url": "https://mykamus.mynasmah.com", "description": "Production" }],
+    "tags": [{ "name": "Dictionary", "description": "Look words up, get suggestions, translate and check spelling." }],
+    "paths": {
+        "/api/v1/search": {
+            "get": {
+                "operationId": "searchWords",
+                "summary": "Search the dictionary",
+                "description": "Finds entries whose Arabic, Malay or English text matches the query, best matches first. Arabic is matched without diacritics (harakat). Results are paged: pass `next_offset` back as `offset` to get the next page.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "description": "The word or phrase to look for.",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "example": "kitab"
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "description": "The language of the query. When left out it is guessed: Arabic script means `ar`, anything else `ms`.",
+                        "required": false,
+                        "schema": { "type": "string", "enum": ["ar", "ms", "en"] },
+                        "example": "ms"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "How many results to return (1 to 100).",
+                        "required": false,
+                        "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+                        "example": 5
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "description": "How many results to skip.",
+                        "required": false,
+                        "schema": { "type": "integer", "minimum": 0, "default": 0 },
+                        "example": 0
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/SearchResponse" },
+                                "example": {
+                                    "query": "kitab",
+                                    "language": "ms",
+                                    "total": 26,
+                                    "limit": 5,
+                                    "offset": 0,
+                                    "next_offset": 5,
+                                    "results": [
+                                        {
+                                            "id": 41204,
+                                            "arabic": "سِفْر",
+                                            "form": "كِتَاب",
+                                            "malay": "Buku, Kitab",
+                                            "english": "Book",
+                                            "slug": "41204-buku",
+                                            "url": "https://example.com/word/41204-buku"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" },
+                    "422": { "$ref": "#/components/responses/ValidationError" }
+                }
+            }
+        },
+        "/api/v1/words/{id}": {
+            "get": {
+                "operationId": "getWord",
+                "summary": "Get one entry",
+                "description": "Returns a single entry by its id.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "The entry id.",
+                        "required": true,
+                        "schema": { "type": "integer" },
+                        "example": 41204
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Word" },
+                                "example": {
+                                    "id": 41204,
+                                    "arabic": "سِفْر",
+                                    "form": "كِتَاب",
+                                    "malay": "Buku, Kitab",
+                                    "english": "Book",
+                                    "slug": "41204-buku",
+                                    "url": "https://example.com/word/41204-buku"
+                                }
+                            }
+                        }
+                    },
+                    "404": { "$ref": "#/components/responses/NotFound" },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" }
+                }
+            }
+        },
+        "/api/v1/words": {
+            "get": {
+                "operationId": "getWords",
+                "summary": "Get several entries",
+                "description": "Returns up to 100 entries by id in one request. Ids that do not exist are left out.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "ids",
+                        "in": "query",
+                        "description": "Comma-separated entry ids.",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "example": "41204,35220"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/WordsResponse" },
+                                "example": {
+                                    "results": [
+                                        {
+                                            "id": 41204,
+                                            "arabic": "سِفْر",
+                                            "form": "كِتَاب",
+                                            "malay": "Buku, Kitab",
+                                            "english": "Book",
+                                            "slug": "41204-buku",
+                                            "url": "https://example.com/word/41204-buku"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" },
+                    "422": { "$ref": "#/components/responses/ValidationError" }
+                }
+            }
+        },
+        "/api/v1/suggest": {
+            "get": {
+                "operationId": "suggestWords",
+                "summary": "Autocomplete suggestions",
+                "description": "Words that start like the text typed so far. Meant to be called as the user types (at least two characters).",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "description": "The text typed so far.",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "example": "mak"
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "description": "The language of the text. Guessed from the script when left out.",
+                        "required": false,
+                        "schema": { "type": "string", "enum": ["ar", "ms", "en"] },
+                        "example": "ms"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "How many suggestions to return (1 to 20).",
+                        "required": false,
+                        "schema": { "type": "integer", "minimum": 1, "maximum": 20, "default": 8 },
+                        "example": 5
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/SuggestResponse" },
+                                "example": {
+                                    "query": "mak",
+                                    "language": "ms",
+                                    "suggestions": ["Makan", "Makmal", "Makanan", "Makhluk", "Maksimum"]
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" },
+                    "422": { "$ref": "#/components/responses/ValidationError" }
+                }
+            }
+        },
+        "/api/v1/translate": {
+            "get": {
+                "operationId": "translate",
+                "summary": "Translate a word",
+                "description": "Looks the word up in one language and returns what it is called in another, with the full entry for each answer.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "description": "The word to translate.",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "example": "book"
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "The language of the word. Guessed from the script when left out.",
+                        "required": false,
+                        "schema": { "type": "string", "enum": ["ar", "ms", "en"] },
+                        "example": "en"
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "The language to translate into.",
+                        "required": true,
+                        "schema": { "type": "string", "enum": ["ar", "ms", "en"] },
+                        "example": "ar"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/TranslateResponse" },
+                                "example": {
+                                    "query": "book",
+                                    "from": "en",
+                                    "to": "ar",
+                                    "translations": [
+                                        {
+                                            "text": "سِفْر",
+                                            "entry": {
+                                                "id": 41204,
+                                                "arabic": "سِفْر",
+                                                "form": "كِتَاب",
+                                                "malay": "Buku, Kitab",
+                                                "english": "Book",
+                                                "slug": "41204-buku",
+                                                "url": "https://example.com/word/41204-buku"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" },
+                    "422": { "$ref": "#/components/responses/ValidationError" }
+                }
+            }
+        },
+        "/api/v1/spellcheck": {
+            "get": {
+                "operationId": "spellcheck",
+                "summary": "Check a spelling",
+                "description": "Tells whether the word is in the dictionary and, when it is not, offers words that are spelled almost the same. Works for Malay and English.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "description": "The word to check.",
+                        "required": true,
+                        "schema": { "type": "string" },
+                        "example": "maksmum"
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "description": "The language of the word. Guessed from the script when left out.",
+                        "required": false,
+                        "schema": { "type": "string", "enum": ["ar", "ms", "en"] },
+                        "example": "ms"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/SpellcheckResponse" },
+                                "example": {
+                                    "query": "maksmum",
+                                    "language": "ms",
+                                    "correct": false,
+                                    "suggestions": ["Maksimum", "Maksud", "Makmur"]
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" },
+                    "422": { "$ref": "#/components/responses/ValidationError" }
+                }
+            }
+        },
+        "/api/v1/random": {
+            "get": {
+                "operationId": "randomWord",
+                "summary": "A random entry",
+                "description": "A different entry on every call (never cached). Handy for a \"word of the day\" or a quiz.",
+                "tags": ["Dictionary"],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Word" },
+                                "example": {
+                                    "id": 41204,
+                                    "arabic": "سِفْر",
+                                    "form": "كِتَاب",
+                                    "malay": "Buku, Kitab",
+                                    "english": "Book",
+                                    "slug": "41204-buku",
+                                    "url": "https://example.com/word/41204-buku"
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" }
+                }
+            }
+        },
+        "/api/v1/stats": {
+            "get": {
+                "operationId": "stats",
+                "summary": "Dictionary facts",
+                "description": "How many entries there are, which languages, and the API version.",
+                "tags": ["Dictionary"],
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Stats" },
+                                "example": {
+                                    "entries": 79000,
+                                    "languages": [
+                                        { "code": "ar", "name": "Arabic" },
+                                        { "code": "ms", "name": "Malay" },
+                                        { "code": "en", "name": "English" }
+                                    ],
+                                    "api_version": "1"
+                                }
+                            }
+                        }
+                    },
+                    "429": { "$ref": "#/components/responses/TooManyRequests" }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Word": {
+                "type": "object",
+                "description": "One dictionary entry. Malay and English can hold several meanings, separated by commas.",
+                "required": ["id", "arabic", "form", "malay", "english", "slug", "url"],
+                "properties": {
+                    "id": { "type": "integer", "description": "Stable entry id." },
+                    "arabic": { "type": "string", "description": "The Arabic word, with diacritics." },
+                    "form": {
+                        "type": "string",
+                        "description": "The Arabic explanation or related form (can be empty)."
+                    },
+                    "malay": { "type": "string", "description": "The Malay meaning(s)." },
+                    "english": { "type": "string", "description": "The English meaning(s)." },
+                    "slug": { "type": "string", "description": "URL-friendly name of the entry." },
+                    "url": { "type": "string", "description": "The entry's page on the website." }
+                }
+            },
+            "SearchResponse": {
+                "type": "object",
+                "required": ["query", "language", "total", "limit", "offset", "next_offset", "results"],
+                "properties": {
+                    "query": { "type": "string" },
+                    "language": { "type": "string", "enum": ["ar", "ms", "en"] },
+                    "total": { "type": "integer", "description": "How many entries match in all." },
+                    "limit": { "type": "integer" },
+                    "offset": { "type": "integer" },
+                    "next_offset": {
+                        "type": ["integer", "null"],
+                        "description": "Pass as `offset` for the next page; null on the last page."
+                    },
+                    "results": { "type": "array", "items": { "$ref": "#/components/schemas/Word" } }
+                }
+            },
+            "WordsResponse": {
+                "type": "object",
+                "required": ["results"],
+                "properties": { "results": { "type": "array", "items": { "$ref": "#/components/schemas/Word" } } }
+            },
+            "SuggestResponse": {
+                "type": "object",
+                "required": ["query", "language", "suggestions"],
+                "properties": {
+                    "query": { "type": "string" },
+                    "language": { "type": "string" },
+                    "suggestions": { "type": "array", "items": { "type": "string" } }
+                }
+            },
+            "TranslateResponse": {
+                "type": "object",
+                "required": ["query", "from", "to", "translations"],
+                "properties": {
+                    "query": { "type": "string" },
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "translations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["text", "entry"],
+                            "properties": {
+                                "text": { "type": "string" },
+                                "entry": { "$ref": "#/components/schemas/Word" }
+                            }
+                        }
+                    }
+                }
+            },
+            "SpellcheckResponse": {
+                "type": "object",
+                "required": ["query", "language", "correct", "suggestions"],
+                "properties": {
+                    "query": { "type": "string" },
+                    "language": { "type": "string" },
+                    "correct": { "type": "boolean", "description": "True when the dictionary knows the word." },
+                    "suggestions": { "type": "array", "items": { "type": "string" } }
+                }
+            },
+            "Stats": {
+                "type": "object",
+                "required": ["entries", "languages", "api_version"],
+                "properties": {
+                    "entries": { "type": "integer" },
+                    "languages": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": { "code": { "type": "string" }, "name": { "type": "string" } }
+                        }
+                    },
+                    "api_version": { "type": "string" }
+                }
+            },
+            "Error": { "type": "object", "required": ["message"], "properties": { "message": { "type": "string" } } }
+        },
+        "responses": {
+            "ValidationError": {
+                "description": "A parameter is missing or not valid.",
+                "content": {
+                    "application/json": {
+                        "schema": { "$ref": "#/components/schemas/Error" },
+                        "example": { "message": "The `query` parameter is required." }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "There is no such entry.",
+                "content": {
+                    "application/json": {
+                        "schema": { "$ref": "#/components/schemas/Error" },
+                        "example": { "message": "Not Found" }
+                    }
+                }
+            },
+            "TooManyRequests": {
+                "description": "The rate limit was reached. Wait the number of seconds in the `Retry-After` header.",
+                "headers": { "Retry-After": { "description": "Seconds to wait.", "schema": { "type": "integer" } } },
+                "content": {
+                    "application/json": {
+                        "schema": { "$ref": "#/components/schemas/Error" },
+                        "example": { "message": "Too Many Attempts." }
+                    }
+                }
+            }
+        }
+    }
+}

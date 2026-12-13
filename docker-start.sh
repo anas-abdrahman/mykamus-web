@@ -4,6 +4,6 @@ set -e
 
 node bootstrap/ssr/app.js &
 
-./mykamus-web migrate --force
+./mykamus migrate
 
-exec ./mykamus-web
+exec ./mykamus serve

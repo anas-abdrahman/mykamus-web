@@ -1,14 +1,12 @@
-target
 node_modules
 public/build
 public/hot
 bootstrap/ssr
-storage
+tmp
 .git
 .idea
 .vscode
 .env
 .env.*
 docs
-tests
 *.md

@@ -103,10 +103,8 @@
                 });
             })();
         </script>
-        {{ vite_react_refresh() }}
-        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         <script defer src="/analytics.js"></script>
-        {{ inertia_head }}
+        {{.Head}}
     </head>
     <body>
         <div id="splash" aria-hidden="true">
@@ -127,6 +125,6 @@
                 <div class="sp-tagline sp-fade"><b>Arab</b><span>·</span><b>Melayu</b><span>·</span><b>English</b></div>
             </div>
         </div>
-        {{ inertia }}
+        {{.Body}}
     </body>
 </html>

@@ -3,7 +3,6 @@
 .env
 .env.backup
 .env.production
-/.cargo/config.local.toml
 /.codex
 /.cursor/
 /.idea
@@ -15,6 +14,5 @@
 /node_modules
 /public/build
 /public/hot
-/storage/framework/sessions/
-/target
+/tmp
 Thumbs.db
