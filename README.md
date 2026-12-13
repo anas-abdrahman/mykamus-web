@@ -1,85 +1,34 @@
-# MyKamus Web
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-An Arabic · Malay · English dictionary on the web, with more than 79,000 entries, a **free public API** and an admin
-area where the dictionary is corrected. It is the web companion of the MyKamus Android app.
+## About Laravel
 
-![Search](docs/images/web-search.png)
+Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
 
-## Features
+- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
+- Expressive [request validation](https://laravel.com/go/docs/validation).
+- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
+- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
+- [Robust background job processing](https://laravel.com/go/docs/queues).
+- [Concurrent task management](https://laravel.com/go/docs/tasks).
+- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
+- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
+- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
 
-- Search in Arabic, Malay or English, with suggestions as you type and "Did you mean" for misspellings
-- Entry pages with their own URL, a share picture for every word, and a sitemap for search engines
-- Server-side rendering, favourites, history, and an installable app (PWA) that keeps opened words offline
-- **Free public API** (`/api/v1`) with an OpenAPI 3.1 description and live documentation at `/developers`
-- **Admin** (`/admin`): drafts, teacher review, publishing, history and backups
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-![API documentation](docs/images/web-api-docs.png)
+## Learning Laravel
 
-## Built with
+Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
 
-Go (chi, pgx, sqlc, goose) · PostgreSQL · Inertia v3 · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui · Vite
+## Code of Conduct
 
-## Run it locally
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
 
-You need Go 1.27+, Node.js and PostgreSQL.
+## Security Vulnerabilities
 
-```bash
-createdb mykamus            # or create it in your database tool
-cp .env.example .env        # set DATABASE_URL
-npm install
-npm run dev                 # migrates, imports the dictionary, then runs the server and Vite
-go run ./cmd/mykamus admin:create
-```
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
-## Commands
+## License
 
-```bash
-go test ./cmd/... ./internal/...   # needs a test database: TEST_DATABASE_URL (default …/mykamus_go_test)
-go vet ./cmd/... ./internal/...
-go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate   # after changing db/queries or db/migrations
-npm run check                      # format + lint
-npm run types:check
-npm run build:ssr                  # production assets
-```
-
-## The API
-
-Base URL: `https://<your-host>/api/v1`. No key, no sign-up, CORS open, 120 requests per minute per IP.
-
-| Endpoint | What it does |
-| --- | --- |
-| `GET /search` | Search entries (paged with `next_offset`) |
-| `GET /words/{id}` | One entry |
-| `GET /words?ids=1,2,3` | Several entries at once |
-| `GET /suggest` | Autocomplete |
-| `GET /translate` | Translate a word between the three languages |
-| `GET /spellcheck` | Suggest corrections |
-| `GET /random` | A random entry |
-| `GET /stats` | Dictionary facts |
-| `GET /changes?after=N` | Corrections published after version N |
-| `GET /openapi.json` | The machine-readable description |
-
-## The dictionary
-
-The words live in the `entries` table of PostgreSQL. An empty database is filled once from
-`resources/data/kamus.db` (the file the Android app ships with). After that, words change only through `/admin`:
-a draft, an optional teacher review, then publication. The history keeps how every entry was before.
-
-## Deploying (Docker / Coolify)
-
-Choose the **Dockerfile** build pack, port **3000**, add a PostgreSQL service **with backups**, and set:
-
-```
-APP_URL=https://your-domain
-DATABASE_URL=postgres://user:password@host:5432/mykamus
-```
-
-The first start creates the tables and imports the dictionary. Then create the first admin inside the container:
-
-```bash
-./mykamus admin:create
-```
-
-## Licence
-
-See [LICENSE.md](LICENSE.md).
+Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

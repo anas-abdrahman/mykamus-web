@@ -1,0 +1,344 @@
+// Package dictionary holds the words visitors see and searches them.
+package dictionary
+
+import (
+	"cmp"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"app/models"
+)
+
+// Language is the language of a search.
+type Language string
+
+// The languages of the dictionary.
+const (
+	Arabic  Language = "ar"
+	Malay   Language = "ms"
+	English Language = "en"
+)
+
+// ParseLanguage accepts "ar", "ms" or "en".
+func ParseLanguage(code string) (Language, bool) {
+	switch language := Language(code); language {
+	case Arabic, Malay, English:
+		return language, true
+	}
+	return "", false
+}
+
+// Entry is one word as visitors and apps get it.
+type Entry struct {
+	ID      int64  `json:"id"`
+	Arabic  string `json:"arabic"`
+	Form    string `json:"form"`
+	Malay   string `json:"malay"`
+	English string `json:"english"`
+	Slug    string `json:"slug"`
+
+	searchArabic, searchMalay, searchEnglish string
+}
+
+// Text is the entry's words in one language.
+func (e *Entry) Text(language Language) string {
+	switch language {
+	case Arabic:
+		return e.Arabic
+	case Malay:
+		return e.Malay
+	}
+	return e.English
+}
+
+// Title is the Arabic word with its related form.
+func (e *Entry) Title() string {
+	if e.Form == "" {
+		return e.Arabic
+	}
+	return e.Arabic + " : " + e.Form
+}
+
+func (e *Entry) searchText(language Language) string {
+	switch language {
+	case Arabic:
+		return e.searchArabic
+	case Malay:
+		return e.searchMalay
+	}
+	return e.searchEnglish
+}
+
+// Dictionary is an unchanging set of entries, ordered by id and held in memory for fast ranked search.
+type Dictionary struct {
+	entries []Entry
+}
+
+// New builds a dictionary from rows ordered by id.
+func New(rows []models.Entry) *Dictionary {
+	entries := make([]Entry, len(rows))
+	for i, row := range rows {
+		entries[i] = Entry{
+			ID:            row.ID,
+			Arabic:        row.Arabic,
+			Form:          row.Form,
+			Malay:         row.Malay,
+			English:       row.English,
+			Slug:          slug(row.ID, row.Malay, row.English),
+			searchArabic:  NormalizeArabic(row.ArabicSearch) + " " + NormalizeArabic(row.Arabic),
+			searchMalay:   NormalizeLatin(row.Malay),
+			searchEnglish: NormalizeLatin(row.English),
+		}
+	}
+	return &Dictionary{entries: entries}
+}
+
+// Len is the number of entries.
+func (d *Dictionary) Len() int { return len(d.entries) }
+
+// Find returns the entry with the id, or nil.
+func (d *Dictionary) Find(id int64) *Entry {
+	index, found := slices.BinarySearchFunc(d.entries, id, func(e Entry, id int64) int { return cmp.Compare(e.ID, id) })
+	if !found {
+		return nil
+	}
+	return &d.entries[index]
+}
+
+// At returns the entry at a position; any number is wrapped into range.
+func (d *Dictionary) At(position uint64) *Entry {
+	if len(d.entries) == 0 {
+		return nil
+	}
+	return &d.entries[position%uint64(len(d.entries))]
+}
+
+// Slugs returns the page addresses of a run of entries, for the sitemap.
+func (d *Dictionary) Slugs(start, count int) []string {
+	start = min(start, len(d.entries))
+	end := min(start+count, len(d.entries))
+
+	slugs := make([]string, 0, end-start)
+	for _, entry := range d.entries[start:end] {
+		slugs = append(slugs, entry.Slug)
+	}
+	return slugs
+}
+
+// Search returns one page of results, best matches first, and the total number of matches.
+func (d *Dictionary) Search(query string, language Language, offset, limit int) ([]*Entry, int) {
+	ranked := d.rank(query, language)
+	start := min(max(offset, 0), len(ranked))
+	end := start + min(max(limit, 0), len(ranked)-start)
+
+	return ranked[start:end], len(ranked)
+}
+
+// Suggest returns distinct headwords for the autocomplete list.
+func (d *Dictionary) Suggest(query string, language Language, limit int) []string {
+	ranked := d.rank(query, language)
+	ranked = ranked[:min(len(ranked), limit*6)]
+
+	seen := map[string]bool{}
+	words := []string{}
+	for _, entry := range ranked {
+		word := entry.Text(language)
+		if language != Arabic {
+			word = firstMeaning(word)
+		}
+		if key := strings.ToLower(word); word != "" && !seen[key] {
+			seen[key] = true
+			words = append(words, word)
+		}
+		if len(words) == limit {
+			break
+		}
+	}
+	return words
+}
+
+// DidYouMean returns words spelled almost like the text. Only Malay and English have Latin spelling to compare.
+func (d *Dictionary) DidYouMean(query string, language Language, limit int) []string {
+	words := []string{}
+	if language == Arabic {
+		return words
+	}
+
+	needle := NormalizeLatin(query)
+	length := utf8.RuneCountInString(needle)
+	var allowed int
+	switch {
+	case length <= 2:
+		return words
+	case length <= 4:
+		allowed = 1
+	case length <= 8:
+		allowed = 2
+	default:
+		allowed = 3
+	}
+
+	type near struct {
+		distance int
+		word     string
+	}
+	var best []near
+	seen := map[string]bool{}
+
+	for i := range d.entries {
+		for _, part := range splitMeanings(d.entries[i].Text(language)) {
+			word := strings.TrimSpace(part)
+			folded := NormalizeLatin(word)
+
+			difference := utf8.RuneCountInString(folded) - length
+			if difference > allowed || difference < -allowed || folded == needle || seen[folded] {
+				continue
+			}
+			seen[folded] = true
+
+			if distance, ok := editDistance(needle, folded, allowed); ok {
+				best = append(best, near{distance, word})
+			}
+		}
+	}
+
+	slices.SortStableFunc(best, func(a, b near) int {
+		return cmp.Or(cmp.Compare(a.distance, b.distance), cmp.Compare(len(a.word), len(b.word)))
+	})
+	for _, found := range best[:min(limit, len(best))] {
+		words = append(words, found.word)
+	}
+	return words
+}
+
+func (d *Dictionary) rank(query string, language Language) []*Entry {
+	var needle string
+	if language == Arabic {
+		needle = stripArticle(NormalizeArabic(query))
+	} else {
+		needle = NormalizeLatin(query)
+	}
+	if needle == "" {
+		return []*Entry{}
+	}
+
+	type hit struct {
+		tier, length int
+		entry        *Entry
+	}
+	var hits []hit
+	for i := range d.entries {
+		entry := &d.entries[i]
+		haystack := entry.searchText(language)
+		if tier, ok := matchTier(haystack, needle, language); ok {
+			hits = append(hits, hit{tier, len(haystack), entry})
+		}
+	}
+
+	slices.SortFunc(hits, func(a, b hit) int {
+		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
+	})
+
+	entries := make([]*Entry, len(hits))
+	for i, found := range hits {
+		entries[i] = found.entry
+	}
+	return entries
+}
+
+// matchTier ranks a match: 0 exact, 1 a whole meaning equals it, 2 starts with it, 3 a word starts with it, 4 contains it.
+func matchTier(haystack, needle string, language Language) (int, bool) {
+	if !strings.Contains(haystack, needle) {
+		return 0, false
+	}
+
+	if language == Arabic {
+		parts := strings.Split(haystack, " ")
+		if slices.Contains(parts, needle) {
+			return 0, true
+		}
+		if slices.ContainsFunc(parts, func(part string) bool { return strings.HasPrefix(part, needle) }) {
+			return 2, true
+		}
+		return 4, true
+	}
+
+	switch {
+	case haystack == needle:
+		return 0, true
+	case slices.ContainsFunc(splitMeanings(haystack), func(part string) bool { return strings.TrimSpace(part) == needle }):
+		return 1, true
+	case strings.HasPrefix(haystack, needle):
+		return 2, true
+	case slices.ContainsFunc(strings.FieldsFunc(haystack, isWordBreak), func(word string) bool {
+		return strings.HasPrefix(word, needle)
+	}):
+		return 3, true
+	}
+	return 4, true
+}
+
+func isWordBreak(r rune) bool { return strings.ContainsRune(" ,;()/-", r) }
+
+// editDistance is the Levenshtein distance, giving up once it is certain to exceed most.
+func editDistance(from, to string, most int) (int, bool) {
+	target := []rune(to)
+	previous := make([]int, len(target)+1)
+	current := make([]int, len(target)+1)
+	for column := range previous {
+		previous[column] = column
+	}
+
+	row := 0
+	for _, fromRune := range from {
+		row++
+		current[0] = row
+		lowest := row
+
+		for column, toRune := range target {
+			cost := 1
+			if fromRune == toRune {
+				cost = 0
+			}
+			current[column+1] = min(previous[column]+cost, previous[column+1]+1, current[column]+1)
+			lowest = min(lowest, current[column+1])
+		}
+
+		if lowest > most {
+			return 0, false
+		}
+		previous, current = current, previous
+	}
+
+	distance := previous[len(target)]
+	return distance, distance <= most
+}
+
+func splitMeanings(text string) []string {
+	return strings.Split(strings.ReplaceAll(text, ";", ","), ",")
+}
+
+func firstMeaning(text string) string {
+	return strings.TrimSpace(splitMeanings(text)[0])
+}
+
+// slug is the readable part of a word's address, such as "41204-buku".
+func slug(id int64, malay, english string) string {
+	source := malay
+	if strings.TrimSpace(source) == "" {
+		source = english
+	}
+
+	words := strings.Join(strings.FieldsFunc(strings.ToLower(firstMeaning(source)), func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+	}), "-")
+	words = words[:min(len(words), 60)]
+
+	number := strconv.FormatInt(id, 10)
+	if words == "" {
+		return number
+	}
+	return number + "-" + words
+}

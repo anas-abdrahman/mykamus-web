@@ -6,7 +6,7 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'internal/**', 'tmp/**'],
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'handlers/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
@@ -18,8 +18,7 @@ export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
             input: 'resources/js/app.tsx',
-            refresh: ['resources/views/**'],
-            // The Go server uses HTTP on this machine.
+            refresh: false,
             detectTls: false,
         }),
         inertia(),
@@ -28,7 +27,6 @@ export default defineConfig({
     ]),
     server: {
         host: 'localhost',
-        // Go builds into tmp/: that is not a change to the frontend.
-        watch: { ignored: ['**/tmp/**'] },
+        watch: { ignored: ['**/storage/**'] },
     },
 });

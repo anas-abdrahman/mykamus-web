@@ -104,6 +104,8 @@
             })();
         </script>
         <script defer src="/analytics.js"></script>
+        {{viteReactRefresh}}
+        {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
         {{.Head}}
     </head>
     <body>

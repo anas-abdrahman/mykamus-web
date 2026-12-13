@@ -10,9 +10,11 @@
 /.vite
 /.vscode
 /.zed
+/app
+/app.exe
 /bootstrap/ssr
 /node_modules
 /public/build
 /public/hot
-/tmp
+/storage/framework/dev
 Thumbs.db

@@ -1,0 +1,47 @@
+package services
+
+import (
+	"context"
+	"sync"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+
+	"app/dictionary"
+	"app/ogimage"
+)
+
+// Services is what the application builds once and shares.
+type Services struct {
+	Dictionary *dictionary.Published
+	// Pictures draws the share pictures; the fonts are read when first needed.
+	Pictures func() (*ogimage.Drawer, error)
+	Umami    Umami
+}
+
+// Umami is the visitor counter. It does nothing unless both fields are set.
+type Umami struct {
+	Script  string
+	Website string
+}
+
+// New builds the services from the environment.
+func New(env *config.Env, app *laravel.App) Services {
+	public := app.Config().App.PublicPath()
+
+	return Services{
+		Dictionary: &dictionary.Published{},
+		Pictures: sync.OnceValues(func() (*ogimage.Drawer, error) {
+			return ogimage.New(public)
+		}),
+		Umami: Umami{
+			Script:  env.String("UMAMI_SCRIPT_URL", ""),
+			Website: env.String("UMAMI_WEBSITE_ID", ""),
+		},
+	}
+}
+
+// From reads the services back from a request or context.
+func From(ctx context.Context) *Services {
+	return laravel.ServicesOf[*Services](ctx)
+}

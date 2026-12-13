@@ -1,0 +1,30 @@
+package admin
+
+import (
+	"encoding/json"
+	"io"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/models"
+)
+
+// Export is every correction as one file, to keep a copy away from the server.
+func Export(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, models.EditDictionary()); err != nil {
+		return web.Fail(err)
+	}
+	revisions, err := model.Query[models.EntryRevision]().OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.StreamDownload("mykamus-corrections.json", func(w io.Writer) error {
+		encoder := json.NewEncoder(w)
+		encoder.SetEscapeHTML(false)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(revisions)
+	})
+}
