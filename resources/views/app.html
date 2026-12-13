@@ -18,7 +18,7 @@
             // who asked for less motion.
             (function () {
                 try {
-                    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    if (!location.pathname.startsWith('/admin') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
                         document.documentElement.classList.add('splash');
                         window.splashStartedAt = performance.now();
                     }

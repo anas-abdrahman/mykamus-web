@@ -9,6 +9,9 @@ import AppPromo from './AppPromo';
 import Icon from './Icon';
 import SplashFlight from './SplashFlight';
 
+// The public pages' look. The admin pages bring their own (css/admin.css).
+import '../../css/app.css';
+
 export default function Layout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
     const [message, setMessage] = useState('');
     const [visible, setVisible] = useState(false);

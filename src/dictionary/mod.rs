@@ -1,8 +1,10 @@
-use std::path::PathBuf;
-use std::sync::OnceLock;
+pub mod import;
 
-use rusqlite::{Connection, OpenFlags};
+use std::sync::{Arc, RwLock};
+
 use serde::Serialize;
+
+use crate::models::DictionaryEntry;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Language {
@@ -46,51 +48,66 @@ pub struct Entry {
     search_en: String,
 }
 
+impl Entry {
+    fn new(row: &DictionaryEntry) -> Option<Self> {
+        let id = u32::try_from(row.id).ok()?;
+
+        Some(Self {
+            id,
+            slug: slug(id, &row.malay, &row.english),
+            search_ar: format!(
+                "{} {}",
+                normalize_arabic(&row.arabic_search),
+                normalize_arabic(&row.arabic)
+            ),
+            search_ms: normalize_latin(&row.malay),
+            search_en: normalize_latin(&row.english),
+            arabic: row.arabic.clone(),
+            form: row.form.clone(),
+            malay: row.malay.clone(),
+            english: row.english.clone(),
+        })
+    }
+}
+
 pub struct Dictionary {
     entries: Vec<Entry>,
 }
 
-static DICTIONARY: OnceLock<Dictionary> = OnceLock::new();
+/// The dictionary visitors see, held in memory for fast ranked search and reloaded after a publication.
+pub struct Published(RwLock<Arc<Dictionary>>);
 
-pub fn get() -> &'static Dictionary {
-    DICTIONARY.get_or_init(|| Dictionary::load().expect("the dictionary database could not be read"))
+impl Published {
+    pub async fn load() -> laravel::Result<Self> {
+        Ok(Self(RwLock::new(Arc::new(Dictionary::load().await?))))
+    }
+
+    pub fn current(&self) -> Arc<Dictionary> {
+        self.0.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    pub async fn refresh(&self) -> laravel::Result<()> {
+        let loaded = Arc::new(Dictionary::load().await?);
+        *self.0.write().unwrap_or_else(std::sync::PoisonError::into_inner) = loaded;
+
+        Ok(())
+    }
+}
+
+pub async fn get() -> laravel::Result<Arc<Dictionary>> {
+    Ok(laravel::resolve::<Published>().await?.current())
 }
 
 impl Dictionary {
-    fn load() -> rusqlite::Result<Self> {
-        let path = std::env::var("DICTIONARY_PATH").unwrap_or_else(|_| "resources/data/kamus.db".into());
-        let connection = Connection::open_with_flags(PathBuf::from(path), OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        let mut statement =
-            connection.prepare("SELECT id, arab_cari, arab_ori, arab_des, melayu, english FROM kamus ORDER BY id")?;
-
-        let entries = statement
-            .query_map([], |row| {
-                let search_form: String = row.get::<_, Option<String>>(1)?.unwrap_or_default();
-                let original: String = row.get::<_, Option<String>>(2)?.unwrap_or_default();
-                let form: String = row.get::<_, Option<String>>(3)?.unwrap_or_default();
-                let malay: String = row.get::<_, Option<String>>(4)?.unwrap_or_default();
-                let english: String = row.get::<_, Option<String>>(5)?.unwrap_or_default();
-                let id: u32 = row.get(0)?;
-
-                let arabic = if original.trim().is_empty() {
-                    search_form.clone()
-                } else {
-                    original
-                };
-
-                Ok(Entry {
-                    id,
-                    slug: slug(id, &malay, &english),
-                    search_ar: format!("{} {}", normalize_arabic(&search_form), normalize_arabic(&arabic)),
-                    search_ms: normalize_latin(&malay),
-                    search_en: normalize_latin(&english),
-                    arabic: arabic.trim().to_string(),
-                    form: form.trim().to_string(),
-                    malay: malay.trim().to_string(),
-                    english: english.trim().to_string(),
-                })
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
+    async fn load() -> laravel::Result<Self> {
+        let entries = DictionaryEntry::query()
+            .filter(DictionaryEntry::hidden.eq(false))
+            .order_by(DictionaryEntry::id.asc())
+            .get()
+            .await?
+            .into_iter()
+            .filter_map(|row| Entry::new(&row))
+            .collect();
 
         Ok(Self { entries })
     }

@@ -24,8 +24,8 @@ struct Alternative {
     count: usize,
 }
 
-pub async fn index(Query(search): Query<Search>) -> Page {
-    let dictionary = dictionary::get();
+pub async fn index(Query(search): Query<Search>) -> laravel::Result<Page> {
+    let dictionary = dictionary::get().await?;
     let query = search.query.trim().to_string();
     let language = if query.is_empty() && search.language.is_none() {
         Language::Arabic
@@ -63,7 +63,7 @@ pub async fn index(Query(search): Query<Search>) -> Page {
     let alternatives = if query.is_empty() || result_count > 0 {
         Vec::new()
     } else {
-        other_languages(&query, language)
+        other_languages(&dictionary, &query, language)
     };
     let suggestions = if query.is_empty() || result_count > 0 {
         Vec::new()
@@ -71,7 +71,7 @@ pub async fn index(Query(search): Query<Search>) -> Page {
         dictionary.did_you_mean(&query, language, 3)
     };
 
-    inertia::render(
+    Ok(inertia::render(
         "Home",
         props! {
             language => language.code(),
@@ -82,7 +82,7 @@ pub async fn index(Query(search): Query<Search>) -> Page {
             alternatives,
             suggestions,
         },
-    )
+    ))
 }
 
 pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
@@ -91,7 +91,8 @@ pub async fn show(Params(slug): Params<String>) -> laravel::Result<Page> {
         .next()
         .and_then(|id| id.parse::<u32>().ok())
         .or_abort(404)?;
-    let entry = dictionary::get().find(id).or_abort(404)?;
+    let dictionary = dictionary::get().await?;
+    let entry = dictionary.find(id).or_abort(404)?;
 
     let word = if entry.form.is_empty() {
         entry.arabic.clone()
@@ -161,12 +162,14 @@ pub async fn privacy() -> Page {
 }
 
 /// A different word every time, for the "Random" shortcut.
-pub async fn random() -> Redirect {
+pub async fn random() -> laravel::Result<Redirect> {
     let seed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos() as u64);
 
-    Redirect::to(format!("/word/{}", dictionary::get().random(seed).slug))
+    let dictionary = dictionary::get().await?;
+
+    Ok(Redirect::to(format!("/word/{}", dictionary.random(seed).slug)))
 }
 
 pub async fn developers() -> Page {
@@ -182,8 +185,8 @@ pub async fn developers() -> Page {
     )
 }
 
-pub async fn sitemap_index() -> Response {
-    let pages = dictionary::get().len().div_ceil(SITEMAP_SIZE);
+pub async fn sitemap_index() -> laravel::Result<Response> {
+    let pages = dictionary::get().await?.len().div_ceil(SITEMAP_SIZE);
     let base = base_url();
 
     let mut xml = String::from(
@@ -194,11 +197,11 @@ pub async fn sitemap_index() -> Response {
     }
     xml.push_str("</sitemapindex>\n");
 
-    xml_response(xml)
+    Ok(xml_response(xml))
 }
 
 pub async fn sitemap(Params(page): Params<usize>) -> laravel::Result<Response> {
-    let dictionary = dictionary::get();
+    let dictionary = dictionary::get().await?;
     let start = page.saturating_sub(1) * SITEMAP_SIZE;
     let base = base_url();
 
@@ -235,10 +238,10 @@ pub async fn share_picture(Params(slug): Params<String>) -> laravel::Result<Resp
         .next()
         .and_then(|id| id.parse::<u32>().ok())
         .or_abort(404)?;
-    let entry = dictionary::get().find(id).or_abort(404)?;
+    let entry = dictionary::get().await?.find(id).cloned().or_abort(404)?;
 
     // Drawing takes a moment of CPU, so it runs away from the server's request threads.
-    let picture = tokio::task::spawn_blocking(move || og_image::for_entry(entry))
+    let picture = tokio::task::spawn_blocking(move || og_image::for_entry(&entry))
         .await
         .ok()
         .flatten()
@@ -296,9 +299,7 @@ fn xml_response(xml: String) -> Response {
 }
 
 /// The other languages in which the same text does match, offered when the chosen one finds nothing.
-fn other_languages(query: &str, current: Language) -> Vec<Alternative> {
-    let dictionary = dictionary::get();
-
+fn other_languages(dictionary: &dictionary::Dictionary, query: &str, current: Language) -> Vec<Alternative> {
     [
         (Language::Arabic, "Arab"),
         (Language::Malay, "Melayu"),

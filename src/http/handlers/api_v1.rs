@@ -8,6 +8,7 @@ use serde::Serialize;
 use super::kamus::base_url;
 use crate::dictionary::{self, Entry, Language};
 use crate::http::openapi;
+use crate::models::{EntryRevision, RevisionStatus};
 
 const SEARCH_DEFAULT_LIMIT: usize = 20;
 const SEARCH_MAX_LIMIT: usize = 100;
@@ -17,6 +18,8 @@ const TRANSLATE_LIMIT: usize = 10;
 const WORDS_MAX_IDS: usize = 100;
 
 const ONE_HOUR: u32 = 3600;
+const CHANGES_PER_PAGE: u64 = 500;
+const ONE_MINUTE: u32 = 60;
 const FIVE_MINUTES: u32 = 300;
 
 /// An entry as the API returns it: the dictionary fields plus the address of its page.
@@ -104,7 +107,8 @@ pub async fn search(Query(params): Query<SearchParams>) -> laravel::Result<Respo
     let limit = params.limit.unwrap_or(SEARCH_DEFAULT_LIMIT).clamp(1, SEARCH_MAX_LIMIT);
     let offset = params.offset.unwrap_or(0);
 
-    let (entries, total) = dictionary::get().search(query, language, offset, limit);
+    let dictionary = dictionary::get().await?;
+    let (entries, total) = dictionary.search(query, language, offset, limit);
 
     Ok(cached(
         SearchResponse {
@@ -121,7 +125,8 @@ pub async fn search(Query(params): Query<SearchParams>) -> laravel::Result<Respo
 }
 
 pub async fn show(Params(id): Params<u32>) -> laravel::Result<Response> {
-    let entry = dictionary::get().find(id).or_abort(404)?;
+    let dictionary = dictionary::get().await?;
+    let entry = dictionary.find(id).or_abort(404)?;
 
     Ok(cached(word(entry), ONE_HOUR))
 }
@@ -152,9 +157,11 @@ pub async fn batch(Query(params): Query<IdsParams>) -> laravel::Result<Response>
         );
     }
 
+    let dictionary = dictionary::get().await?;
+
     Ok(cached(
         WordsResponse {
-            results: words(dictionary::get().find_many(&ids)),
+            results: words(dictionary.find_many(&ids)),
         },
         ONE_HOUR,
     ))
@@ -186,7 +193,7 @@ pub async fn suggest(Query(params): Query<SuggestParams>) -> laravel::Result<Res
     let suggestions = if query.chars().count() < 2 {
         Vec::new()
     } else {
-        dictionary::get().suggest(query, language, limit)
+        dictionary::get().await?.suggest(query, language, limit)
     };
 
     Ok(cached(
@@ -199,13 +206,13 @@ pub async fn suggest(Query(params): Query<SuggestParams>) -> laravel::Result<Res
     ))
 }
 
-pub async fn random() -> Response {
-    let dictionary = dictionary::get();
+pub async fn random() -> laravel::Result<Response> {
+    let dictionary = dictionary::get().await?;
     let seed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos() as u64);
 
-    fresh(word(dictionary.random(seed)))
+    Ok(fresh(word(dictionary.random(seed))))
 }
 
 #[laravel::query]
@@ -241,7 +248,8 @@ pub async fn translate(Query(params): Query<TranslateParams>) -> laravel::Result
     }
 
     let mut seen = std::collections::HashSet::new();
-    let (entries, _) = dictionary::get().search(query, from, 0, TRANSLATE_LIMIT * 2);
+    let dictionary = dictionary::get().await?;
+    let (entries, _) = dictionary.search(query, from, 0, TRANSLATE_LIMIT * 2);
 
     let translations = entries
         .into_iter()
@@ -275,7 +283,7 @@ struct SpellcheckResponse<'a> {
 pub async fn spellcheck(Query(params): Query<SuggestParams>) -> laravel::Result<Response> {
     let query = required_query(&params.query)?;
     let language = language_of(query, params.language.as_deref())?;
-    let dictionary = dictionary::get();
+    let dictionary = dictionary::get().await?;
 
     let correct = dictionary.search(query, language, 0, 1).1 > 0;
     let suggestions = if correct {
@@ -308,10 +316,12 @@ struct Stats {
     api_version: &'static str,
 }
 
-pub async fn stats() -> Response {
-    cached(
+pub async fn stats() -> laravel::Result<Response> {
+    let dictionary = dictionary::get().await?;
+
+    Ok(cached(
         Stats {
-            entries: dictionary::get().len(),
+            entries: dictionary.len(),
             languages: [
                 LanguageInfo {
                     code: "ar",
@@ -329,7 +339,69 @@ pub async fn stats() -> Response {
             api_version: "1",
         },
         ONE_HOUR,
-    )
+    ))
+}
+
+#[laravel::query]
+pub struct ChangesParams {
+    after: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct Change {
+    version: u64,
+    id: i64,
+    arabic: String,
+    form: String,
+    malay: String,
+    english: String,
+    hidden: bool,
+    reviewed: bool,
+}
+
+#[derive(Serialize)]
+struct ChangesResponse {
+    version: u64,
+    has_more: bool,
+    results: Vec<Change>,
+}
+
+/// Corrections published after the version the caller already has, oldest first, so an app can keep its copy current.
+pub async fn changes(Query(params): Query<ChangesParams>) -> laravel::Result<Response> {
+    let after = params.after.unwrap_or(0);
+    let mut revisions = EntryRevision::query()
+        .filter(EntryRevision::status.eq(RevisionStatus::Published) & EntryRevision::version.gt(after))
+        .order_by(EntryRevision::version.asc())
+        .limit(CHANGES_PER_PAGE + 1)
+        .get()
+        .await?
+        .into_iter()
+        .collect::<Vec<_>>();
+    let has_more = revisions.len() > CHANGES_PER_PAGE as usize;
+    revisions.truncate(CHANGES_PER_PAGE as usize);
+
+    let results = revisions
+        .into_iter()
+        .map(|revision| Change {
+            version: revision.version.unwrap_or_default(),
+            id: revision.entry_id,
+            arabic: revision.arabic,
+            form: revision.form,
+            malay: revision.malay,
+            english: revision.english,
+            hidden: revision.hidden,
+            reviewed: revision.reviewer_id.is_some(),
+        })
+        .collect::<Vec<_>>();
+
+    Ok(cached(
+        ChangesResponse {
+            version: results.last().map_or(after, |change| change.version),
+            has_more,
+            results,
+        },
+        ONE_MINUTE,
+    ))
 }
 
 pub async fn spec() -> Response {

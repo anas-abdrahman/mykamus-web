@@ -68,6 +68,18 @@ curl "https://<your-host>/api/v1/search?query=kitab&language=ms&limit=2"
 
 The full guide, with a live "try it" for every endpoint, is at `/developers`.
 
+## Correcting the dictionary
+
+The shipped dictionary is never edited. Corrections and new words are written at `/admin`, kept in the database with their history, and applied on top of it once published. Apps fetch them from `GET /api/v1/changes?after=<version>`.
+
+Admins add, change and publish; teachers review. Create people from the command line:
+
+```bash
+cargo run -- admin:create     # on the server: ./mykamus-web admin:create
+```
+
+The UI of the admin pages uses [shadcn/ui](https://ui.shadcn.com) components (`resources/js/components/ui`).
+
 ## Deploying
 
 ```bash
@@ -92,6 +104,15 @@ APP_URL=https://your-domain
 
 `APP_URL` must be the exact domain the site is served on: requests for any other host name are rejected with 400.
 Mount a persistent volume at `/app/storage` to keep the cache across deploys.
+
+The admin data lives in the database. Use PostgreSQL (add one in Coolify, and back it up) by also setting:
+
+```
+DB_CONNECTION=postgres
+DATABASE_URL=postgres://user:password@host:5432/mykamus_web
+```
+
+Without these the app uses SQLite in `/app/storage`, and the corrections are lost if that volume is not mounted.
 
 ## Licence
 

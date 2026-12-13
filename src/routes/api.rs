@@ -12,6 +12,7 @@ pub fn routes(route: &mut Router) {
         route.get("/spellcheck", api_v1::spellcheck);
         route.get("/random", api_v1::random);
         route.get("/stats", api_v1::stats);
+        route.get("/changes", api_v1::changes);
         route.get("/openapi.json", api_v1::spec);
     });
 }

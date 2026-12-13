@@ -2,7 +2,10 @@ use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel::head::{Head, OgType, Robots, TwitterCard};
 use laravel::http::middleware::Throttle;
+use laravel::model;
 
+use crate::dictionary::Published;
+use crate::models::User;
 use crate::routes;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -11,9 +14,16 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_auth(|auth, _| {
+            auth.session::<model::Users<User>>();
+        })
+        .with_services(|app| {
+            app.singleton(async |_| Published::load().await);
+        })
         .with_routing(|routing, _| {
             // The dictionary is public and read-only, so its pages run without sessions or cookies.
-            routing.routes(routes::web::routes).api(routes::api::routes).channels(routes::channels::routes).health("/up");
+            // Only the admin pages, for the people who correct it, are in the web group.
+            routing.web(routes::admin::routes).routes(routes::web::routes).api(routes::api::routes).channels(routes::channels::routes).health("/up");
         })
         .with_middleware(|middleware, _| {
             // The site runs behind a reverse proxy (Docker networks use these private ranges): trust it, so the visitor's
