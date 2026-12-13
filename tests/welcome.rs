@@ -187,3 +187,8 @@ async fn the_visitor_counter_stays_quiet_until_it_is_set_up(app: Application) {
         .assert_ok()
         .assert_see("no visitor counter");
 }
+
+#[laravel::test]
+async fn the_privacy_policy_has_its_own_page(app: Application) {
+    app.get("/privacy").await.assert_ok().assert_see("Privacy Policy");
+}

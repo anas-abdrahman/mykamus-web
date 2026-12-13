@@ -129,6 +129,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                 <nav className="foot-links" aria-label="More">
                     <Link href="/developers">API</Link>
                     <Link href="/about">About</Link>
+                    <Link href="/privacy">Privacy</Link>
                     <a href={playStore} target="_blank" rel="noopener noreferrer">
                         Android app
                     </a>

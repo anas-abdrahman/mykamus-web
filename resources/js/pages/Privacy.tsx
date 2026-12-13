@@ -1,0 +1,114 @@
+import { Link } from '@inertiajs/react';
+
+import Icon from '../components/Icon';
+import { withLayout } from '../components/Layout';
+
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="group">
+            <h2>{title}</h2>
+            <div className="card group-card legal">{children}</div>
+        </section>
+    );
+}
+
+export default function Privacy() {
+    return (
+        <section className="page privacy">
+            <div className="dhead">
+                <Link className="icon" href="/" aria-label="Back">
+                    <Icon name="back" />
+                </Link>
+                <h1>Privacy Policy</h1>
+            </div>
+
+            <Part title="About this policy">
+                <p>
+                    This policy covers the MyKamus Android app and the MyKamus website (mykamus.mynasmah.com), made by
+                    MyNasmah (Anas Abdrahman). Last updated: 13 December 2026.
+                </p>
+                <p>MyKamus has no accounts. We never ask for your name, phone number or password.</p>
+            </Part>
+
+            <Part title="Android app">
+                <p>
+                    The dictionary is inside the app, so looking up words works offline. Your bookmarks, history and
+                    settings are kept on your device. If Android backup is turned on, they may be included in the backup
+                    of your Google account.
+                </p>
+                <p>The app uses these Google services, which collect data:</p>
+                <ul>
+                    <li>
+                        <b>Google Analytics for Firebase</b>: how the app is used, device information, approximate
+                        location and an app identifier. <b>The words you search for</b>, the search language and whether
+                        a result was found are sent to it.
+                    </li>
+                    <li>
+                        <b>Firebase Crashlytics</b>: crash reports and device information, to fix faults.
+                    </li>
+                    <li>
+                        <b>Google AdMob</b>: advertising ID, IP address, device information and how you see and tap ads,
+                        to show and measure ads. Where the law requires it, you are asked for consent first, and you can
+                        change your choice in Settings, Privacy choices.
+                    </li>
+                </ul>
+                <p>
+                    Voice search and pronunciation use the speech services installed on your device (for example
+                    Google's), which handle your voice under their own policies. MyKamus does not record or keep your
+                    voice.
+                </p>
+            </Part>
+
+            <Part title="Website">
+                <p>
+                    Your favorites, history and text size are kept in your browser only. The website sets no cookies and
+                    shows no ads.
+                </p>
+                <p>
+                    The words you search for are sent to our server to find results. The server and hosting may keep
+                    technical logs (IP address, time and page requested) for security and fault finding.
+                </p>
+                <p>
+                    We count visits with Umami, which we host ourselves. It uses no cookies and records the page address
+                    (which can include the searched word), the referring site, browser, device type and country.
+                </p>
+                <p>
+                    Voice search uses your browser's speech recognition, which may send audio to the maker of the
+                    browser.
+                </p>
+            </Part>
+
+            <Part title="Sharing">
+                <p>
+                    We do not sell your personal information. Data is shared only with the services named above, or when
+                    the law requires it. Google explains how it uses data at{' '}
+                    <a
+                        href="https://policies.google.com/technologies/partner-sites"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        policies.google.com/technologies/partner-sites
+                    </a>
+                    .
+                </p>
+            </Part>
+
+            <Part title="Your choices">
+                <p>
+                    You can clear your history and bookmarks in the app, clear this site's data in your browser, reset
+                    or delete your advertising ID in your Android settings, or uninstall the app.
+                </p>
+                <p>
+                    To ask about your data or to have it deleted, write to{' '}
+                    <a href="mailto:mynasmah@gmail.com">mynasmah@gmail.com</a>.
+                </p>
+            </Part>
+
+            <Part title="Changes">
+                <p>If this policy changes, the new version and its date are published on this page.</p>
+            </Part>
+        </section>
+    );
+}
+
+Privacy.layout = withLayout;

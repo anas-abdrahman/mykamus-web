@@ -94,6 +94,16 @@ export default function About() {
                     MyKamus is a dictionary for learners. The dictionary data is not changed by the app. Your favorites
                     and history are stored in this browser only.
                 </p>
+                <Link className="row" href="/privacy">
+                    <span className="row-icon">
+                        <Icon name="open" />
+                    </span>
+                    <span className="row-text">
+                        <b>Privacy Policy</b>
+                        <small>What the app and website collect</small>
+                    </span>
+                    <Icon name="next" className="row-go" />
+                </Link>
             </Group>
         </section>
     );

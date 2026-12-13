@@ -1048,12 +1048,31 @@ body:has(.promo) .foot {
     padding-bottom: 96px;
 }
 
+.privacy .legal p,
+.privacy .legal ul {
+    margin: 0 0 10px;
+}
+.privacy .legal > :last-child {
+    margin-bottom: 0;
+}
+.privacy .legal ul {
+    padding-left: 20px;
+}
+.privacy .legal a {
+    color: var(--primary);
+    overflow-wrap: anywhere;
+}
+
 /* welcome screen motion */
 main,
 .bar,
 .foot {
     position: relative;
     z-index: 1;
+}
+/* the header holds the menu, so it has to sit above the page content and the pinned search */
+.bar {
+    z-index: 25;
 }
 .drift {
     position: fixed;

@@ -150,6 +150,16 @@ pub async fn about() -> Page {
     inertia::render("About", props! {})
 }
 
+pub async fn privacy() -> Page {
+    head::merge(
+        Head::new()
+            .title("Privacy Policy")
+            .description("What the MyKamus Android app and website collect, and why."),
+    );
+
+    inertia::render("Privacy", props! {})
+}
+
 /// A different word every time, for the "Random" shortcut.
 pub async fn random() -> Redirect {
     let seed = std::time::SystemTime::now()
