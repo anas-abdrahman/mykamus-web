@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.laravel.com/config"
+	"go.laravel.com/date"
 	"go.laravel.com/head"
 	"go.laravel.com/head/jsonld"
 	"go.laravel.com/inertia"
@@ -45,8 +46,10 @@ func Show(r *web.Request) *web.Response {
 	results, total := []*dictionary.Entry{}, 0
 	alternatives, suggestions := []alternative{}, []string{}
 	var nextOffset *int
+	var today *dictionary.Entry
 
 	if query == "" {
+		today = words.OfTheDay(date.Now(r))
 		head.Merge(r, frontPage(config.From(r).App.URL))
 	} else {
 		head.Merge(r, head.Head{Title: query, Robots: "noindex, follow"})
@@ -70,6 +73,8 @@ func Show(r *web.Request) *web.Response {
 		"next_offset":  nextOffset,
 		"alternatives": alternatives,
 		"suggestions":  suggestions,
+		"today":        today,
+		"total":        words.Len(),
 	})
 }
 

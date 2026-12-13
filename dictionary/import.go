@@ -1,83 +1,119 @@
 package dictionary
 
 import (
+	"bufio"
+	"compress/gzip"
 	"context"
-	"database/sql"
+	"encoding/json"
 	"fmt"
-	"slices"
-	"strings"
+	"os"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	_ "modernc.org/sqlite" // reads the shipped dictionary file
+
+	"app/models"
 )
 
-// importBatch keeps each insert well under PostgreSQL's limit of bound values.
-const importBatch = 1000
-
-// Import fills an empty entries table from the SQLite file the Android app ships with. It returns how many words were
-// added: none when the table already has words.
-func Import(ctx context.Context, path string) (int, error) {
-	exists, err := db.Table("entries").Exists(ctx)
-	if err != nil || exists {
-		return 0, err
-	}
-
-	rows, err := read(ctx, path)
-	if err != nil {
-		return 0, fmt.Errorf("read %s: %w", path, err)
-	}
-
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		for batch := range slices.Chunk(rows, importBatch) {
-			if err := db.Table("entries").Insert(ctx, batch...); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return 0, fmt.Errorf("import %s: %w", path, err)
-	}
-	return len(rows), nil
+// Seed is one line of the file a new database is filled from.
+type Seed struct {
+	ID int64 `json:"id"`
+	// Spelling is the Arabic without diacritics.
+	Spelling string     `json:"spelling"`
+	Arabic   string     `json:"arabic"`
+	Forms    []string   `json:"forms,omitempty"`
+	Malay    [][]string `json:"malay,omitempty"`
+	English  [][]string `json:"english,omitempty"`
 }
 
-func read(ctx context.Context, path string) ([]db.Values, error) {
-	file, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+// Content is the seed as the text of an entry.
+func (s Seed) Content() models.Content {
+	record := Record{Terms: s.terms()}
+	return record.Content()
+}
+
+func (s Seed) terms() []models.Term {
+	terms := []models.Term{{
+		EntryID: s.ID, Language: string(Arabic), Kind: models.Headword, Text: s.Arabic,
+	}}
+	for position, form := range s.Forms {
+		terms = append(terms, models.Term{
+			EntryID: s.ID, Language: string(Arabic), Kind: models.Related, Position: position + 1, Text: form,
+		})
+	}
+	for _, list := range []struct {
+		language Language
+		senses   [][]string
+	}{{Malay, s.Malay}, {English, s.English}} {
+		position := 0
+		for sense, meanings := range list.senses {
+			for _, meaning := range meanings {
+				terms = append(terms, models.Term{
+					EntryID: s.ID, Language: string(list.language), Kind: models.Meaning,
+					Sense: sense, Position: position, Text: meaning,
+				})
+				position++
+			}
+		}
+	}
+	return terms
+}
+
+// ReadSeeds reads a gzipped file of one JSON entry per line.
+func ReadSeeds(path string) ([]Seed, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = file.Close() }()
 
-	rows, err := file.QueryContext(ctx, `SELECT id, arab_cari, arab_ori, arab_des, melayu, english FROM kamus ORDER BY id`)
+	plain, err := gzip.NewReader(file)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	defer func() { _ = rows.Close() }()
+
+	var seeds []Seed
+	lines := bufio.NewScanner(plain)
+	lines.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for lines.Scan() {
+		var seed Seed
+		if err := json.Unmarshal(lines.Bytes(), &seed); err != nil {
+			return nil, fmt.Errorf("read %s, line %d: %w", path, len(seeds)+1, err)
+		}
+		seeds = append(seeds, seed)
+	}
+	return seeds, lines.Err()
+}
+
+// Import fills an empty database from a seed file. It returns how many words were added: none when there are words
+// already.
+func Import(ctx context.Context, path string) (int, error) {
+	exists, err := db.Table("entries").Exists(ctx)
+	if err != nil || exists {
+		return 0, err
+	}
+	seeds, err := ReadSeeds(path)
+	if err != nil {
+		return 0, err
+	}
 
 	now := date.Now(ctx)
-	var entries []db.Values
-	for rows.Next() {
-		var id int64
-		var search, original, form, malay, english sql.NullString
-		if err := rows.Scan(&id, &search, &original, &form, &malay, &english); err != nil {
-			return nil, err
+	entries := make([]db.Values, len(seeds))
+	var terms []models.Term
+	for i, seed := range seeds {
+		entries[i] = db.Values{
+			"id": seed.ID, "arabic_search": seed.Spelling, "created_at": now, "updated_at": now,
 		}
-
-		arabic := strings.TrimSpace(original.String)
-		if arabic == "" {
-			arabic = strings.TrimSpace(search.String)
-		}
-		entries = append(entries, db.Values{
-			"id":            id,
-			"arabic":        arabic,
-			"arabic_search": strings.TrimSpace(search.String),
-			"form":          strings.TrimSpace(form.String),
-			"malay":         strings.TrimSpace(malay.String),
-			"english":       strings.TrimSpace(english.String),
-			"created_at":    now,
-			"updated_at":    now,
-		})
+		terms = append(terms, seed.terms()...)
 	}
-	return entries, rows.Err()
+
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		if err := insert(ctx, "entries", entries); err != nil {
+			return err
+		}
+		return insert(ctx, "terms", termRows(terms))
+	})
+	if err != nil {
+		return 0, fmt.Errorf("import %s: %w", path, err)
+	}
+	return len(seeds), nil
 }

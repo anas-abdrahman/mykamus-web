@@ -7,12 +7,17 @@ import (
 	"app/models"
 )
 
+func record(id int64, spelling string, content models.Content) Record {
+	return Record{Entry: models.Entry{ID: id, ArabicSearch: spelling}, Terms: Terms(id, content)}
+}
+
 func sample() *Dictionary {
-	return New([]models.Entry{
-		{ID: 1, Arabic: "كِتَاب", ArabicSearch: "كتاب", Malay: "Buku, Kitab", English: "Book"},
-		{ID: 2, Arabic: "اَلْمَدْرَسَة", ArabicSearch: "المدرسة", Malay: "Sekolah", English: "School"},
-		{ID: 3, Arabic: "أَقْصَى", ArabicSearch: "اقصى", Malay: "Maksimum", English: "Maximum"},
-		{ID: 4, Arabic: "مَكْتَبَة", ArabicSearch: "مكتبة", Malay: "Perpustakaan, kedai buku", English: "Library; bookshop"},
+	return New([]Record{
+		record(1, "كتاب", models.Content{Arabic: "كِتَاب", Malay: "Buku, Kitab", English: "Book"}),
+		record(2, "المدرسة", models.Content{Arabic: "اَلْمَدْرَسَة", Malay: "Sekolah", English: "School"}),
+		record(3, "اقصى", models.Content{Arabic: "أَقْصَى", Malay: "Maksimum", English: "Maximum"}),
+		record(4, "مكتبة", models.Content{Arabic: "مَكْتَبَة", Malay: "Perpustakaan, kedai buku", English: "Library; bookshop"}),
+		record(5, "سفر", models.Content{Arabic: "سِفْر", Malay: "Kitab", English: "Scripture"}),
 	})
 }
 

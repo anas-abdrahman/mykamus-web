@@ -38,37 +38,32 @@ export default function EntryCard({
 
     return (
         <article className="card entry" style={{ '--i': index } as CSSProperties}>
-            {entry.malay && (
-                <div className="blk">
-                    <div className="lbl">
-                        <i />
-                        Melayu
-                    </div>
-                    <p className="ms">
-                        <Highlight text={entry.malay} searchTerm={searchTerm} />
-                    </p>
-                </div>
-            )}
-            <div className="blk">
-                <div className="lbl">
-                    <i />
-                    Arab
-                </div>
-                <p className="ar" lang="ar" dir="rtl">
-                    {arabicOf(entry)}
+            <Link className="entry-arabic" href={`/word/${entry.slug}`} lang="ar" dir="rtl">
+                {entry.arabic}
+            </Link>
+            {entry.form && (
+                <p className="entry-forms" lang="ar" dir="rtl">
+                    {entry.form}
                 </p>
-            </div>
-            {entry.english && (
-                <div className="blk">
-                    <div className="lbl">
-                        <i />
-                        English
-                    </div>
-                    <p className="en" lang="en">
-                        <Highlight text={entry.english} searchTerm={searchTerm} />
-                    </p>
-                </div>
             )}
+            <dl className="entry-meanings">
+                {entry.malay && (
+                    <div>
+                        <dt>MS</dt>
+                        <dd lang="ms">
+                            <Highlight text={entry.malay} searchTerm={searchTerm} />
+                        </dd>
+                    </div>
+                )}
+                {entry.english && (
+                    <div>
+                        <dt>EN</dt>
+                        <dd lang="en">
+                            <Highlight text={entry.english} searchTerm={searchTerm} />
+                        </dd>
+                    </div>
+                )}
+            </dl>
             <div className="acts">
                 <button
                     key={heartClicks}

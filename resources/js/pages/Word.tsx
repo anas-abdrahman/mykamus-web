@@ -4,35 +4,63 @@ import { useEffect, useState } from 'react';
 import { arabicOf } from '../components/EntryCard';
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
+import ReportMistake from '../components/ReportMistake';
 import { copy, favorite, share, speak } from '../lib/actions';
 import { NONE, read, useStored, write } from '../lib/storage';
-import { type Entry } from '../lib/types';
+import { type Detail, type Entry, type Lang, wordTypes } from '../lib/types';
 
-function Meaning({ label, text, voice, english }: { label: string; text: string; voice: string; english?: boolean }) {
+type MeaningProps = {
+    label: string;
+    language: Lang;
+    voice: string;
+    senses: string[][];
+    text: string;
+};
+
+/** The meanings of one language: a numbered line for each sense, each meaning a link to the words that share it. */
+function Meanings({ label, language, voice, senses, text }: MeaningProps) {
     return (
-        <section className="card mean">
-            <div className="mh">
-                <span className="pill">{label}</span>
-                <button className="icon" type="button" aria-label="Pronounce" onClick={() => speak(text, voice)}>
+        <section className={`card meanings ${language}`} lang={language}>
+            <header>
+                <h2>{label}</h2>
+                <button
+                    type="button"
+                    className="icon"
+                    aria-label={`Pronounce ${label}`}
+                    onClick={() => speak(text, voice)}
+                >
                     <Icon name="volume" />
                 </button>
-                <button className="icon" type="button" aria-label="Copy" onClick={() => copy(text)}>
+                <button type="button" className="icon" aria-label={`Copy ${label}`} onClick={() => copy(text)}>
                     <Icon name="copy" />
                 </button>
-            </div>
-            <p className="t" lang={english ? 'en' : undefined} onClick={() => copy(text)}>
-                {text}
-            </p>
+            </header>
+            <ol className={senses.length > 1 ? 'numbered' : undefined}>
+                {senses.map((meanings, sense) => (
+                    <li key={sense}>
+                        {meanings.map((meaning) => (
+                            <Link key={meaning} className="chip" href="/" data={{ query: meaning, language }}>
+                                {meaning}
+                            </Link>
+                        ))}
+                    </li>
+                ))}
+            </ol>
         </section>
     );
 }
 
-export default function Word({ entry }: { entry: Entry }) {
+export default function Word({ entry, detail }: { entry: Entry; detail: Detail }) {
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const textScale = useStored<number>('textScale', 1);
     const [heartClicks, setHeartClicks] = useState(0);
     const [backUrl, setBackUrl] = useState('/');
     const meanings = [entry.malay, entry.english].filter(Boolean);
+    const facts = [
+        ['Type', wordTypes[detail.word_type] ?? detail.word_type],
+        ['Root', detail.root],
+        ['Plural', detail.plural],
+    ].filter(([, value]) => value !== '');
 
     useEffect(() => {
         const viewed = read<number[]>('viewed', NONE).filter((id) => id !== entry.id);
@@ -60,51 +88,117 @@ export default function Word({ entry }: { entry: Entry }) {
                 </span>
             </div>
 
-            <div className="hero-word" lang="ar" dir="rtl" title="Tap to copy" onClick={() => copy(arabicOf(entry))}>
-                <div className="main">{entry.arabic}</div>
-                {entry.form && <div className="sub">{entry.form}</div>}
+            <header className="word-hero">
+                <div
+                    className="word-arabic"
+                    lang="ar"
+                    dir="rtl"
+                    title="Tap to copy"
+                    onClick={() => copy(arabicOf(entry))}
+                >
+                    {entry.arabic}
+                </div>
+                {facts.length > 0 && (
+                    <dl className="facts">
+                        {facts.map(([name, value]) => (
+                            <div key={name}>
+                                <dt>{name}</dt>
+                                <dd dir="auto">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+                <div className="word-actions">
+                    <button type="button" onClick={() => speak(entry.arabic, 'ar-SA')}>
+                        <Icon name="volume" /> Listen
+                    </button>
+                    <button
+                        key={heartClicks}
+                        type="button"
+                        className={heartClicks ? 'pop' : ''}
+                        aria-pressed={saved}
+                        onClick={() => {
+                            favorite(entry.id);
+                            setHeartClicks(heartClicks + 1);
+                        }}
+                    >
+                        <Icon name={saved ? 'heartOn' : 'heart'} /> {saved ? 'Saved' : 'Save'}
+                    </button>
+                    <button type="button" onClick={() => share(arabicOf(entry), meanings.join(' · '), location.href)}>
+                        <Icon name="share" /> Share
+                    </button>
+                    <button type="button" onClick={() => copy([arabicOf(entry), ...meanings].join('\n'))}>
+                        <Icon name="copy" /> Copy
+                    </button>
+                </div>
+            </header>
+
+            {detail.forms.length > 0 && (
+                <section className="related">
+                    <h2>Related forms</h2>
+                    <div lang="ar" dir="rtl">
+                        {detail.forms.map((form) => (
+                            <Link key={form} className="chip" href="/" data={{ query: form, language: 'ar' }}>
+                                {form}
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            <div className="meaning-grid">
+                {detail.malay_senses.length > 0 && (
+                    <Meanings
+                        label="Melayu"
+                        language="ms"
+                        voice="ms-MY"
+                        senses={detail.malay_senses}
+                        text={entry.malay}
+                    />
+                )}
+                {detail.english_senses.length > 0 && (
+                    <Meanings
+                        label="English"
+                        language="en"
+                        voice="en-US"
+                        senses={detail.english_senses}
+                        text={entry.english}
+                    />
+                )}
             </div>
 
-            <div className="round">
-                <button
-                    type="button"
-                    className="well"
-                    aria-label="Pronounce"
-                    onClick={() => speak(entry.arabic, 'ar-SA')}
-                >
-                    <Icon name="volume" />
-                </button>
-                <button
-                    key={heartClicks}
-                    type="button"
-                    className={`well ${heartClicks ? 'pop' : ''}`}
-                    id="fav"
-                    aria-pressed={saved}
-                    aria-label={saved ? 'Remove from favorites' : 'Add to favorites'}
-                    onClick={() => {
-                        favorite(entry.id);
-                        setHeartClicks(heartClicks + 1);
-                    }}
-                >
-                    <Icon name={saved ? 'heartOn' : 'heart'} />
-                </button>
-            </div>
+            {detail.examples.length > 0 && (
+                <section className="card examples">
+                    <h2>Examples</h2>
+                    {detail.examples.map((example, index) => (
+                        <figure key={index}>
+                            <p lang="ar" dir="rtl">
+                                {example.arabic}
+                            </p>
+                            {example.malay && <figcaption lang="ms">{example.malay}</figcaption>}
+                            {example.english && <figcaption lang="en">{example.english}</figcaption>}
+                        </figure>
+                    ))}
+                </section>
+            )}
 
-            {entry.malay && <Meaning label="Melayu" text={entry.malay} voice="ms-MY" />}
-            {entry.english && <Meaning label="English" text={entry.english} voice="en-US" english />}
+            {detail.similar.length > 0 && (
+                <section className="similar">
+                    <h2>Words with a similar meaning</h2>
+                    <div>
+                        {detail.similar.map((other) => (
+                            <Link key={other.id} className="card" href={`/word/${other.slug}`}>
+                                <span className="similar-arabic" lang="ar" dir="rtl">
+                                    {other.arabic}
+                                </span>
+                                <span>{other.malay || other.english}</span>
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
 
-            <div className="pair">
-                <button
-                    type="button"
-                    className="soft"
-                    onClick={() => share(arabicOf(entry), meanings.join(' · '), location.href)}
-                >
-                    <Icon name="share" /> Share
-                </button>
-                <button type="button" className="soft" onClick={() => copy([arabicOf(entry), ...meanings].join('\n'))}>
-                    <Icon name="copy" /> Copy
-                </button>
-            </div>
+            <ReportMistake key={entry.id} entryId={entry.id} />
         </article>
     );
 }

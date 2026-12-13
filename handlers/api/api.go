@@ -326,8 +326,9 @@ func Changes(r *web.Request) *web.Response {
 	changes := make([]change, len(revisions))
 	for i, revision := range revisions {
 		latest = *revision.Version
-		changes[i] = change{latest, revision.EntryID, revision.Arabic, revision.Form, revision.Malay, revision.English,
-			revision.Hidden, revision.ReviewerID != nil}
+		content := revision.Content.V
+		changes[i] = change{latest, revision.EntryID, content.Arabic, content.Form, content.Malay, content.English,
+			content.Hidden, revision.ReviewerID != nil}
 	}
 
 	return cached(oneMinute, struct {

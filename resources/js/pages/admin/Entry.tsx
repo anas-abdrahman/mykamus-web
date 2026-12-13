@@ -7,24 +7,37 @@ import Frame, { useStaff } from '@/components/admin/Frame';
 import History from '@/components/admin/History';
 import PendingRevision from '@/components/admin/PendingRevision';
 import StatusBadge from '@/components/admin/StatusBadge';
+import Reports from '@/components/admin/Reports';
 import WordSummary from '@/components/admin/WordSummary';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { People, Revision, Words } from '@/lib/admin';
+import type { People, Report, Revision, Words } from '@/lib/admin';
 
 type Props = {
     /** Empty while a new word is being written. */
     id: number | null;
-    entry: (Words & { hidden: boolean }) | null;
+    entry: Words | null;
     open: Revision | null;
     history: Revision[];
     people: People;
+    reports: Report[];
+    suggestion: { malay: string; english: string } | null;
 };
 
-const blank = { arabic: '', form: '', malay: '', english: '' };
+const blank: Words = {
+    arabic: '',
+    form: '',
+    malay: '',
+    english: '',
+    word_type: '',
+    root: '',
+    plural: '',
+    examples: [],
+    hidden: false,
+};
 
-export default function Entry({ id, entry, open, history, people }: Props) {
+export default function Entry({ id, entry, open, history, people, reports, suggestion }: Props) {
     const [dirty, setDirty] = useState(false);
     const canEdit = useStaff()?.can_edit ?? false;
     // A word that was never published is stored empty and hidden until it is.
@@ -47,6 +60,8 @@ export default function Entry({ id, entry, open, history, people }: Props) {
                 {current?.hidden && <Badge variant="destructive">Disembunyikan</Badge>}
             </div>
 
+            <Reports reports={reports} />
+
             {current && (
                 <Card>
                     <CardHeader>
@@ -63,10 +78,10 @@ export default function Entry({ id, entry, open, history, people }: Props) {
                     key={id ?? 'new'}
                     action={id === null ? '/admin/entries' : `/admin/entries/${id}/revision`}
                     title={id === null ? 'Perkataan baru' : 'Pembetulan'}
-                    start={open ?? current ?? blank}
-                    hidden={open ? open.hidden : (current?.hidden ?? false)}
+                    start={open?.content ?? current ?? blank}
                     note={open?.note ?? ''}
-                    original={original}
+                    original={original?.content ?? null}
+                    suggestion={open ? null : suggestion}
                     onDirty={setDirty}
                 />
             )}

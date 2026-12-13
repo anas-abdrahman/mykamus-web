@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/db"
+)
 
 // RevisionStatus says how far a correction is on its way to visitors.
 type RevisionStatus string
@@ -15,15 +19,11 @@ const (
 // EntryRevision is one change to an entry: a draft on its way to visitors, or part of the history of what was
 // published.
 type EntryRevision struct {
-	ID      int64          `json:"id"`
-	EntryID int64          `json:"entry_id"`
-	Arabic  string         `json:"arabic"`
-	Form    string         `json:"form"`
-	Malay   string         `json:"malay"`
-	English string         `json:"english"`
-	Hidden  bool           `json:"hidden"`
-	Note    *string        `json:"note"`
-	Status  RevisionStatus `json:"status"`
+	ID      int64            `json:"id"`
+	EntryID int64            `json:"entry_id"`
+	Content db.JSON[Content] `json:"content"`
+	Note    *string          `json:"note"`
+	Status  RevisionStatus   `json:"status"`
 	// Version counts up with every publication; apps ask for what came after the version they have. The copy kept of
 	// how an entry was before its first change has none.
 	Version     *int64    `json:"version"`

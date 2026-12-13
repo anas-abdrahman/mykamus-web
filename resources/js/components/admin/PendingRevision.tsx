@@ -26,11 +26,11 @@ export default function PendingRevision({ revision, people, dirty }: Props) {
                 <CardTitle>Menunggu</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
-                <WordSummary words={revision} />
+                <WordSummary words={revision.content} />
                 <p className="text-muted-foreground text-sm">
                     Ditulis oleh {nameOf(people, revision.author_id)}
                     {revision.reviewer_id !== null && ` · disemak oleh ${nameOf(people, revision.reviewer_id)}`}
-                    {revision.hidden && ' · akan disembunyikan'}
+                    {revision.content.hidden && ' · akan disembunyikan'}
                 </p>
                 {dirty && (
                     <p className="text-destructive text-sm">Simpan draf dahulu sebelum mengesahkan atau menerbitkan.</p>

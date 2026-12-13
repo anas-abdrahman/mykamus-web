@@ -6,9 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
-
-	"app/models"
 )
 
 // Language is the language of a search.
@@ -39,6 +38,7 @@ type Entry struct {
 	English string `json:"english"`
 	Slug    string `json:"slug"`
 
+	record                                   Record
 	searchArabic, searchMalay, searchEnglish string
 }
 
@@ -74,22 +74,33 @@ func (e *Entry) searchText(language Language) string {
 // Dictionary is an unchanging set of entries, ordered by id and held in memory for fast ranked search.
 type Dictionary struct {
 	entries []Entry
+
+	// Which entries share a meaning; built when first asked for.
+	linking sync.Once
+	links   map[string][]int
+
+	// What looks wrong, and the words used to tell Malay from English; worked out when first asked for.
+	checking sync.Once
+	problems map[Problem][]*Entry
+	words    vocabulary
 }
 
-// New builds a dictionary from rows ordered by id.
-func New(rows []models.Entry) *Dictionary {
-	entries := make([]Entry, len(rows))
-	for i, row := range rows {
+// New builds a dictionary from records ordered by id.
+func New(records []Record) *Dictionary {
+	entries := make([]Entry, len(records))
+	for i, record := range records {
+		content := record.Content()
 		entries[i] = Entry{
-			ID:            row.ID,
-			Arabic:        row.Arabic,
-			Form:          row.Form,
-			Malay:         row.Malay,
-			English:       row.English,
-			Slug:          slug(row.ID, row.Malay, row.English),
-			searchArabic:  NormalizeArabic(row.ArabicSearch) + " " + NormalizeArabic(row.Arabic),
-			searchMalay:   NormalizeLatin(row.Malay),
-			searchEnglish: NormalizeLatin(row.English),
+			ID:            record.Entry.ID,
+			Arabic:        content.Arabic,
+			Form:          content.Form,
+			Malay:         content.Malay,
+			English:       content.English,
+			Slug:          slug(record.Entry.ID, content.Malay, content.English),
+			record:        record,
+			searchArabic:  NormalizeArabic(record.Entry.ArabicSearch) + " " + NormalizeArabic(content.Arabic),
+			searchMalay:   NormalizeLatin(content.Malay),
+			searchEnglish: NormalizeLatin(content.English),
 		}
 	}
 	return &Dictionary{entries: entries}

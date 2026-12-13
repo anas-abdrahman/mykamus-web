@@ -5,10 +5,6 @@ import (
 	"fmt"
 	"sync"
 	"sync/atomic"
-
-	"go.laravel.com/model"
-
-	"app/models"
 )
 
 // Published is the dictionary visitors see now. It is read from the database on first use and again after every
@@ -44,12 +40,12 @@ func (p *Published) Refresh(ctx context.Context) error {
 }
 
 func (p *Published) load(ctx context.Context) (*Dictionary, error) {
-	entries, err := model.Query[models.Entry]().WhereEq("hidden", false).OrderBy("id").Get(ctx)
+	records, err := ReadAll(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load the dictionary: %w", err)
 	}
 
-	loaded := New(entries)
+	loaded := New(records)
 	p.current.Store(loaded)
 	return loaded, nil
 }

@@ -20,10 +20,10 @@ export default function History({ revisions, people }: { revisions: Revision[]; 
                             {revision.version === null ? 'Sebelum diubah' : `Versi ${revision.version}`} ·{' '}
                             {nameOf(people, revision.publisher_id)}
                             {revision.reviewer_id !== null && ` · disemak ${nameOf(people, revision.reviewer_id)}`}
-                            {revision.hidden && ' · disembunyikan'}
+                            {revision.content.hidden && ' · disembunyikan'}
                             {revision.note && ` · ${revision.note}`}
                         </p>
-                        <WordSummary words={revision} />
+                        <WordSummary words={revision.content} />
                     </div>
                 ))}
             </CardContent>

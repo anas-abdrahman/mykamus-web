@@ -29,7 +29,7 @@ func Show(r *web.Request) *web.Response {
 
 	head.Merge(r, describe(entry, config.From(r).App.URL))
 
-	return inertia.Render("Word", inertia.Props{"entry": entry})
+	return inertia.Render("Word", inertia.Props{"entry": entry, "detail": words.Detail(entry)})
 }
 
 // Random goes to a different word every time.

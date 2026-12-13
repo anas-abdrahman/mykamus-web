@@ -33,6 +33,7 @@ func Web(route *routing.Router, _ *config.Config) {
 
 	public.Get("/", home.Show).Name("home")
 	public.Get("/word/{slug}", words.Show)
+	public.Post("/word/{id}/report", words.Report).Middleware(middleware.ThrottlePerMinute(5))
 	public.Get("/random", words.Random)
 	public.Get("/favorites", pages.Favorites).WithHead(head.Head{Title: "Favorites", Robots: "noindex, follow"})
 	public.Inertia("/about", "About").WithHead(head.Head{Title: "About"})
@@ -78,4 +79,7 @@ func staff(route *routing.Router) {
 	signedIn.Post("/revisions/{id}/publish", admin.Publish)
 	signedIn.Post("/revisions/{id}/discard", admin.Discard)
 	signedIn.Get("/export", admin.Export)
+	signedIn.Get("/check", admin.Quality)
+	signedIn.Get("/reports", admin.Reports)
+	signedIn.Post("/reports/{id}/resolve", admin.ResolveReport)
 }

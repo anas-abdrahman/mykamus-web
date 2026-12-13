@@ -19,12 +19,16 @@ const tooLong = "Teks ini terlalu panjang."
 
 // Words is the form of an entry.
 type Words struct {
-	Arabic  string `json:"arabic"`
-	Form    string `json:"form"`
-	Malay   string `json:"malay"`
-	English string `json:"english"`
-	Hidden  bool   `json:"hidden"`
-	Note    string `json:"note"`
+	Arabic   string    `json:"arabic"`
+	Form     string    `json:"form"`
+	Malay    string    `json:"malay"`
+	English  string    `json:"english"`
+	WordType string    `json:"word_type"`
+	Root     string    `json:"root"`
+	Plural   string    `json:"plural"`
+	Examples []Example `json:"examples"`
+	Hidden   bool      `json:"hidden"`
+	Note     string    `json:"note"`
 }
 
 // Rules says what the form must hold.
@@ -34,25 +38,57 @@ func (f *Words) Rules() validation.Rules {
 		rule.Field(&f.Form, rule.Max(500).Message(tooLong)),
 		rule.Field(&f.Malay, rule.Max(1000).Message(tooLong)),
 		rule.Field(&f.English, rule.Max(1000).Message(tooLong)),
+		rule.Field(&f.WordType, rule.Max(50).Message(tooLong)),
+		rule.Field(&f.Root, rule.Max(50).Message(tooLong)),
+		rule.Field(&f.Plural, rule.Max(200).Message(tooLong)),
+		rule.Field(&f.Examples, rule.Max(10).Message("Sepuluh contoh sudah cukup.")),
 		rule.Field(&f.Note, rule.Max(500).Message(tooLong)),
 	)
 }
 
-// words reads the form for someone who may write corrections.
-func words(r *web.Request) (actions.Words, *web.Response) {
+// Example is one example sentence of the form.
+type Example struct {
+	Arabic  string `json:"arabic"`
+	Malay   string `json:"malay"`
+	English string `json:"english"`
+}
+
+// Rules says what an example must hold.
+func (e *Example) Rules() validation.Rules {
+	return validation.For(e,
+		rule.Field(&e.Arabic, rule.Max(500).Message(tooLong)),
+		rule.Field(&e.Malay, rule.Max(500).Message(tooLong)),
+		rule.Field(&e.English, rule.Max(500).Message(tooLong)),
+	)
+}
+
+// correction reads the form for someone who may write corrections.
+func correction(r *web.Request) (actions.Correction, *web.Response) {
 	if err := auth.Authorize(r, models.EditDictionary()); err != nil {
-		return actions.Words{}, web.Fail(err)
+		return actions.Correction{}, web.Fail(err)
 	}
 	form, err := r.Validate[Words]()
 	if err != nil {
-		return actions.Words{}, web.Fail(err)
+		return actions.Correction{}, web.Fail(err)
 	}
-	return actions.Words(form), nil
+
+	examples := make([]models.Example, len(form.Examples))
+	for i, example := range form.Examples {
+		examples[i] = models.Example(example)
+	}
+	return actions.Correction{
+		Note: form.Note,
+		Content: models.Content{
+			Arabic: form.Arabic, Form: form.Form, Malay: form.Malay, English: form.English,
+			WordType: form.WordType, Root: form.Root, Plural: form.Plural,
+			Examples: examples, Hidden: form.Hidden,
+		},
+	}, nil
 }
 
 // AddWord starts a word the dictionary does not have yet.
 func AddWord(r *web.Request) *web.Response {
-	input, failed := words(r)
+	input, failed := correction(r)
 	if failed != nil {
 		return failed
 	}
@@ -69,7 +105,7 @@ func SaveDraft(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	input, failed := words(r)
+	input, failed := correction(r)
 	if failed != nil {
 		return failed
 	}

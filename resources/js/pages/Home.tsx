@@ -28,7 +28,18 @@ type Props = {
     next_offset: number | null;
     alternatives: { code: Lang; label: string; count: number }[];
     suggestions: string[];
+    today: Entry | null;
+    total: number;
 };
+
+// Searches to try from the welcome screen: [word, language].
+const examples: [string, Lang][] = [
+    ['كتاب', 'ar'],
+    ['Ilmu', 'ms'],
+    ['Water', 'en'],
+    ['Sekolah', 'ms'],
+    ['سلام', 'ar'],
+];
 
 export default function Home({
     query,
@@ -38,6 +49,8 @@ export default function Home({
     next_offset: firstNextOffset,
     alternatives,
     suggestions,
+    today,
+    total,
 }: Props) {
     const hasSearched = query !== '';
     const [shownEntries, setShownEntries] = useState(results);
@@ -127,6 +140,47 @@ export default function Home({
                             <Icon name="shuffle" /> Random
                         </Link>
                     </div>
+
+                    <div className="try-words">
+                        <span>Try</span>
+                        {examples.map(([word, code]) => (
+                            <Link
+                                key={word}
+                                href="/"
+                                data={{ query: word, language: code }}
+                                lang={code}
+                                className="chip"
+                            >
+                                {word}
+                            </Link>
+                        ))}
+                    </div>
+
+                    {today && (
+                        <Link className="today" href={`/word/${today.slug}`}>
+                            <span className="today-label">Word of the day</span>
+                            <span className="today-arabic" lang="ar" dir="rtl">
+                                {today.arabic}
+                            </span>
+                            <span className="today-meaning">{today.malay}</span>
+                            <span className="today-english" lang="en">
+                                {today.english}
+                            </span>
+                            <Icon name="next" />
+                        </Link>
+                    )}
+
+                    <ul className="numbers">
+                        <li>
+                            <b>{total.toLocaleString('en-US')}</b> words
+                        </li>
+                        <li>
+                            <b>3</b> languages
+                        </li>
+                        <li>
+                            <b>Free</b> for everyone
+                        </li>
+                    </ul>
                 </>
             )}
 

@@ -12,11 +12,11 @@ import (
 	"app/tests"
 )
 
-// open starts the site with the shipped dictionary imported.
+// open starts the site with a few hundred words of the dictionary.
 func open(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": "https://kamus.test"}))
-	if _, err := dictionary.Import(client.Context(), "../../resources/data/kamus.db"); err != nil {
+	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
 		t.Fatal(err)
 	}
 	return client

@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { RotateCcw, Save } from 'lucide-react';
+import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -8,16 +8,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { Words } from '@/lib/admin';
+import type { Example, Words } from '@/lib/admin';
 
 type Props = {
     /** Where the draft is sent. */
     action: string;
     title: string;
     start: Words;
-    hidden: boolean;
     note: string;
     original: Words | null;
+    /** A guess at how mixed Malay and English should be told apart. */
+    suggestion: { malay: string; english: string } | null;
     onDirty: (dirty: boolean) => void;
 };
 
@@ -26,7 +27,22 @@ const fields = (words: Words) => ({
     form: words.form,
     malay: words.malay,
     english: words.english,
+    word_type: words.word_type,
+    root: words.root,
+    plural: words.plural,
+    examples: words.examples,
 });
+
+const wordTypes = [
+    ['', 'Belum ditetapkan'],
+    ['noun', 'Kata nama (اِسْم)'],
+    ['verb', 'Kata kerja (فِعْل)'],
+    ['particle', 'Huruf (حَرْف)'],
+    ['adjective', 'Kata sifat (صِفَة)'],
+    ['phrase', 'Ungkapan (عِبَارَة)'],
+];
+
+const blankExample: Example = { arabic: '', malay: '', english: '' };
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
     return (
@@ -37,13 +53,18 @@ function Field({ id, label, children }: { id: string; label: string; children: R
     );
 }
 
-export default function CorrectionForm({ action, title, start, hidden, note, original, onDirty }: Props) {
-    const form = useForm({ ...fields(start), hidden, note });
+export default function CorrectionForm({ action, title, start, note, original, suggestion, onDirty }: Props) {
+    const form = useForm({ ...fields(start), hidden: start.hidden, note });
 
-    const change = (field: keyof typeof form.data, value: string | boolean) => {
+    const change = (field: keyof typeof form.data, value: string | boolean | Example[]) => {
         form.setData(field, value);
         onDirty(true);
     };
+    const changeExample = (at: number, part: keyof Example, value: string) =>
+        change(
+            'examples',
+            form.data.examples.map((example, index) => (index === at ? { ...example, [part]: value } : example)),
+        );
     const restore = (words: Words) => {
         form.setData({ ...fields(words), hidden: false, note: 'Kembali kepada asal' });
         onDirty(true);
@@ -52,7 +73,7 @@ export default function CorrectionForm({ action, title, start, hidden, note, ori
         event.preventDefault();
         form.post(action, { preserveScroll: true, onSuccess: () => onDirty(false) });
     };
-    const text = (field: 'arabic' | 'form' | 'malay' | 'english' | 'note') => ({
+    const text = (field: 'arabic' | 'form' | 'malay' | 'english' | 'root' | 'plural' | 'note') => ({
         id: field,
         value: form.data[field],
         onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -68,6 +89,30 @@ export default function CorrectionForm({ action, title, start, hidden, note, ori
             </CardHeader>
             <CardContent>
                 <form className="grid gap-4" onSubmit={save}>
+                    {suggestion && form.data.english === '' && (
+                        <Alert>
+                            <AlertDescription className="grid gap-2">
+                                <p>Teks English nampaknya tercampur dalam Melayu. Ini tekaan, sila semak:</p>
+                                <p className="text-foreground">
+                                    <b>Melayu:</b> {suggestion.malay}
+                                    <br />
+                                    <b>English:</b> {suggestion.english}
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    className="justify-self-start"
+                                    onClick={() => {
+                                        form.setData({ ...form.data, ...suggestion });
+                                        onDirty(true);
+                                    }}
+                                >
+                                    Guna cadangan
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <Field id="arabic" label="Arab">
                         <Input required {...arabic} {...text('arabic')} />
                     </Field>
@@ -80,6 +125,86 @@ export default function CorrectionForm({ action, title, start, hidden, note, ori
                     <Field id="english" label="English">
                         <Textarea rows={2} {...text('english')} />
                     </Field>
+                    <p className="text-muted-foreground -mt-2 text-xs">
+                        Pisahkan maksud yang sama dengan koma (,) dan maksud yang berbeza dengan koma bertitik (;).
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Field id="word_type" label="Jenis kata">
+                            <select
+                                id="word_type"
+                                className="border-input bg-card h-9 rounded-md border px-3 text-sm"
+                                value={form.data.word_type}
+                                onChange={(event) => change('word_type', event.target.value)}
+                            >
+                                {wordTypes.map(([value, name]) => (
+                                    <option key={value} value={value}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                        <Field id="root" label="Akar kata">
+                            <Input {...arabic} placeholder="ك ت ب" {...text('root')} />
+                        </Field>
+                        <Field id="plural" label="Jamak">
+                            <Input {...arabic} {...text('plural')} />
+                        </Field>
+                    </div>
+
+                    <fieldset className="grid gap-3">
+                        <legend className="text-sm font-medium">Contoh ayat</legend>
+                        {form.data.examples.map((example, at) => (
+                            <div key={at} className="bg-muted grid gap-2 rounded-lg p-3">
+                                <Input
+                                    {...arabic}
+                                    aria-label="Contoh Arab"
+                                    placeholder="Ayat Arab"
+                                    value={example.arabic}
+                                    onChange={(event) => changeExample(at, 'arabic', event.target.value)}
+                                />
+                                <Input
+                                    aria-label="Contoh Melayu"
+                                    placeholder="Terjemahan Melayu"
+                                    value={example.malay}
+                                    onChange={(event) => changeExample(at, 'malay', event.target.value)}
+                                />
+                                <Input
+                                    aria-label="Contoh English"
+                                    placeholder="English translation"
+                                    value={example.english}
+                                    onChange={(event) => changeExample(at, 'english', event.target.value)}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="justify-self-end"
+                                    onClick={() =>
+                                        change(
+                                            'examples',
+                                            form.data.examples.filter((_, index) => index !== at),
+                                        )
+                                    }
+                                >
+                                    <Trash2 />
+                                    Buang contoh
+                                </Button>
+                            </div>
+                        ))}
+                        {form.data.examples.length < 10 && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="justify-self-start"
+                                onClick={() => change('examples', [...form.data.examples, blankExample])}
+                            >
+                                <Plus />
+                                Tambah contoh
+                            </Button>
+                        )}
+                    </fieldset>
+
                     <Field id="note" label="Nota (pilihan)">
                         <Input {...text('note')} />
                     </Field>

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/dictionary"
 	"app/models"
 	"app/services"
 )
@@ -17,18 +18,14 @@ import (
 // the order they become visible.
 const publishingLock = 7205190001
 
-// Words is one entry as an admin typed it.
-type Words struct {
-	Arabic  string
-	Form    string
-	Malay   string
-	English string
-	Hidden  bool
+// Correction is one entry as someone wrote it, with a note about why.
+type Correction struct {
+	Content models.Content
 	Note    string
 }
 
 // AddWord starts a new word under the next free id and returns that id. Visitors see nothing until it is published.
-func AddWord(ctx context.Context, author models.User, words Words) (int64, error) {
+func AddWord(ctx context.Context, author models.User, correction Correction) (int64, error) {
 	var id int64
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if err := lockPublishing(ctx); err != nil {
@@ -48,24 +45,24 @@ func AddWord(ctx context.Context, author models.User, words Words) (int64, error
 		if err := model.Create(ctx, &entry); err != nil {
 			return err
 		}
-		return saveDraft(ctx, author, id, words)
+		return saveDraft(ctx, author, id, correction)
 	})
 	return id, err
 }
 
 // SaveDraft writes the one unpublished correction of an entry.
-func SaveDraft(ctx context.Context, author models.User, entryID int64, words Words) error {
+func SaveDraft(ctx context.Context, author models.User, entryID int64, correction Correction) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		// The lock on the entry keeps two people from each creating the draft.
 		if _, err := model.Query[models.Entry]().LockForUpdate().Find(ctx, entryID); err != nil {
 			return err
 		}
-		return saveDraft(ctx, author, entryID, words)
+		return saveDraft(ctx, author, entryID, correction)
 	})
 }
 
 // saveDraft replaces the open draft. Changing a reviewed text makes it a draft again: the review was of the old words.
-func saveDraft(ctx context.Context, author models.User, entryID int64, words Words) error {
+func saveDraft(ctx context.Context, author models.User, entryID int64, correction Correction) error {
 	drafts, err := model.Query[models.EntryRevision]().
 		WhereEq("entry_id", entryID).
 		Where("status", "<>", models.Published).
@@ -78,12 +75,12 @@ func saveDraft(ctx context.Context, author models.User, entryID int64, words Wor
 	if len(drafts) > 0 {
 		revision = drafts[0]
 	}
-	revision.Arabic, revision.Form, revision.Malay, revision.English = words.Arabic, words.Form, words.Malay, words.English
-	revision.Hidden, revision.AuthorID = words.Hidden, author.ID
+	revision.Content = db.NewJSON(dictionary.Tidy(correction.Content))
+	revision.AuthorID = author.ID
 	revision.Status, revision.ReviewerID = models.Draft, nil
 	revision.Note = nil
-	if words.Note != "" {
-		revision.Note = &words.Note
+	if correction.Note != "" {
+		revision.Note = &correction.Note
 	}
 
 	if revision.ID == 0 {
@@ -107,11 +104,11 @@ func Discard(ctx context.Context, revisionID int64) error {
 		if err != nil || history > 0 {
 			return err
 		}
-		entry, err := model.Find[models.Entry](ctx, revision.EntryID)
-		if err != nil || !entry.Hidden || entry.Arabic != "" {
+		record, err := dictionary.Read(ctx, revision.EntryID)
+		if err != nil || !record.Entry.Hidden || len(record.Terms) > 0 {
 			return err
 		}
-		return model.Delete(ctx, &entry)
+		return model.Delete(ctx, &record.Entry)
 	})
 }
 
@@ -137,21 +134,7 @@ func Publish(ctx context.Context, publisher models.User, revisionID int64) error
 		if err != nil {
 			return err
 		}
-		entry, err := model.Query[models.Entry]().LockForUpdate().Find(ctx, revision.EntryID)
-		if err != nil {
-			return err
-		}
-		if err := keepOriginal(ctx, publisher, entry); err != nil {
-			return err
-		}
-
-		// The shipped spelling still finds the word as long as the Arabic itself is unchanged.
-		if entry.Arabic != revision.Arabic {
-			entry.ArabicSearch = revision.Arabic
-		}
-		entry.Arabic, entry.Form, entry.Malay, entry.English = revision.Arabic, revision.Form, revision.Malay, revision.English
-		entry.Hidden = revision.Hidden
-		if err := model.Save(ctx, &entry); err != nil {
+		if err := apply(ctx, publisher, revision); err != nil {
 			return err
 		}
 
@@ -176,21 +159,46 @@ func Publish(ctx context.Context, publisher models.User, revisionID int64) error
 	return nil
 }
 
+// apply replaces what an entry holds with what the revision says.
+func apply(ctx context.Context, publisher models.User, revision models.EntryRevision) error {
+	if _, err := model.Query[models.Entry]().LockForUpdate().Find(ctx, revision.EntryID); err != nil {
+		return err
+	}
+	record, err := dictionary.Read(ctx, revision.EntryID)
+	if err != nil {
+		return err
+	}
+	before, after := record.Content(), revision.Content.V
+	if err := keepOriginal(ctx, publisher, record.Entry.ID, before); err != nil {
+		return err
+	}
+
+	entry := record.Entry
+	// The first spelling still finds the word as long as the Arabic itself is unchanged.
+	if before.Arabic != after.Arabic {
+		entry.ArabicSearch = after.Arabic
+	}
+	entry.WordType, entry.Root, entry.Plural, entry.Hidden = after.WordType, after.Root, after.Plural, after.Hidden
+	if err := model.Save(ctx, &entry); err != nil {
+		return err
+	}
+	return dictionary.Write(ctx, entry.ID, after)
+}
+
 // keepOriginal gives an entry's history a copy of how it was before it changes for the first time.
-func keepOriginal(ctx context.Context, publisher models.User, entry models.Entry) error {
+func keepOriginal(ctx context.Context, publisher models.User, entryID int64, content models.Content) error {
 	changedBefore, err := model.Query[models.EntryRevision]().
-		WhereEq("entry_id", entry.ID).
+		WhereEq("entry_id", entryID).
 		WhereEq("status", models.Published).
 		Exists(ctx)
-	if err != nil || changedBefore || entry.Arabic == "" {
+	if err != nil || changedBefore || content.Arabic == "" {
 		return err
 	}
 
 	note := "Asal"
 	now := date.Now(ctx)
 	original := models.EntryRevision{
-		EntryID: entry.ID,
-		Arabic:  entry.Arabic, Form: entry.Form, Malay: entry.Malay, English: entry.English, Hidden: entry.Hidden,
+		EntryID: entryID, Content: db.NewJSON(content),
 		Note: &note, Status: models.Published, AuthorID: publisher.ID, PublisherID: &publisher.ID,
 		CreatedAt: now, UpdatedAt: now,
 	}

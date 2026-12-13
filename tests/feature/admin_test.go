@@ -93,7 +93,7 @@ func TestDraftReachesNobodyUntilPublished(t *testing.T) {
 	// The history keeps how the entry was.
 	history, err := model.Query[models.EntryRevision]().WhereEq("entry_id", 1).OrderByRaw("version desc nulls last").
 		Get(client.Context())
-	if err != nil || len(history) != 2 || history[1].Version != nil || history[1].Malay != before["malay"] {
+	if err != nil || len(history) != 2 || history[1].Version != nil || history[1].Content.V.Malay != before["malay"] {
 		t.Errorf("history = %+v (%v)", history, err)
 	}
 }
@@ -128,7 +128,7 @@ func TestOnlyAdminWritesAndPublishes(t *testing.T) {
 
 	// Changed words have not been checked, so the review is dropped.
 	post(t, admin, "/admin/entries/1/revision", correction("Dua"), 302)
-	if changed := onlyRevision(t, client); changed.Status != models.Draft || changed.ReviewerID != nil || changed.Malay != "Dua" {
+	if changed := onlyRevision(t, client); changed.Status != models.Draft || changed.ReviewerID != nil || changed.Content.V.Malay != "Dua" {
 		t.Errorf("revision = %+v", changed)
 	}
 }
@@ -152,7 +152,7 @@ func TestNewWord(t *testing.T) {
 	want(t, 200, admin.Get("/admin/entries/"+id).Status, "")
 	post(t, admin, step(revision, "publish"), nil, 302)
 
-	if decode(t, client.Get("/api/v1/words/" + id).Body)["malay"] != "Perkataan baharu" {
+	if decode(t, client.Get("/api/v1/words/"+id).Body)["malay"] != "Perkataan baharu" {
 		t.Error("the new word is not public")
 	}
 	if decode(t, client.Get("/api/v1/stats").Body)["entries"].(float64) != before+1 {

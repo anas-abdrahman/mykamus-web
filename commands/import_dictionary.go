@@ -8,7 +8,10 @@ import (
 	"app/dictionary"
 )
 
-// ImportDictionary fills an empty database with the dictionary the Android app ships with.
+// SeedFile is the dictionary a new database starts with.
+const SeedFile = "resources/data/dictionary.jsonl.gz"
+
+// ImportDictionary fills an empty database with the dictionary.
 type ImportDictionary struct{}
 
 // Name is what you type to run the command.
@@ -16,12 +19,12 @@ func (ImportDictionary) Name() string { return "dictionary:import" }
 
 // Description is shown by the list command.
 func (ImportDictionary) Description() string {
-	return "Import the shipped dictionary into an empty database"
+	return "Fill an empty database with the dictionary"
 }
 
-// Run imports resources/data/kamus.db, or does nothing when there are words already.
+// Run imports the seed file, or does nothing when there are words already.
 func (ImportDictionary) Run(ctx context.Context, c *console.Console) error {
-	added, err := dictionary.Import(ctx, "resources/data/kamus.db")
+	added, err := dictionary.Import(ctx, SeedFile)
 	if err != nil {
 		return err
 	}

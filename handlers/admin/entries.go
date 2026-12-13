@@ -52,6 +52,11 @@ func Entries(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	overview, err := overviewOf(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	head.Merge(r, head.Head{Title: "Admin"})
 
 	return inertia.Render("admin/Entries", inertia.Props{
@@ -60,6 +65,7 @@ func Entries(r *web.Request) *web.Response {
 		"results":         results,
 		"waiting":         waiting,
 		"published_count": published,
+		"overview":        overview,
 	})
 }
 
@@ -71,14 +77,16 @@ func find(ctx context.Context, query string, language dictionary.Language) ([]re
 	}
 
 	if id, ok := dictionary.Number(query); ok {
-		entries, err := model.Query[models.Entry]().WhereEq("id", id).Get(ctx)
+		exists, err := model.Query[models.Entry]().WhereEq("id", id).Exists(ctx)
+		if err != nil || !exists {
+			return results, err
+		}
+		record, err := dictionary.Read(ctx, id)
 		if err != nil {
 			return nil, err
 		}
-		for _, entry := range entries {
-			results = append(results, result{entry.ID, entry.Arabic, entry.Malay, entry.English})
-		}
-		return results, nil
+		content := record.Content()
+		return append(results, result{id, content.Arabic, content.Malay, content.English}), nil
 	}
 
 	words, err := services.From(ctx).Dictionary.Current(ctx)
@@ -100,11 +108,13 @@ func NewEntry(r *web.Request) *web.Response {
 	head.Merge(r, head.Head{Title: "Perkataan baru"})
 
 	return inertia.Render("admin/Entry", inertia.Props{
-		"id":      nil,
-		"entry":   nil,
-		"open":    nil,
-		"history": []models.EntryRevision{},
-		"people":  map[string]string{},
+		"id":         nil,
+		"entry":      nil,
+		"reports":    []models.Report{},
+		"suggestion": nil,
+		"open":       nil,
+		"history":    []models.EntryRevision{},
+		"people":     map[string]string{},
 	})
 }
 
@@ -114,7 +124,7 @@ func Entry(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	entry, err := model.Find[models.Entry](r, id)
+	record, err := dictionary.Read(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -145,13 +155,31 @@ func Entry(r *web.Request) *web.Response {
 		people[strconv.FormatInt(person.ID, 10)] = person.Name
 	}
 
+	reports, err := model.Query[models.Report]().WhereEq("entry_id", id).WhereEq("resolved", false).OrderByDesc("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	words, err := services.From(r).Dictionary.Current(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	var suggestion *dictionary.Split
+	if visible := words.Find(id); visible != nil {
+		if split, ok := words.Suggestion(visible); ok {
+			suggestion = &split
+		}
+	}
+
 	head.Merge(r, head.Head{Title: "Entri " + strconv.FormatInt(id, 10)})
 
 	return inertia.Render("admin/Entry", inertia.Props{
-		"id":      id,
-		"entry":   entry,
-		"open":    open,
-		"history": history,
-		"people":  people,
+		"id":         id,
+		"entry":      record.Content(),
+		"reports":    reports,
+		"suggestion": suggestion,
+		"open":       open,
+		"history":    history,
+		"people":     people,
 	})
 }

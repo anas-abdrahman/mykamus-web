@@ -61,7 +61,7 @@ func TestAPI(t *testing.T) {
 		t.Error("random is cached")
 	}
 	stats := decode(t, get("/api/v1/stats", 200))
-	if stats["entries"].(float64) < 70_000 || len(list(stats["languages"])) != 3 {
+	if stats["entries"].(float64) < 300 || len(list(stats["languages"])) != 3 {
 		t.Error("stats")
 	}
 
