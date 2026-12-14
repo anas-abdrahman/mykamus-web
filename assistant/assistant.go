@@ -16,7 +16,7 @@ import (
 )
 
 // Model is the Claude model that is asked.
-const Model = "claude-opus-5-5"
+const Model = "claude-sonnet-5-5"
 
 // ErrDeclined says the model would not answer.
 var ErrDeclined = errors.New("assistant: the model declined to answer")
@@ -159,7 +159,7 @@ func (a *Assistant) Suggest(ctx context.Context, word Word) (Answer, error) {
 		MaxTokens: 8000,
 		System:    []anthropic.BetaTextBlockParam{{Text: instructions}},
 		OutputConfig: anthropic.BetaOutputConfigParam{
-			Effort: anthropic.BetaOutputConfigEffortMedium,
+			Effort: anthropic.BetaOutputConfigEffortLow,
 			Format: anthropic.BetaJSONOutputFormatParam{Schema: schema},
 		},
 		// If the model declines, the service retries on the model it recommends for that case.
