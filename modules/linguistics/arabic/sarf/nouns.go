@@ -18,7 +18,7 @@ func (verb Verb) Pattern() string {
 	if verb.isQuadriliteral() {
 		weighed.FourthLetter = arabic.Lam
 	}
-	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled {
+	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled || verb.Form == FormNineLengthened {
 		weighed.Kind = Mudaaf
 	}
 	if verb.Form == 1 {
@@ -48,7 +48,8 @@ func (verb Verb) babVowels() (past, present rune) {
 // participle (مُسْتَشْفًى، مُجْتَمَع).
 func (verb Verb) placeNoun(table Table) string {
 	if verb.Form != 1 {
-		if verb.Form == 9 || verb.Form == FormQuadriliteralReflexive || verb.Form == FormQuadriliteralDoubled {
+		if verb.Form == 9 || verb.Form == FormQuadriliteralReflexive || verb.Form == FormQuadriliteralDoubled ||
+			verb.Form == FormNineLengthened {
 			return ""
 		}
 		return table.Passive

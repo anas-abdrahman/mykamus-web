@@ -10,7 +10,7 @@ import (
 // takes an object has one; the rules cannot tell which do, so the page says so. Form 7 is never passive.
 
 // formsWithoutPassive are the forms that take no object, so have no passive.
-var formsWithoutPassive = []int{7, 9, FormQuadriliteralReflexive, FormQuadriliteralDoubled}
+var formsWithoutPassive = []int{7, 9, FormQuadriliteralReflexive, FormQuadriliteralDoubled, FormNineLengthened}
 
 // passivePastStem is the passive past without the last root letter: كُتِ in كُتِبَ. Every letter with a vowel before
 // the middle root letter takes a damma (an alif after it becomes a waw: قُوتِلَ); the middle letter takes a kasra.

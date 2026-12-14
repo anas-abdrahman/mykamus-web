@@ -47,6 +47,9 @@ const (
 	FormQuadriliteralReflexive = 12
 	// FormQuadriliteralDoubled is اِفْعَلَلَّ يَفْعَلِلُّ, its last letter doubled: اِطْمَأَنَّ، اِقْشَعَرَّ، اِشْمَأَزَّ.
 	FormQuadriliteralDoubled = 13
+	// FormNineLengthened is اِفْعَالَّ يَفْعَالُّ, form IX with a long alif, said of colours and looks, made stronger:
+	// اِدْهَامَّ، اِمْلَاسَّ، اِحْمَارَّ. It has three root letters.
+	FormNineLengthened = 14
 )
 
 // Verb is what the rules need: the form (1 for the bare triliteral, 2 to 10 for the derived forms), the kind, the three
@@ -288,7 +291,8 @@ func (verb Verb) Check() error {
 	if verb.isQuadriliteral() {
 		return verb.checkQuadriliteral()
 	}
-	if verb.Form < 1 || verb.Form > 10 || (verb.Form == 9 && verb.Kind != Mudaaf) {
+	isFormNine := verb.Form == 9 || verb.Form == FormNineLengthened
+	if verb.Form < 1 || (verb.Form > 10 && verb.Form != FormNineLengthened) || (isFormNine && verb.Kind != Mudaaf) {
 		return ErrForm
 	}
 	switch {
@@ -347,6 +351,8 @@ func (verb Verb) presentStem(middleVowel rune) string {
 		return compose(first, arabic.Sukun, middle, arabic.Fatha, verb.lastLetter(), middleVowel)
 	case 10:
 		return compose(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Sukun, middle, middleVowel)
+	case FormNineLengthened:
+		return compose(first, arabic.Sukun, middle, arabic.Fatha, arabic.Alif, verb.lastLetter(), middleVowel)
 	case FormQuadriliteral:
 		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), middleVowel)
 	case FormQuadriliteralReflexive:
@@ -394,6 +400,9 @@ func (verb Verb) pastStem() string {
 	case 10:
 		return compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Sukun,
 			middle, arabic.Fatha)
+	case FormNineLengthened:
+		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Fatha, arabic.Alif, verb.lastLetter(),
+			arabic.Fatha)
 	case FormQuadriliteral:
 		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Fatha)
 	case FormQuadriliteralReflexive:
@@ -436,7 +445,7 @@ func (verb Verb) imperativeStem() string {
 		return compose(arabic.Alif, arabic.Kasra, stem)
 	case 4:
 		return compose(arabic.Hamza, arabic.Fatha, stem)
-	case 7, 8, 9, 10, FormQuadriliteralDoubled:
+	case 7, 8, 9, 10, FormQuadriliteralDoubled, FormNineLengthened:
 		return compose(arabic.Alif, arabic.Kasra, stem)
 	}
 	return stem
@@ -475,6 +484,10 @@ func (verb Verb) verbalNoun() string {
 	case 9:
 		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Kasra, last, arabic.Fatha, arabic.Alif,
 			last)
+	case FormNineLengthened:
+		// اِفْعِيلَال: اِدْهِيمَام، اِحْمِيرَار
+		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Kasra, arabic.Ya, last, arabic.Fatha,
+			arabic.Alif, last)
 	case FormQuadriliteralDoubled:
 		// اِفْعِلَّال: اِقْشِعْرَار، اِطْمِئْنَان
 		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Kasra, verb.thirdLetter(), arabic.Sukun,

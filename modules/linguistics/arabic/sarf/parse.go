@@ -310,6 +310,10 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		}
 	case letterCount == 6 && isWaslAlif(letterAt(0)) && letterAt(1) == arabic.Sin && letterAt(2) == arabic.Ta:
 		addSoundVerb(10, rootFrom(3, 4, 5))
+	case letterCount == 6 && isWaslAlif(letterAt(0)) && past[1].hasMark(arabic.Sukun) && letterAt(3) == arabic.Alif &&
+		letterAt(4) == letterAt(5):
+		// اِدْهَامَّ، اِمْلَاسَّ: form IX with a long alif (اِفْعَالَّ).
+		found = append(found, Verb{Form: FormNineLengthened, Kind: Mudaaf, Root: rootFrom(1, 2, 4)})
 	case letterCount == 6 && isWaslAlif(letterAt(0)) && past[1].hasMark(arabic.Sukun) && !past[3].hasMark(arabic.Sukun) &&
 		letterAt(4) == letterAt(5):
 		// اِقْشَعَرَّ، اِطْمَأَنَّ: four root letters, the last doubled (اِفْعَلَلَّ). اِسْتَ… is form 10 (اِسْتَمَرَّ).

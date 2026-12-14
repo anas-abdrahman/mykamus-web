@@ -46,6 +46,7 @@ var formMeanings = map[int]string{
 	7:                        "Wazan اِنْفَعَلَ biasanya kesan daripada perbuatan, tanpa objek (اِنْكَسَرَ: pecah, kesan daripada كَسَرَ: memecahkan).",
 	8:                        "Wazan اِفْتَعَلَ biasanya kesan daripada perbuatan atau berusaha (اِجْتَمَعَ: berkumpul, daripada جَمَعَ: mengumpulkan).",
 	9:                        "Wazan اِفْعَلَّ biasanya untuk warna dan kecacatan (اِحْمَرَّ: menjadi merah).",
+	FormNineLengthened:       "Wazan اِفْعَالَّ seperti اِفْعَلَّ (warna dan rupa), tetapi lebih kuat maknanya (اِدْهَامَّ: menjadi hijau tua kehitaman).",
 	FormQuadriliteralDoubled: "Wazan اِفْعَلَلَّ ialah ruba'i mazid tanpa objek, biasanya untuk keadaan yang kuat (اِقْشَعَرَّ: meremang, اِطْمَأَنَّ: tenang).",
 	10:                       "Wazan اِسْتَفْعَلَ biasanya bermaksud meminta (اِسْتَغْفَرَ: meminta ampun) atau menganggap sesuatu begitu.",
 }

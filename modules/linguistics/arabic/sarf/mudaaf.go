@@ -12,7 +12,7 @@ import (
 
 // mudaafForms are the forms in which a doubled root is joined by idgham. In forms 2 and 5 the middle letter already
 // carries a shadda, so the verb is conjugated as a sound one (حَدَّدَ، تَحَدَّدَ).
-var mudaafForms = []int{1, 3, 4, 6, 7, 8, 9, 10}
+var mudaafForms = []int{1, 3, 4, 6, 7, 8, 9, 10, FormNineLengthened}
 
 // soundDoubledForms are the forms in which a doubled root is conjugated as a sound verb.
 var soundDoubledForms = []int{2, 5}
@@ -69,7 +69,7 @@ func (verb Verb) conjugateMudaaf() Table {
 	table.Active = joinDoubledLetters(table.Active, doubled)
 	table.Passive = joinDoubledLetters(table.Passive, doubled)
 	table.Noun = joinDoubledLetters(table.Noun, doubled)
-	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled {
+	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled || verb.Form == FormNineLengthened {
 		// اِحْمَرَّ takes no object: it has no passive participle.
 		table.Passive = ""
 	}

@@ -88,6 +88,7 @@ const forms = [
     'I (four letters)',
     'II (four letters)',
     'IV (four letters)',
+    'XI',
 ];
 
 const kinds: Record<string, string> = {
