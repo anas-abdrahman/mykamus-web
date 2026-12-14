@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -143,5 +144,55 @@ func TestAWrittenFormIsFoundOnlyWhenSwitchedOn(t *testing.T) {
 	}
 	if response := client.Get("/api/v1/forms"); response.Status != 422 {
 		t.Errorf("no query: %d", response.Status)
+	}
+}
+
+// A word's page lists the words of its root once the index is built, only while tasrif is switched on.
+func TestAWordPageListsItsRootFamily(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"TASRIF_ENABLED": "true", "ANTHROPIC_API_KEY": ""}))
+	admin := newAccount(client, models.Admin)
+	verb := publishWord(t, client, admin, "كَتَبَ - يَكْتُبُ", "menulis")
+	writer := publishWord(t, client, admin, "كَاتِب", "penulis")
+
+	page := "/word/" + slugOf(t, client, writer)
+	var family map[string]any
+	// The index is built in the background: the first pages go on without it.
+	for range 100 {
+		response := client.Get(page)
+		want(t, 200, response.Status, response.Body)
+		if family, _ = props(t, response.Body, "Word")["family"].(map[string]any); family != nil {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if family == nil {
+		t.Fatal("no family after ten seconds")
+	}
+	if family["root"] != "ك ت ب" {
+		t.Errorf("root %v", family["root"])
+	}
+	found := false
+	for _, member := range list(family["members"]) {
+		word := member.(map[string]any)["word"].(map[string]any)
+		if int64(word["id"].(float64)) == verb {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("the verb is not in the family: %v", family["members"])
+	}
+
+}
+
+func TestNoRootFamilyWhileTasrifIsOff(t *testing.T) {
+	client := open(t)
+	admin := newAccount(client, models.Admin)
+	publishWord(t, client, admin, "كَتَبَ - يَكْتُبُ", "menulis")
+	writer := publishWord(t, client, admin, "كَاتِب", "penulis")
+	for range 3 {
+		if got := props(t, client.Get("/word/"+slugOf(t, client, writer)).Body, "Word")["family"]; got != nil {
+			t.Errorf("family while switched off: %v", got)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

@@ -30,11 +30,12 @@ const (
 	ActiveParticiple
 	PassiveParticiple
 	VerbalNoun
+	PlaceNoun
 )
 
 var kindNames = []string{
 	"madi", "mudari'", "amr", "mudari' mansub", "mudari' majzum", "madi majhul", "mudari' majhul", "ism fa'il",
-	"ism maf'ul", "masdar",
+	"ism maf'ul", "masdar", "ism makan / zaman",
 }
 
 // Match is a verb that has the word among its forms.
@@ -56,15 +57,29 @@ type place struct {
 	person uint8
 }
 
-// Index finds the verbs of forms. Build it once; it is then read only.
+// Index finds the verbs of forms, and the words of one root. Build it once; it is then read only.
 type Index struct {
 	entries []Entry
 	places  map[string][]place
+	// nouns are the nouns each verb makes, by kind, to tell which dictionary nouns come from it.
+	nouns map[int32]map[uint8]string
+	// rootOf is the root of each entry that is a verb or a noun made from one; members are the entries of each root.
+	rootOf  map[int64]string
+	members map[string][]Member
+}
+
+// Member is an entry of a root's family: a verb with its form, or a noun with its kind.
+type Member struct {
+	EntryID int64  `json:"entry_id"`
+	Label   string `json:"label"`
+	// Form is the verb's form, 0 for a noun; members are listed by it.
+	Form int `json:"form"`
 }
 
 // Build conjugates every verb of the entries and indexes its forms by their letters.
 func Build(entries []Entry) *Index {
-	index := &Index{places: map[string][]place{}}
+	index := &Index{places: map[string][]place{}, nouns: map[int32]map[uint8]string{}, rootOf: map[int64]string{},
+		members: map[string][]Member{}}
 	seenVerbs := map[string]bool{}
 	// Entries that write the present come first, so a verb written in two entries is found under the fuller one.
 	ordered := slices.Clone(entries)
@@ -81,10 +96,13 @@ func Build(entries []Entry) *Index {
 			continue
 		}
 		written := writtenAs(table)
+		index.rootOf[entry.ID] = table.Root
 		if seenVerbs[written] {
 			continue
 		}
 		seenVerbs[written] = true
+		index.members[table.Root] = append(index.members[table.Root],
+			Member{EntryID: entry.ID, Label: "kata kerja wazan " + formName(table.Form), Form: table.Form})
 		number := int32(len(index.entries))
 		index.entries = append(index.entries, entry)
 		added := map[string]bool{}
@@ -107,8 +125,64 @@ func Build(entries []Entry) *Index {
 		add(table.Active, ActiveParticiple, noPerson)
 		add(table.Passive, PassiveParticiple, noPerson)
 		add(table.Noun, VerbalNoun, noPerson)
+		add(table.Place, PlaceNoun, noPerson)
+		index.nouns[number] = map[uint8]string{
+			ActiveParticiple: table.Active, PassiveParticiple: table.Passive, VerbalNoun: table.Noun, PlaceNoun: table.Place,
+		}
+	}
+	index.addNouns(entries)
+	for root := range index.members {
+		slices.SortStableFunc(index.members[root], func(first, second Member) int {
+			if (first.Form == 0) != (second.Form == 0) {
+				return map[bool]int{true: 1, false: -1}[first.Form == 0]
+			}
+			return first.Form - second.Form
+		})
 	}
 	return index
+}
+
+// addNouns puts each dictionary noun that a verb makes (كَاتِب، مَكْتُوب، مَكْتَب، تَعْلِيم) into that verb's root. A noun
+// written with marks must carry them as the verb makes it; one that two roots could make is left out.
+func (index *Index) addNouns(entries []Entry) {
+	for _, entry := range entries {
+		headword := strings.TrimSpace(entry.Headword)
+		if _, known := index.rootOf[entry.ID]; known || headword == "" || strings.ContainsAny(headword, " -()،,") {
+			continue
+		}
+		roots, label := map[string]bool{}, ""
+		for _, at := range index.places[key(headword)] {
+			text, isNoun := index.nouns[at.entry][at.kind]
+			if !isNoun || at.kind < ActiveParticiple || !carriesMarks(text, headword) {
+				continue
+			}
+			roots[index.rootOf[index.entries[at.entry].ID]] = true
+			label = kindNames[at.kind]
+		}
+		if len(roots) != 1 {
+			continue
+		}
+		for root := range roots {
+			index.rootOf[entry.ID] = root
+			index.members[root] = append(index.members[root], Member{EntryID: entry.ID, Label: label})
+		}
+	}
+}
+
+// Family is the root of an entry and the entries of that root, verbs by form first, or "" when its root is not known.
+func (index *Index) Family(entryID int64) (root string, members []Member) {
+	root = index.rootOf[entryID]
+	if root == "" {
+		return "", nil
+	}
+	return root, index.members[root]
+}
+
+// formName names a form as readers know it.
+func formName(form int) string {
+	names := map[int]string{1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X",
+		11: "I ruba'i", 12: "II ruba'i", 13: "IV ruba'i", 14: "XI"}
+	return names[form]
 }
 
 // presentRank puts headwords that write the present (مع " - ") before those that write the past alone.
@@ -294,6 +368,8 @@ func formAt(table sarf.Table, kind, person int) (text, pronoun string) {
 		return table.Passive, ""
 	case VerbalNoun:
 		return table.Noun, ""
+	case PlaceNoun:
+		return table.Place, ""
 	}
 	cells := [][]sarf.Cell{table.Past, table.Present, table.Imperative, table.Subjunctive, table.Jussive,
 		table.PassivePast, table.PassivePresent}[kind]
@@ -338,11 +414,37 @@ func marksOf(word string) [][]rune {
 }
 
 // Cache keeps the index of the dictionary, building it when first asked and again when the dictionary changes. It is
-// safe for concurrent use; a request that arrives while the index builds waits for it.
+// safe for concurrent use; a request that arrives while the index builds waits for it, or with IndexIfReady goes on
+// without it.
 type Cache struct {
 	lock       sync.Mutex
 	dictionary any
 	index      *Index
+	// building is the dictionary an index is being built for in the background, if any.
+	building any
+}
+
+// IndexIfReady returns the index of the dictionary when it is built, and otherwise starts building it in the
+// background and returns nil, so a page is not held up by it.
+func (cache *Cache) IndexIfReady(dictionary any, entries func() []Entry) *Index {
+	cache.lock.Lock()
+	defer cache.lock.Unlock()
+	if cache.dictionary != nil && cache.dictionary == dictionary {
+		return cache.index
+	}
+	if cache.building != dictionary {
+		cache.building = dictionary
+		listed := entries()
+		go func() {
+			index := Build(listed)
+			cache.lock.Lock()
+			defer cache.lock.Unlock()
+			if cache.building == dictionary {
+				cache.index, cache.dictionary, cache.building = index, dictionary, nil
+			}
+		}()
+	}
+	return nil
 }
 
 // Index returns the index of the dictionary, building it only when it is not the one indexed last.
@@ -353,6 +455,6 @@ func (cache *Cache) Index(dictionary any, entries func() []Entry) *Index {
 		return cache.index
 	}
 	cache.index = Build(entries())
-	cache.dictionary = dictionary
+	cache.dictionary, cache.building = dictionary, nil
 	return cache.index
 }

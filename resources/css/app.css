@@ -2640,3 +2640,32 @@ main.wide,
         opacity: 0.7;
     }
 }
+
+/* The words of the same root. */
+.family {
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 4px;
+    }
+
+    a {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 0;
+        text-decoration: none;
+    }
+
+    [lang='ar'] {
+        font-size: 1.4rem;
+    }
+
+    li[aria-current] a {
+        font-weight: 700;
+    }
+}

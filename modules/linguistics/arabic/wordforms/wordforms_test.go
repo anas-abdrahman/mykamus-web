@@ -47,3 +47,25 @@ func TestFind(t *testing.T) {
 		}
 	}
 }
+
+// The words of one root are found together: its verbs by form, then the nouns they make.
+func TestFamily(t *testing.T) {
+	index := Build([]Entry{
+		{1, "كَتَبَ - يَكْتُبُ"}, {2, "كَاتَبَ - يُكَاتِبُ"}, {3, "كَاتِب"}, {4, "مَكْتَب"}, {5, "مَكْتُوب"},
+		{6, "اِكْتَتَبَ - يَكْتَتِبُ"}, {7, "قَلَم"}, {8, "عَلَّمَ - يُعَلِّمُ"}, {9, "تَعْلِيم"},
+	})
+	root, members := index.Family(3)
+	ids := []int64{}
+	for _, member := range members {
+		ids = append(ids, member.EntryID)
+	}
+	if root != "ك ت ب" || len(ids) != 6 || ids[0] != 1 || ids[1] != 2 || ids[2] != 6 {
+		t.Errorf("family of كَاتِب: %s %+v", root, members)
+	}
+	if root, _ := index.Family(9); root != "ع ل م" {
+		t.Errorf("تَعْلِيم: root %q", root)
+	}
+	if root, _ := index.Family(7); root != "" {
+		t.Errorf("قَلَم: root %q", root)
+	}
+}

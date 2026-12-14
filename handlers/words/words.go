@@ -17,6 +17,7 @@ import (
 	"app/modules/dictionary"
 	"app/modules/dictionary/relations"
 	"app/modules/linguistics/arabic/sarf"
+	"app/modules/linguistics/arabic/wordforms"
 	"app/services"
 )
 
@@ -47,8 +48,50 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("Word", inertia.Props{
 		"entry": entry, "detail": words.Detail(entry), "related": related, "checked": checked,
-		"tasrif": Tasrif(r, entry),
+		"tasrif": Tasrif(r, entry), "family": Family(r, words, entry),
 	})
+}
+
+// FormEntries lists the dictionary's headwords for the word forms index.
+func FormEntries(words *dictionary.Dictionary) []wordforms.Entry {
+	entries := make([]wordforms.Entry, 0, words.Len())
+	for position := range words.Len() {
+		entry := words.At(uint64(position))
+		entries = append(entries, wordforms.Entry{ID: entry.ID, Headword: entry.Arabic})
+	}
+	return entries
+}
+
+// mostFamily is the most words of one root a page lists.
+const mostFamily = 60
+
+// FamilyMember is a word of the same root as the page's word, with what it is.
+type FamilyMember struct {
+	Label string            `json:"label"`
+	Word  *dictionary.Entry `json:"word"`
+}
+
+// Family is the root of an entry and the dictionary words of that root, read by the rules of sarf, while tasrif is
+// switched on and the index is built; otherwise nil. The page does not wait for the index to be built.
+func Family(ctx context.Context, words *dictionary.Dictionary, entry *dictionary.Entry) any {
+	if !services.From(ctx).Tasrif {
+		return nil
+	}
+	index := services.From(ctx).WordForms.IndexIfReady(words, func() []wordforms.Entry { return FormEntries(words) })
+	if index == nil {
+		return nil
+	}
+	root, members := index.Family(entry.ID)
+	if root == "" || len(members) < 2 {
+		return nil
+	}
+	listed := []FamilyMember{}
+	for _, member := range members {
+		if found := words.Find(member.EntryID); found != nil && len(listed) < mostFamily {
+			listed = append(listed, FamilyMember{member.Label, found})
+		}
+	}
+	return map[string]any{"root": root, "members": listed, "total": len(members)}
 }
 
 // Tasrif conjugates the word when it is a verb the rules cover and tasrif is switched on; otherwise nil.

@@ -375,9 +375,49 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
     );
 }
 
-type Props = { entry: Entry; detail: Detail; related: RelatedWord[]; checked: boolean; tasrif: Tasrif | null };
+type Family = { root: string; members: { label: string; word: Entry }[]; total: number };
 
-export default function Word({ entry, detail, related, checked, tasrif }: Props) {
+type Props = {
+    entry: Entry;
+    detail: Detail;
+    related: RelatedWord[];
+    checked: boolean;
+    tasrif: Tasrif | null;
+    family: Family | null;
+};
+
+/** The dictionary words of the same root, verbs by form first, as the rules of sarf read them. */
+function RootFamily({ family, current }: { family: Family; current: number }) {
+    return (
+        <section className="card family" lang="ms">
+            <h2>
+                Keluarga akar <span lang="ar">{family.root}</span>
+            </h2>
+            <ul>
+                {family.members.map((member) => (
+                    <li key={member.word.id} aria-current={member.word.id === current || undefined}>
+                        <Link href={`/word/${member.word.slug}`}>
+                            <span lang="ar" dir="rtl">
+                                {member.word.arabic}
+                            </span>
+                            <small>
+                                {member.label} · {member.word.malay}
+                            </small>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            {family.total > family.members.length && (
+                <p className="tasrif-about">
+                    {family.members.length} daripada {family.total} perkataan ditunjukkan.
+                </p>
+            )}
+            <p className="tasrif-unchecked">Dibaca mengikut kaedah sarf. Belum disemak oleh guru.</p>
+        </section>
+    );
+}
+
+export default function Word({ entry, detail, related, checked, tasrif, family }: Props) {
     const { community } = usePage().props as { community?: boolean };
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const textScale = useStored<number>('textScale', 1);
@@ -517,6 +557,7 @@ export default function Word({ entry, detail, related, checked, tasrif }: Props)
             )}
 
             {tasrif && <Conjugation tasrif={tasrif} />}
+            {family && <RootFamily family={family} current={entry.id} />}
 
             {related.length > 0 && (
                 <section className="similar">
