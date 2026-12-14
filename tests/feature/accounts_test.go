@@ -64,6 +64,10 @@ func TestOnlyAdminsReachTheAdminPages(t *testing.T) {
 			}
 		}
 	}
+
+	// Refused, they may still sign out there, to sign in again as an admin.
+	learner := others["user"]
+	post(t, client.NewBrowser().ActingAs(&learner).WithoutRedirects(), "/admin/logout", nil, 302)
 }
 
 func TestOnlyAdminsSignInToTheAdminPages(t *testing.T) {

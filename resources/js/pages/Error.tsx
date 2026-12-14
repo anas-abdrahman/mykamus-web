@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 
 import { withLayout } from '../components/Layout';
 
@@ -13,6 +13,8 @@ const messages: Record<number, { title: string; text: string }> = {
 
 export default function Error({ error }: { error: { status: number; message: string } }) {
     const message = messages[error.status] ?? { title: 'Something went wrong', text: 'Please try again in a moment.' };
+    const { url } = usePage();
+    const staffPageRefused = error.status === 403 && url.startsWith('/admin');
 
     return (
         <section className="welcome">
@@ -21,6 +23,13 @@ export default function Error({ error }: { error: { status: number; message: str
             <Link className="more" style={{ display: 'inline-block', padding: '13px 32px' }} href="/">
                 Back to search
             </Link>
+            {staffPageRefused && (
+                <p>
+                    <button type="button" className="more" onClick={() => router.post('/admin/logout')}>
+                        Sign out and sign in as an admin
+                    </button>
+                </p>
+            )}
         </section>
     );
 }
