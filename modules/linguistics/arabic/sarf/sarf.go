@@ -45,6 +45,8 @@ const (
 	FormQuadriliteral = 11
 	// FormQuadriliteralReflexive is تَفَعْلَلَ يَتَفَعْلَلُ: تَدَحْرَجَ، تَزَلْزَلَ.
 	FormQuadriliteralReflexive = 12
+	// FormQuadriliteralDoubled is اِفْعَلَلَّ يَفْعَلِلُّ, its last letter doubled: اِطْمَأَنَّ، اِقْشَعَرَّ، اِشْمَأَزَّ.
+	FormQuadriliteralDoubled = 13
 )
 
 // Verb is what the rules need: the form (1 for the bare triliteral, 2 to 10 for the derived forms), the kind, the three
@@ -69,7 +71,7 @@ type Verb struct {
 
 // isQuadriliteral reports whether the verb has a four-letter root.
 func (verb Verb) isQuadriliteral() bool {
-	return verb.Form == FormQuadriliteral || verb.Form == FormQuadriliteralReflexive
+	return verb.Form == FormQuadriliteral || verb.Form == FormQuadriliteralReflexive || verb.Form == FormQuadriliteralDoubled
 }
 
 func (verb Verb) firstLetter() rune  { return verb.Root[0] }
@@ -178,6 +180,10 @@ type Table struct {
 	ElativeFeminine string `json:"elative_feminine"`
 	// Notes say, in plain Malay, why the verb is conjugated as it is, with examples from this table.
 	Notes []Note `json:"notes"`
+
+	// PhraseVerb is set when the headword is a verb with what goes with it (اِبْتَعَدَ (عن)، اِتَّسَعَ لِـ): the words
+	// read as the verb this table is of.
+	PhraseVerb string `json:"phrase_verb,omitempty"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
 	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
 	// depends on a root letter the dictionary does not show.
@@ -337,6 +343,9 @@ func (verb Verb) presentStem(middleVowel rune) string {
 		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), middleVowel)
 	case FormQuadriliteralReflexive:
 		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), middleVowel)
+	case FormQuadriliteralDoubled:
+		return compose(first, arabic.Sukun, middle, arabic.Fatha, verb.thirdLetter(), arabic.Sukun, verb.lastLetter(),
+			middleVowel)
 	}
 	return ""
 }
@@ -381,6 +390,9 @@ func (verb Verb) pastStem() string {
 		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Fatha)
 	case FormQuadriliteralReflexive:
 		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Fatha)
+	case FormQuadriliteralDoubled:
+		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Fatha, verb.thirdLetter(),
+			arabic.Sukun, verb.lastLetter(), arabic.Fatha)
 	}
 	return ""
 }
@@ -416,7 +428,7 @@ func (verb Verb) imperativeStem() string {
 		return compose(arabic.Alif, arabic.Kasra, stem)
 	case 4:
 		return compose(arabic.Hamza, arabic.Fatha, stem)
-	case 7, 8, 9, 10:
+	case 7, 8, 9, 10, FormQuadriliteralDoubled:
 		return compose(arabic.Alif, arabic.Kasra, stem)
 	}
 	return stem
@@ -455,6 +467,10 @@ func (verb Verb) verbalNoun() string {
 	case 9:
 		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Kasra, last, arabic.Fatha, arabic.Alif,
 			last)
+	case FormQuadriliteralDoubled:
+		// اِفْعِلَّال: اِقْشِعْرَار، اِطْمِئْنَان
+		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Kasra, verb.thirdLetter(), arabic.Sukun,
+			last, arabic.Fatha, arabic.Alif, last)
 	}
 	return ""
 }

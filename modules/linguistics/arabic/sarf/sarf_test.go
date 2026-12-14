@@ -186,6 +186,8 @@ func TestRefusals(t *testing.T) {
 		"طَابَة":      ErrNotVerb,
 		"عَالَم":      ErrNotVerb, // a noun written like form 3
 		"اِسْتَبْرَق": ErrNotVerb, // a noun written like form 10
+		"أَيّاً":      ErrNotVerb, // tanwin: a noun
+		"حَتَّى":      ErrNotVerb, // a particle, written like form 2
 		"قَلَم":       ErrNoPresent,
 		"أَطْيَبَ":    ErrNeedsPresent, // the noun أَطْيَب is written like form 4 of a verb with a ya in the middle
 		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,

@@ -38,15 +38,16 @@ var babNames = map[[2]rune]string{
 // formMeanings say what each derived form usually adds to the meaning. They are the common uses that sarf books teach
 // first; a verb may have others.
 var formMeanings = map[int]string{
-	2:  "Wazan فَعَّلَ biasanya menguatkan atau membanyakkan perbuatan (كَسَّرَ: memecahkan berkali-kali), atau menjadikan kata kerja menerima objek (عَلَّمَ: mengajar, daripada عَلِمَ: tahu).",
-	3:  "Wazan فَاعَلَ biasanya bermaksud perbuatan antara dua pihak (قَاتَلَ: berperang dengan, شَارَكَ: berkongsi dengan).",
-	4:  "Wazan أَفْعَلَ biasanya menjadikan kata kerja menerima objek (أَخْرَجَ: mengeluarkan, daripada خَرَجَ: keluar).",
-	5:  "Wazan تَفَعَّلَ biasanya kesan daripada فَعَّلَ (تَعَلَّمَ: belajar, kesan daripada عَلَّمَ: mengajar), atau berusaha melakukan sesuatu.",
-	6:  "Wazan تَفَاعَلَ biasanya bermaksud saling melakukan (تَعَاوَنَ: saling membantu), atau berpura-pura (تَمَارَضَ: berpura-pura sakit).",
-	7:  "Wazan اِنْفَعَلَ biasanya kesan daripada perbuatan, tanpa objek (اِنْكَسَرَ: pecah, kesan daripada كَسَرَ: memecahkan).",
-	8:  "Wazan اِفْتَعَلَ biasanya kesan daripada perbuatan atau berusaha (اِجْتَمَعَ: berkumpul, daripada جَمَعَ: mengumpulkan).",
-	9:  "Wazan اِفْعَلَّ biasanya untuk warna dan kecacatan (اِحْمَرَّ: menjadi merah).",
-	10: "Wazan اِسْتَفْعَلَ biasanya bermaksud meminta (اِسْتَغْفَرَ: meminta ampun) atau menganggap sesuatu begitu.",
+	2:                        "Wazan فَعَّلَ biasanya menguatkan atau membanyakkan perbuatan (كَسَّرَ: memecahkan berkali-kali), atau menjadikan kata kerja menerima objek (عَلَّمَ: mengajar, daripada عَلِمَ: tahu).",
+	3:                        "Wazan فَاعَلَ biasanya bermaksud perbuatan antara dua pihak (قَاتَلَ: berperang dengan, شَارَكَ: berkongsi dengan).",
+	4:                        "Wazan أَفْعَلَ biasanya menjadikan kata kerja menerima objek (أَخْرَجَ: mengeluarkan, daripada خَرَجَ: keluar).",
+	5:                        "Wazan تَفَعَّلَ biasanya kesan daripada فَعَّلَ (تَعَلَّمَ: belajar, kesan daripada عَلَّمَ: mengajar), atau berusaha melakukan sesuatu.",
+	6:                        "Wazan تَفَاعَلَ biasanya bermaksud saling melakukan (تَعَاوَنَ: saling membantu), atau berpura-pura (تَمَارَضَ: berpura-pura sakit).",
+	7:                        "Wazan اِنْفَعَلَ biasanya kesan daripada perbuatan, tanpa objek (اِنْكَسَرَ: pecah, kesan daripada كَسَرَ: memecahkan).",
+	8:                        "Wazan اِفْتَعَلَ biasanya kesan daripada perbuatan atau berusaha (اِجْتَمَعَ: berkumpul, daripada جَمَعَ: mengumpulkan).",
+	9:                        "Wazan اِفْعَلَّ biasanya untuk warna dan kecacatan (اِحْمَرَّ: menjadi merah).",
+	FormQuadriliteralDoubled: "Wazan اِفْعَلَلَّ ialah ruba'i mazid tanpa objek, biasanya untuk keadaan yang kuat (اِقْشَعَرَّ: meremang, اِطْمَأَنَّ: tenang).",
+	10:                       "Wazan اِسْتَفْعَلَ biasanya bermaksud meminta (اِسْتَغْفَرَ: meminta ampun) atau menganggap sesuatu begitu.",
 }
 
 // cellOf finds the form of a person in a row of the table.

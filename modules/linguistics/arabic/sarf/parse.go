@@ -257,6 +257,11 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		}
 	case letterCount == 6 && isWaslAlif(letterAt(0)) && letterAt(1) == arabic.Sin && letterAt(2) == arabic.Ta:
 		addSoundVerb(10, rootFrom(3, 4, 5))
+	case letterCount == 6 && isWaslAlif(letterAt(0)) && past[1].hasMark(arabic.Sukun) && !past[3].hasMark(arabic.Sukun) &&
+		letterAt(4) == letterAt(5):
+		// اِقْشَعَرَّ، اِطْمَأَنَّ: four root letters, the last doubled (اِفْعَلَلَّ). اِسْتَ… is form 10 (اِسْتَمَرَّ).
+		found = append(found, Verb{Form: FormQuadriliteralDoubled, Kind: Mudaaf,
+			Root: rootFrom(1, 2, 3), FourthLetter: bareHamza(letterAt(4))})
 	}
 	return found
 }
@@ -287,6 +292,12 @@ func Parse(headword string) (Verb, error) {
 		presentText = strings.TrimSpace(parts[1])
 	}
 	if pastText == "" || strings.ContainsAny(pastText, " ()،,") || strings.ContainsAny(presentText, " ()،,") {
+		return Verb{}, ErrNotVerb
+	}
+	// A word with tanwin is a noun (أَيّاً، حَقًّا), and حَتَّى is a particle though written like form 2 (سَمَّى).
+	if strings.ContainsAny(pastText, string([]rune{arabic.Fathatan, arabic.Dammatan, arabic.Kasratan})) ||
+		comparisonKey(pastText) == comparisonKey(string([]rune{arabic.Hah, arabic.Fatha, arabic.Ta, arabic.Shadda,
+			arabic.Fatha, arabic.AlifMaqsura})) {
 		return Verb{}, ErrNotVerb
 	}
 

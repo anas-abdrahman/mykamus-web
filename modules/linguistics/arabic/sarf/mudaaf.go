@@ -69,7 +69,7 @@ func (verb Verb) conjugateMudaaf() Table {
 	table.Active = joinDoubledLetters(table.Active, doubled)
 	table.Passive = joinDoubledLetters(table.Passive, doubled)
 	table.Noun = joinDoubledLetters(table.Noun, doubled)
-	if verb.Form == 9 {
+	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled {
 		// اِحْمَرَّ takes no object: it has no passive participle.
 		table.Passive = ""
 	}
@@ -93,7 +93,9 @@ func joinDoubledLetters(word string, doubled rune) string {
 		isLastLetter := index+1 == len(wordLetters)-1
 		firstVowel := first.vowelMark()
 		secondHasVowel := second.vowelMark() != 0 || (isLastLetter && len(second.marks) == 0)
-		if firstVowel == 0 || first.hasMark(arabic.Shadda) || second.hasMark(arabic.Sukun) || !secondHasVowel {
+		// A second letter with a shadda already holds the nun of the ending (ظَنَنَّ، يَظْنُنَّ): the two stay apart.
+		if firstVowel == 0 || first.hasMark(arabic.Shadda) || second.hasMark(arabic.Shadda) ||
+			second.hasMark(arabic.Sukun) || !secondHasVowel {
 			return word
 		}
 		if index > 0 && wordLetters[index-1].hasMark(arabic.Sukun) {
