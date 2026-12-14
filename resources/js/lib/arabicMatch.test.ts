@@ -10,12 +10,18 @@ const found = (text: string, term: string) =>
 describe('arabicParts', () => {
     test('finds a word typed without marks, keeping its marks', () => {
         expect(found('سَلَام', 'سلام')).toEqual(['سَلَام']);
-        expect(found('أَلْقَى تَحِيَّةً أو سَلَاماً (على)', 'سلام')).toEqual(['سَلَام']);
+        expect(found('أَلْقَى تَحِيَّةً أو سَلَاماً (على)', 'سلام')).toEqual(['سَلَاماً']);
     });
 
     test('any hamza seat, ى and ة match their plain letter', () => {
         expect(found('إِسْلَام', 'اسلام')).toEqual(['إِسْلَام']);
         expect(found('تَحِيَّة', 'تحيه')).toEqual(['تَحِيَّة']);
+    });
+
+    test('the whole word is found, so its letters stay joined', () => {
+        expect(found('اِسْتِسْلَامِيّ : مُسْتَسْلِم', 'سلام')).toEqual(['اِسْتِسْلَامِيّ']);
+        expect(found('تَدَيَّنَ بِالإِسْلَام', 'سلام')).toEqual(['بِالإِسْلَام']);
+        expect(found('دارُ السَّلَام : الجَنَّة', 'سلام')).toEqual(['السَّلَام']);
     });
 
     test('the parts put back together are the text', () => {

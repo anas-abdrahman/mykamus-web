@@ -23,10 +23,13 @@ function compared(character: string) {
     return character;
 }
 
+/** Where one word ends and the next begins: a space or a mark of punctuation. */
+const isBoundary = (character: string) => /[\s،,:;؛.!?؟()[\]«»"'\-/]/.test(character);
+
 /** A part of the text, and whether it is a match. */
 export type Part = { text: string; found: boolean };
 
-/** Splits text into the parts that match the term and those that do not, marks and hamza seats aside. */
+/** Splits text into the words that hold the term and the rest, marks and hamza seats aside. */
 export function arabicParts(text: string, term: string): Part[] {
     // Code points, not graphemes: each mark is compared apart from its letter.
     const wanted = Array.from(term)
@@ -45,13 +48,17 @@ export function arabicParts(text: string, term: string): Part[] {
     let shownUpTo = 0;
     for (let start = 0; start + wanted.length <= letters.length; start++) {
         if (!wanted.every((letter, offset) => letters[start + offset].letter === letter)) continue;
-        const from = letters[start].at;
-        // The match ends where the letter after it starts, so its last letter keeps its marks.
-        const to = start + wanted.length < letters.length ? letters[start + wanted.length].at : characters.length;
+        // The whole word that holds the match is shown as found: colouring part of an Arabic word would break the
+        // joining of its letters (اِسْتِسْلَامِيّ، بِالإِسْلَام).
+        let from = letters[start].at;
+        while (from > 0 && !isBoundary(characters[from - 1])) from--;
+        let to = start + wanted.length < letters.length ? letters[start + wanted.length].at : characters.length;
+        while (to < characters.length && !isBoundary(characters[to])) to++;
+        if (from < shownUpTo) continue;
         if (from > shownUpTo) parts.push({ text: characters.slice(shownUpTo, from).join(''), found: false });
         parts.push({ text: characters.slice(from, to).join(''), found: true });
         shownUpTo = to;
-        start += wanted.length - 1;
+        while (start + 1 < letters.length && letters[start + 1].at < to) start++;
     }
     if (shownUpTo < characters.length) parts.push({ text: characters.slice(shownUpTo).join(''), found: false });
 
