@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,7 +21,8 @@ import (
 const PhrasesFolder = "storage/app/private/phrases"
 
 // MeasurePhrases tells the dictionary's words from its phrases and finds the words each phrase is built on, then says
-// how it went. It only reads the dictionary: nothing is written to the database.
+// how it went. It only reads the dictionary, unless --write is given: then it saves each entry's kind and the links of
+// the phrases, leaving alone what a person decided.
 type MeasurePhrases struct{}
 
 // Name is what you type to run the command.
@@ -28,7 +30,7 @@ func (MeasurePhrases) Name() string { return "dictionary:phrases" }
 
 // Description is shown by the list command.
 func (MeasurePhrases) Description() string {
-	return "Measure how the dictionary's phrases link to their words, without writing anything"
+	return "Measure how the dictionary's phrases link to their words; --write saves the kinds and links"
 }
 
 type headwordRow struct {
@@ -132,7 +134,17 @@ ORDER BY f.entry_id`)
 	for _, row := range unlinkedRows[:min(10, len(unlinkedRows))] {
 		terminal.Infof("  %s  (%s)", row[1], row[2])
 	}
-	terminal.Successf("Wrote %s and %s. Nothing was written to the database.", linkedFile, unlinkedFile)
+	if !slices.Contains(os.Args, "--write") {
+		terminal.Successf("Wrote %s and %s. Nothing was written to the database (give --write to save).", linkedFile,
+			unlinkedFile)
+		return nil
+	}
+	saved, err := phrases.Save(ctx, entries)
+	if err != nil {
+		return err
+	}
+	terminal.Successf("Saved %d words, %d phrases and %d links to the database. Wrote %s and %s.", saved.Words,
+		saved.Phrases, saved.Links, linkedFile, unlinkedFile)
 	return nil
 }
 

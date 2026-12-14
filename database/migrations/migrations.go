@@ -32,4 +32,5 @@ var All = []db.Migration{
 	file("023_word_list_reports"),
 	file("024_two_account_kinds"),
 	file("025_study_sync"),
+	file("026_phrases"),
 }
