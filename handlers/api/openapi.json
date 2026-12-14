@@ -126,6 +126,194 @@
                 }
             }
         },
+        "/api/v1/words/{id}/tasrif": {
+            "get": {
+                "operationId": "getTasrif",
+                "summary": "Conjugation (tasrif) of a verb",
+                "description": "The full tasrif of an Arabic verb, made by the rules of sarf: past, present, imperative, subjunctive, jussive, prohibition, passive, the nouns made from the verb, and a plain-Malay note on each rule with examples from the same table. Each list holds one form per person; only part of each list is shown here. Answers 404 when the word is not a verb the rules read, or while tasrif is switched off. No teacher has checked the tables yet (checked_by_teacher is false), so an app should say so.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "The entry id.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 33959
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "word": {
+                                        "id": 33959,
+                                        "arabic": "دَرَسَ - يَدْرُسُ",
+                                        "form": "",
+                                        "malay": "Belajar",
+                                        "english": "To Study",
+                                        "slug": "33959-belajar",
+                                        "url": "https://example.com/word/33959-belajar"
+                                    },
+                                    "checked_by_teacher": false,
+                                    "tasrif": {
+                                        "form": 1,
+                                        "kind": "salim",
+                                        "root": "د ر س",
+                                        "past": [
+                                            {
+                                                "person": {
+                                                    "key": "3ms",
+                                                    "arabic": "هُوَ"
+                                                },
+                                                "text": "دَرَسَ"
+                                            },
+                                            {
+                                                "person": {
+                                                    "key": "3md",
+                                                    "arabic": "هُمَا"
+                                                },
+                                                "text": "دَرَسَا"
+                                            }
+                                        ],
+                                        "present": [
+                                            {
+                                                "person": {
+                                                    "key": "3ms",
+                                                    "arabic": "هُوَ"
+                                                },
+                                                "text": "يَدْرُسُ"
+                                            },
+                                            {
+                                                "person": {
+                                                    "key": "3md",
+                                                    "arabic": "هُمَا"
+                                                },
+                                                "text": "يَدْرُسَانِ"
+                                            }
+                                        ],
+                                        "imperative": [
+                                            {
+                                                "person": {
+                                                    "key": "2ms",
+                                                    "arabic": "أَنْتَ"
+                                                },
+                                                "text": "اُدْرُسْ"
+                                            }
+                                        ],
+                                        "subjunctive": [
+                                            {
+                                                "person": {
+                                                    "key": "3ms",
+                                                    "arabic": "هُوَ"
+                                                },
+                                                "text": "يَدْرُسَ"
+                                            },
+                                            {
+                                                "person": {
+                                                    "key": "3md",
+                                                    "arabic": "هُمَا"
+                                                },
+                                                "text": "يَدْرُسَا"
+                                            }
+                                        ],
+                                        "jussive": [
+                                            {
+                                                "person": {
+                                                    "key": "3ms",
+                                                    "arabic": "هُوَ"
+                                                },
+                                                "text": "يَدْرُسْ"
+                                            },
+                                            {
+                                                "person": {
+                                                    "key": "3md",
+                                                    "arabic": "هُمَا"
+                                                },
+                                                "text": "يَدْرُسَا"
+                                            }
+                                        ],
+                                        "prohibition": [
+                                            {
+                                                "person": {
+                                                    "key": "2ms",
+                                                    "arabic": "أَنْتَ"
+                                                },
+                                                "text": "لَا تَدْرُسْ"
+                                            }
+                                        ],
+                                        "passive_past": [
+                                            {
+                                                "person": {
+                                                    "key": "3ms",
+                                                    "arabic": "هُوَ"
+                                                },
+                                                "text": "دُرِسَ"
+                                            },
+                                            {
+                                                "person": {
+                                                    "key": "3md",
+                                                    "arabic": "هُمَا"
+                                                },
+                                                "text": "دُرِسَا"
+                                            }
+                                        ],
+                                        "passive_present": [
+                                            {
+                                                "person": {
+                                                    "key": "3ms",
+                                                    "arabic": "هُوَ"
+                                                },
+                                                "text": "يُدْرَسُ"
+                                            },
+                                            {
+                                                "person": {
+                                                    "key": "3md",
+                                                    "arabic": "هُمَا"
+                                                },
+                                                "text": "يُدْرَسَانِ"
+                                            }
+                                        ],
+                                        "pattern": "فَعَلَ - يَفْعُلُ",
+                                        "place": "مَدْرَس",
+                                        "instance": "دَرْسَة",
+                                        "manner": "دِرْسَة",
+                                        "elative": "أَدْرَس",
+                                        "elative_feminine": "دُرْسَى",
+                                        "notes": [
+                                            {
+                                                "rule": "Wazan dan bab",
+                                                "text": "Kata kerja ini ditimbang (mizan) dengan huruf ف ع ل menjadi فَعَلَ - يَفْعُلُ. Ia thulathi mujarrad (tiga huruf akar tanpa tambahan) daripada bab نَصَرَ (فَعَلَ يَفْعُلُ). Bab ditentukan oleh baris 'ain fi'il dalam madi dan mudari', dan ia perlu dihafal bersama kata kerja.",
+                                                "examples": [
+                                                    {
+                                                        "before": "",
+                                                        "after": "دَرَسَ"
+                                                    },
+                                                    {
+                                                        "before": "",
+                                                        "after": "يَدْرُسُ"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "active": "دَارِس",
+                                        "passive": "مَدْرُوس",
+                                        "noun": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/api/v1/words/{id}": {
             "get": {
                 "operationId": "getWord",

@@ -151,6 +151,25 @@ func Word(r *web.Request) *web.Response {
 	return cached(oneHour, s.wordOf(entry))
 }
 
+// Tasrif conjugates one word, by the rules of sarf, when it is a verb they cover and tasrif is switched on. No teacher
+// has checked the tables yet, which the answer says so an app can say it too.
+func Tasrif(r *web.Request) *web.Response {
+	s, failed := load(r)
+	if failed != nil {
+		return failed
+	}
+	id, ok := dictionary.Number(r.PathValue("id"))
+	entry := s.words.Find(id)
+	if !ok || entry == nil {
+		return failure(http.StatusNotFound, "Not Found")
+	}
+	table := words.Tasrif(r, entry)
+	if table == nil {
+		return failure(http.StatusNotFound, "No tasrif for this word")
+	}
+	return cached(oneHour, map[string]any{"word": s.wordOf(entry), "checked_by_teacher": false, "tasrif": table})
+}
+
 // Related lists the words verified as synonym, feminine form, plural and so on of one word.
 func Related(r *web.Request) *web.Response {
 	s, failed := load(r)

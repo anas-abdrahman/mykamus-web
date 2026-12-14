@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -51,11 +52,20 @@ func tasrifOn(t *testing.T, client *laraveltest.Client, slug string) map[string]
 	return found
 }
 
+// apiTasrifPath is where the API gives the tasrif of the word a slug names.
+func apiTasrifPath(slug string) string {
+	id, _, _ := strings.Cut(slug, "-")
+	return "/api/v1/words/" + id + "/tasrif"
+}
+
 func TestTasrifIsShownOnlyWhenSwitchedOn(t *testing.T) {
 	client := open(t)
 	verb, _ := firstOf(t, client)
 	if got := tasrifOn(t, client, verb); got != nil {
 		t.Errorf("tasrif shown while switched off: %v", got)
+	}
+	if response := client.Get(apiTasrifPath(verb)); response.Status != 404 {
+		t.Errorf("the API gave tasrif while switched off: %d", response.Status)
 	}
 }
 
@@ -90,5 +100,21 @@ func TestTasrifOfAVerb(t *testing.T) {
 	}
 	if got := tasrifOn(t, client, other); got != nil {
 		t.Errorf("tasrif shown for %s, which is not a verb the rules read: %v", other, got)
+	}
+
+	// The API gives the same table, and says no teacher has checked it yet.
+	response := client.Get(apiTasrifPath(verb))
+	want(t, 200, response.Status, response.Body)
+	answer := decode(t, response.Body)
+	fromAPI, _ := answer["tasrif"].(map[string]any)
+	if answer["checked_by_teacher"] != false || fromAPI == nil || len(list(fromAPI["past"])) != 14 ||
+		fromAPI["root"] != table["root"] {
+		t.Errorf("API tasrif: %.300s", response.Body)
+	}
+	if response := client.Get(apiTasrifPath(other)); response.Status != 404 {
+		t.Errorf("the API gave tasrif for %s: %d", other, response.Status)
+	}
+	if response := client.Get("/api/v1/words/999999999/tasrif"); response.Status != 404 {
+		t.Errorf("unknown word: %d", response.Status)
 	}
 }

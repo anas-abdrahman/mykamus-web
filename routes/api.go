@@ -49,6 +49,7 @@ func API(route *routing.Router, _ *config.Config) {
 	v1.Get("/words", api.Words)
 	v1.Get("/words/{id}", api.Word)
 	v1.Get("/words/{id}/related", api.Related)
+	v1.Get("/words/{id}/tasrif", api.Tasrif)
 	// The Android app's "something is wrong with this word": the same form as the web page's.
 	v1.Post("/words/{id}/report", words.Report).Middleware(middleware.ThrottlePerMinute(5))
 	v1.Get("/suggest", api.Suggest)

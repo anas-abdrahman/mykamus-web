@@ -47,12 +47,12 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("Word", inertia.Props{
 		"entry": entry, "detail": words.Detail(entry), "related": related, "checked": checked,
-		"tasrif": tasrifOf(r, entry),
+		"tasrif": Tasrif(r, entry),
 	})
 }
 
-// tasrifOf conjugates the word when it is a verb the rules cover and tasrif is switched on; otherwise nil.
-func tasrifOf(ctx context.Context, entry *dictionary.Entry) *sarf.Table {
+// Tasrif conjugates the word when it is a verb the rules cover and tasrif is switched on; otherwise nil.
+func Tasrif(ctx context.Context, entry *dictionary.Entry) *sarf.Table {
 	if !services.From(ctx).Tasrif {
 		return nil
 	}
