@@ -67,6 +67,14 @@ function Meanings({ label, language, voice, senses, text }: MeaningProps) {
 
 const forms = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
+const kinds: Record<string, string> = {
+    salim: 'sound (sahih salim)',
+    mahmuz: 'with hamza (mahmuz)',
+    mithal: 'first letter weak (mithal)',
+    ajwaf: 'middle letter weak (ajwaf)',
+    naqis: 'last letter weak (naqis)',
+};
+
 /** The conjugation of a verb. It is made by rules and says so until a teacher has checked them. */
 function Conjugation({ tasrif }: { tasrif: Tasrif }) {
     const imperative = new Map(tasrif.imperative.map((cell) => [cell.person.key, cell.text]));
@@ -80,7 +88,8 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
         <section className="card tasrif">
             <h2>Tasrif</h2>
             <p className="tasrif-about">
-                Form {forms[tasrif.form]} · root <span lang="ar">{tasrif.root}</span>
+                Form {forms[tasrif.form]} · {kinds[tasrif.kind] ?? tasrif.kind} · root{' '}
+                <span lang="ar">{tasrif.root}</span>
             </p>
             <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
             <div className="tasrif-scroll">

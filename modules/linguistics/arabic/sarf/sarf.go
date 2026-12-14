@@ -2,9 +2,12 @@
 // table, and every form comes from a rule written here, never from a guess (ADR-008). Verbs it cannot yet conjugate
 // correctly are refused with a reason, not approximated.
 //
-// What it covers: sound verbs (no weak letter, no hamza, not doubled) of the bare triliteral (all six abwab) and of the
-// derived forms II to VIII and X. For each: the past, the present indicative and the imperative for every person,
-// and the active and passive participles; the verbal noun too for the derived forms, whose verbal nouns follow a rule.
+// What it covers:
+//   - sound and hamzated verbs of the bare triliteral (all six abwab) and of the derived forms II to VIII and X;
+//   - weak verbs of the bare triliteral: mithal (وَعَدَ), ajwaf (قَالَ، بَاعَ، خَافَ) and naqis (دَعَا، رَمَى، سَعَى، رَضِيَ).
+//
+// For each: the past, the present indicative and the imperative for every person, and the active and passive
+// participles; the verbal noun too for the derived forms, whose verbal nouns follow a rule.
 package sarf
 
 import (
@@ -14,32 +17,62 @@ import (
 
 // Marks.
 const (
-	fatha  = 'َ'
-	damma  = 'ُ'
-	kasra  = 'ِ'
-	shadda = 'ّ'
-	sukun  = 'ْ'
+	fatha       = 'َ'
+	damma       = 'ُ'
+	kasra       = 'ِ'
+	shadda      = 'ّ'
+	sukun       = 'ْ'
+	tanwinKasra = 'ٍ'
 )
 
-// Letters that the rules write.
+// Letters that the rules write. hamza is written bare while a word is made; spell gives it its seat at the end.
 const (
-	alif     = 'ا'
-	hamzaOn  = 'أ'
-	hamzaBel = 'إ'
+	alif  = 'ا'
+	hamza = 'ء'
+	waw   = 'و'
+	ya    = 'ي'
 )
 
-// Verb is what the rules need: the three root letters, the form (1 for the bare triliteral, 2 to 10 for the derived
-// forms) and, for form 1, the vowel of the middle letter in the past and in the present (its bab).
+// Kinds of verb, by their root letters.
+const (
+	Sound   = "salim"
+	Hamzah  = "mahmuz"
+	Mithal  = "mithal"
+	Ajwaf   = "ajwaf"
+	Naqis   = "naqis"
+	unknown = 0 // a root letter that is waw or ya, but which one the dictionary does not show
+)
+
+// Verb is what the rules need: the three root letters (hamza written ء), the form (1 for the bare triliteral, 2 to 10
+// for the derived forms) and, for form 1, the vowel of the middle letter in the past and in the present (its bab).
+// Kind is Sound, Mithal, Ajwaf or Naqis; a sound verb with a hamza is conjugated as a sound one and spelt by spell.
 type Verb struct {
-	Form    int     `json:"form"`
-	Root    [3]rune `json:"-"`
-	Past    rune    `json:"-"`
-	Present rune    `json:"-"`
+	Form    int
+	Kind    string
+	Root    [3]rune
+	Past    rune
+	Present rune
+	// Drops says that a mithal verb loses its waw in the present: وَعَدَ يَعِدُ, but وَجِلَ يَوْجَلُ.
+	Drops bool
 }
 
-// RootText is the root written with spaces, as كـ تـ ب is: "ك ت ب".
+// RootText is the root written with spaces: "ك ت ب". A waw or ya the dictionary does not show is "و/ي".
 func (v Verb) RootText() string {
-	return string([]rune{v.Root[0], ' ', v.Root[1], ' ', v.Root[2]})
+	letters := make([]string, 3)
+	for i, r := range v.Root {
+		letters[i] = string(r)
+		if r == unknown {
+			letters[i] = "و/ي"
+		}
+	}
+	return strings.Join(letters, " ")
+}
+
+func (v Verb) kind() string {
+	if v.Kind == Sound && slices.Contains(v.Root[:], hamza) {
+		return Hamzah
+	}
+	return v.Kind
 }
 
 // Person is who does it, in the order sarf tables list them.
@@ -66,12 +99,14 @@ type Cell struct {
 // Table is a verb conjugated.
 type Table struct {
 	Form       int    `json:"form"`
+	Kind       string `json:"kind"`
 	Root       string `json:"root"`
 	Past       []Cell `json:"past"`
 	Present    []Cell `json:"present"`
 	Imperative []Cell `json:"imperative"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
-	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule.
+	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
+	// depends on a root letter the dictionary does not show.
 	Active  string `json:"active"`
 	Passive string `json:"passive"`
 	Noun    string `json:"noun"`
@@ -97,7 +132,7 @@ var presentEndings = map[string]struct {
 	"3fs": {'ت', ending{"ُ", ""}}, "3fd": {'ت', ending{"َ", "انِ"}}, "3fp": {'ي', ending{"ْ", "نَ"}},
 	"2ms": {'ت', ending{"ُ", ""}}, "2md": {'ت', ending{"َ", "انِ"}}, "2mp": {'ت', ending{"ُ", "ونَ"}},
 	"2fs": {'ت', ending{"ِ", "ينَ"}}, "2fd": {'ت', ending{"َ", "انِ"}}, "2fp": {'ت', ending{"ْ", "نَ"}},
-	"1s": {hamzaOn, ending{"ُ", ""}}, "1p": {'ن', ending{"ُ", ""}},
+	"1s": {hamza, ending{"ُ", ""}}, "1p": {'ن', ending{"ُ", ""}},
 }
 
 var imperativeEndings = map[string]ending{
@@ -110,9 +145,9 @@ var imperativeEndings = map[string]ending{
 func attach(before string, last rune, e ending) string {
 	rest := []rune(e.rest)
 	if e.vowel == string(sukun) && len(rest) > 0 && rest[0] == last {
-		return Normal(before + string(last) + string(shadda) + string(rest[1:]))
+		return before + string(last) + string(shadda) + string(rest[1:])
 	}
-	return Normal(before + string(last) + e.vowel + e.rest)
+	return before + string(last) + e.vowel + e.rest
 }
 
 func s(parts ...any) string {
@@ -135,30 +170,40 @@ func (r Refusal) Error() string { return r.Reason }
 
 // Reasons for refusing.
 var (
-	ErrWeak       = Refusal{"Kata kerja mu'tal atau mahmuz belum disokong."}
+	ErrWeak       = Refusal{"Kata kerja mu'tal jenis ini belum disokong."}
 	ErrDoubled    = Refusal{"Kata kerja mudha'af belum disokong."}
 	ErrAssimilate = Refusal{"Wazan ifta'ala dengan huruf ini berlaku ibdal; belum disokong."}
 	ErrForm       = Refusal{"Wazan ini belum disokong."}
 	ErrVowel      = Refusal{"Baris kata kerja tidak lengkap atau tidak dikenali."}
 )
 
-// weak letters and hamza, in any of their spellings.
-const weak = "اويىءأإؤئآ"
+// weak letters.
+const weak = "اويى"
+
+func isWeak(r rune) bool { return r == unknown || strings.ContainsRune(weak, r) }
 
 // Check refuses what the rules do not yet cover.
 func (v Verb) Check() error {
 	if v.Form < 1 || v.Form > 10 || v.Form == 9 {
 		return ErrForm
 	}
+	switch v.Kind {
+	case Mithal:
+		return v.checkMithal()
+	case Ajwaf:
+		return v.checkAjwaf()
+	case Naqis:
+		return v.checkNaqis()
+	}
 	for _, r := range v.Root {
-		if r == 0 || strings.ContainsRune(weak, r) {
+		if isWeak(r) {
 			return ErrWeak
 		}
 	}
 	if v.Root[1] == v.Root[2] {
 		return ErrDoubled
 	}
-	if v.Form == 8 && strings.ContainsRune("تثدذزصضطظ", v.Root[0]) {
+	if v.Form == 8 && strings.ContainsRune("تثدذزصضطظء", v.Root[0]) {
 		return ErrAssimilate
 	}
 	if v.Form == 7 && v.Root[0] == 'ن' {
@@ -221,7 +266,7 @@ func (v Verb) past() string {
 	case 3:
 		return s(f, fatha, alif, a, fatha)
 	case 4:
-		return s(hamzaOn, fatha, f, sukun, a, fatha)
+		return s(hamza, fatha, f, sukun, a, fatha)
 	case 5:
 		return s('ت', fatha, f, fatha, a, shadda, fatha)
 	case 6:
@@ -244,8 +289,17 @@ func (v Verb) presentVowel() rune {
 	return fatha
 }
 
+// shortImperatives are the imperatives heard without their hamza: خُذْ، كُلْ، مُرْ.
+var shortImperatives = [][3]rune{{hamza, 'خ', 'ذ'}, {hamza, 'ك', 'ل'}, {hamza, 'م', 'ر'}}
+
 // imperative is the imperative without the last root letter.
 func (v Verb) imperative() string {
+	if v.Form == 1 && slices.Contains(shortImperatives, v.Root) {
+		return s(v.Root[1], damma)
+	}
+	if v.Kind == Mithal && v.Drops {
+		return s(v.Root[1], v.Present)
+	}
 	stem := v.stem(v.presentMiddle())
 	switch v.Form {
 	case 1:
@@ -254,7 +308,7 @@ func (v Verb) imperative() string {
 		}
 		return s(alif, kasra, stem)
 	case 4:
-		return s(hamzaOn, fatha, stem)
+		return s(hamza, fatha, stem)
 	case 7, 8, 10:
 		return s(alif, kasra, stem)
 	}
@@ -269,7 +323,7 @@ func (v Verb) noun() string {
 	case 3:
 		return s('م', damma, f, fatha, alif, a, fatha, l, fatha, 'ة')
 	case 4:
-		return s(hamzaBel, kasra, f, sukun, a, fatha, alif, l)
+		return s(hamza, kasra, f, sukun, a, fatha, alif, l)
 	case 5:
 		return s('ت', fatha, f, fatha, a, shadda, damma, l)
 	case 6:
@@ -284,16 +338,15 @@ func (v Verb) noun() string {
 	return ""
 }
 
-// Conjugate writes the table of a verb, or says why it cannot.
-func Conjugate(v Verb) (Table, error) {
-	if err := v.Check(); err != nil {
-		return Table{}, err
-	}
+// sound conjugates a verb whose root letters keep their place: sound, hamzated and mithal verbs.
+func (v Verb) sound() Table {
 	l := v.Root[2]
-	table := Table{Form: v.Form, Root: v.RootText()}
-
+	table := Table{}
 	past := v.past()
 	stem := v.stem(v.presentMiddle())
+	if v.Kind == Mithal && v.Drops {
+		stem = s(v.Root[1], v.Present)
+	}
 	for _, person := range Persons {
 		table.Past = append(table.Past, Cell{person, attach(past, l, pastEndings[person.Key])})
 		e := presentEndings[person.Key]
@@ -305,13 +358,40 @@ func Conjugate(v Verb) (Table, error) {
 
 	f, a := v.Root[0], v.Root[1]
 	if v.Form == 1 {
-		table.Active = Normal(s(f, fatha, alif, a, kasra, l))
-		table.Passive = Normal(s('م', fatha, f, sukun, a, damma, 'و', l))
+		table.Active = s(f, fatha, alif, a, kasra, l)
+		table.Passive = s('م', fatha, f, sukun, a, damma, 'و', l)
 	} else {
-		table.Active = Normal(s('م', damma, v.stem(kasra), l))
-		table.Passive = Normal(s('م', damma, v.stem(fatha), l))
-		table.Noun = Normal(v.noun())
+		table.Active = s('م', damma, v.stem(kasra), l)
+		table.Passive = s('م', damma, v.stem(fatha), l)
+		table.Noun = v.noun()
 	}
+	return table
+}
+
+// Conjugate writes the table of a verb, or says why it cannot.
+func Conjugate(v Verb) (Table, error) {
+	if v.Kind == "" {
+		v.Kind = Sound
+	}
+	if err := v.Check(); err != nil {
+		return Table{}, err
+	}
+	var table Table
+	switch v.Kind {
+	case Ajwaf:
+		table = v.ajwaf()
+	case Naqis:
+		table = v.naqis()
+	default:
+		table = v.sound()
+	}
+	table.Form, table.Kind, table.Root = v.Form, v.kind(), v.RootText()
+	for _, cells := range [][]Cell{table.Past, table.Present, table.Imperative} {
+		for i := range cells {
+			cells[i].Text = spell(cells[i].Text)
+		}
+	}
+	table.Active, table.Passive, table.Noun = spell(table.Active), spell(table.Passive), spell(table.Noun)
 	return table, nil
 }
 

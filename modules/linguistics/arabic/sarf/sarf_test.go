@@ -132,6 +132,11 @@ func same(t *testing.T, what, want, got string) {
 }
 
 func TestGoldenVerbs(t *testing.T) {
+	check(t, goldens)
+}
+
+func check(t *testing.T, goldens []golden) {
+	t.Helper()
 	for _, g := range goldens {
 		verb, err := Parse(g.headword)
 		if err != nil {
@@ -161,10 +166,14 @@ func TestGoldenVerbs(t *testing.T) {
 // What the rules do not cover is refused, never guessed.
 func TestRefusals(t *testing.T) {
 	for headword, want := range map[string]error{
-		"قَالَ - يَقُولُ":        ErrWeak,    // hollow
-		"وَجَدَ - يَجِدُ":        ErrWeak,    // the first letter is waw
-		"قَرَأَ - يَقْرَأُ":      ErrWeak,    // hamza
-		"مَدَّ - يَمُدُّ":        ErrNotVerb, // doubled, written with a shadda
+		"وَقَى - يَقِي":          ErrWeak, // lafif: two weak letters
+		"رَوَى - يَرْوِي":        ErrWeak, // lafif
+		"أَتَى - يَأْتِي":        ErrWeak, // weak and hamzated
+		"جَاءَ - يَجِيءُ":        ErrWeak,
+		"أَقَامَ - يُقِيمُ":      ErrWeak, // weak derived forms are not conjugated yet
+		"اِتَّخَذَ":              ErrNotVerb,
+		"آمَنَ":                  ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
+		"مَدَّ - يَمُدُّ":        ErrNotVerb,   // doubled, written with a shadda
 		"شَدَدَ":                 ErrNoPresent,
 		"اِتَّصَلَ":              ErrNotVerb,   // assimilated form 8
 		"اِصْطَبَرَ":             ErrNotVerb,   // form 8 with ta changed to ṭa
@@ -173,6 +182,11 @@ func TestRefusals(t *testing.T) {
 		"مَدْرَسَة":              ErrNotVerb,
 		"أَكْبَر":                ErrNotVerb, // a noun written like form 4
 		"أَحْمَدُ":               ErrNotVerb,
+		"كَرَّة":                 ErrNotVerb, // a noun: no verb ends in ta marbuta
+		"طَابَة":                 ErrNotVerb,
+		"عَالَم":                 ErrNotVerb, // a noun written like form 3
+		"اِسْتَبْرَق":            ErrNotVerb, // a noun written like form 10
+		"اِسْتَحَمَّ":            ErrVowel,   // doubled: the final shadda is not dropped
 		"قَلَم":                  ErrNoPresent,
 		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
 	} {
@@ -197,6 +211,12 @@ func TestWrittenVariantsOfTheSameVerb(t *testing.T) {
 		verb, err := Parse(headword)
 		if err != nil || verb.Form != 10 {
 			t.Errorf("%q: %+v %v", headword, verb, err)
+		}
+	}
+	// Long vowels written with a sukun are the same verb.
+	for _, headword := range []string{"قَالَ - يَقُوْلُ", "بَاعَ - يَبِيْعُ", "رَمَى - يَرْمِيْ", "دَعَا - يَدْعُوْ"} {
+		if _, err := Parse(headword); err != nil {
+			t.Errorf("%q: %v", headword, err)
 		}
 	}
 	// A present that does not belong to the past is refused.

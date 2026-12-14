@@ -38,6 +38,7 @@ export type RelatedWord = { relation: string; word: Entry };
 export type TasrifCell = { person: { key: string; arabic: string }; text: string };
 export type Tasrif = {
     form: number;
+    kind: string;
     root: string;
     past: TasrifCell[];
     present: TasrifCell[];
