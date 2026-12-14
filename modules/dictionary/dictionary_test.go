@@ -267,6 +267,45 @@ func TestRelevanceOfMeaningsThatRepeatTheSearch(t *testing.T) {
 	}
 }
 
+// A verb of being is not the word that is: beautiful and cantik find جَمِيْل before جَمُلَ, "To Be Or Become Beautiful",
+// unless the search asks for being.
+func TestVerbOfBeingComesAfterTheWord(t *testing.T) {
+	words := New([]Record{
+		record(1, "جمل", models.Content{Arabic: "جَمُلَ", Malay: "Cantik", English: "To Be Or Become Beautiful"}),
+		record(2, "جميل", models.Content{Arabic: "جَمِيْل", Malay: "Yang Cantik, Indah", English: "Beautiful, Pretty"}),
+	})
+	for _, search := range []struct {
+		query    string
+		language Language
+	}{{"beautiful", English}, {"cantik", Malay}} {
+		if got, _ := words.Search(search.query, search.language, 0, 10); !slices.Equal(ids(got), []int64{2, 1}) {
+			t.Errorf("%s: %v", search.query, ids(got))
+		}
+	}
+	found, _ := words.Search("beautiful", English, 0, 10)
+	if words.Relevance(found, "be beautiful", English)[1].Score <= words.Relevance(found, "beautiful", English)[1].Score {
+		t.Error("a search for being should not weigh a verb of being less")
+	}
+}
+
+// A verb in -kan is not the verb of its root: mencantikkan (to beautify) is not cantik.
+func TestCausativeVerbIsNotTheRoot(t *testing.T) {
+	words := New([]Record{
+		record(1, "حسن", models.Content{Arabic: "حَسَّنَ", Malay: "Mencantikkan"}),
+		record(2, "جمل", models.Content{Arabic: "جَمَّلَ", Malay: "Mencantik"}),
+		record(3, "جمال", models.Content{Arabic: "جَمَال", Malay: "Kecantikan"}),
+		record(4, "جميل", models.Content{Arabic: "جَمِيْل", Malay: "Cantik"}),
+		record(5, "تجميل", models.Content{Arabic: "تَجْمِيْل", Malay: "Pencantikan"}),
+		record(6, "بهي", models.Content{Arabic: "بَهِيّ", Malay: "Indah, Cantik"}),
+	})
+	if !words.isVerbOf("mencantik", "cantik", Malay) {
+		t.Error("mencantik is not the verb of cantik")
+	}
+	if words.isVerbOf("mencantikkan", "cantik", Malay) {
+		t.Error("mencantikkan is the verb of cantik")
+	}
+}
+
 // An Arabic word's synonyms are the Arabic words that share its meanings.
 func TestArabicSynonyms(t *testing.T) {
 	words := New([]Record{

@@ -161,8 +161,29 @@ func (d *Dictionary) relevanceOf(entry *Entry, query string, language Language) 
 		if entry.Phrase {
 			nearness *= phraseWeight
 		}
+		if isStateVerb(entry) && !asksState(query) {
+			nearness *= stateVerbWeight
+		}
 	}
 	return int(math.Round(nearness * 100))
+}
+
+// stateVerbWeight is the weight of a verb of being for a search that does not ask for one: جَمُلَ is "To Be Or Become
+// Beautiful", and the dictionary writes it "Cantik" too, but one who searches beautiful or cantik is after جَمِيْل.
+const stateVerbWeight = 0.9
+
+// isStateVerb says whether an entry is a verb of being: its English says "to be" or "to become" the meanings it
+// gives.
+func isStateVerb(entry *Entry) bool {
+	english := entry.searchText(English)
+	return strings.HasPrefix(english, "to be ") || strings.HasPrefix(english, "to become ")
+}
+
+// asksState says whether a search asks for being something: to be beautiful, menjadi cantik.
+func asksState(query string) bool {
+	return slices.ContainsFunc(strings.Fields(NormalizeLatin(query)), func(word string) bool {
+		return word == "be" || word == "become" || word == "menjadi" || word == "jadi"
+	})
 }
 
 // Match is how near a result is to the search, in percent, and for a word written as several entries, the sense
@@ -267,9 +288,10 @@ func (d *Dictionary) primary(entry *Entry, searched []string, language Language)
 const verbNearness = 0.95
 
 // isVerbOf says whether a Malay word is the meN- verb of a root searched as it is: membeli of beli, menulis of tulis,
-// memahami of faham.
+// memahami of faham. A verb in -kan makes or does for (mencantikkan of cantik, to beautify): it means something else.
 func (d *Dictionary) isVerbOf(word, searched string, language Language) bool {
 	return language == Malay && strings.HasPrefix(word, "me") && len(word) > len(searched) &&
+		!(strings.HasSuffix(word, "kan") && !strings.HasSuffix(searched, "kan")) &&
 		d.root(searched, language) == searched && d.root(word, language) == searched
 }
 
