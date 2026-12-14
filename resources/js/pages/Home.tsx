@@ -284,6 +284,7 @@ export default function Home({
                                 searchTerm={query}
                                 examples={phraseExamples[entry.id]}
                                 relevance={relevance[entry.id]}
+                                best={index === 0}
                             />
                         ))}
                         {nextOffset !== null && (

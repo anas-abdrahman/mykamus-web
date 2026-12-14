@@ -85,6 +85,7 @@ export default function EntryCard({
     searchTerm,
     examples,
     relevance,
+    best = false,
 }: {
     entry: Entry;
     index?: number;
@@ -93,6 +94,8 @@ export default function EntryCard({
     examples?: Examples;
     /** How near the entry is to the search, and its nearest sense. */
     relevance?: Match;
+    /** The first result: its badge says "Best match" in place of a percent. */
+    best?: boolean;
 }) {
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const [heartClicks, setHeartClicks] = useState(0);
@@ -109,12 +112,16 @@ export default function EntryCard({
             <div className="entry-head" lang="ar" dir="rtl">
                 {relevance !== undefined && (
                     <span
-                        className={`relevance ${relevance.score >= 90 ? 'high' : relevance.score >= 60 ? 'mid' : 'low'}`}
+                        className={`relevance ${best || relevance.score >= 90 ? 'high' : relevance.score >= 60 ? 'mid' : 'low'}`}
                         lang="en"
                         dir="ltr"
-                        title="How near this word is to your search"
+                        title={
+                            best
+                                ? `The nearest word to your search (${relevance.score}%)`
+                                : 'How near this word is to your search'
+                        }
                     >
-                        {relevance.score}% match
+                        {best ? 'Best match' : `${relevance.score}% match`}
                     </span>
                 )}
                 <Link className="entry-arabic" href={`/word/${entry.slug}`}>
