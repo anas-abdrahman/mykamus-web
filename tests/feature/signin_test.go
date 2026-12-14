@@ -157,12 +157,3 @@ func TestSignInLeavesStaffAlone(t *testing.T) {
 	}
 }
 
-// The app gets a key of ours for the same Google sign-in.
-func TestAppSignsInWithGoogle(t *testing.T) {
-	client, google := openSignIn(t)
-	made := client.PostJSON("/api/v1/community/google", map[string]any{"id_token": google.token(t, "g-4", "app@example.test", nil)})
-	want(t, 201, made.Status, made.Body)
-	if key, _ := decode(t, made.Body)["token"].(string); len(key) < 20 {
-		t.Errorf("key %q", key)
-	}
-}

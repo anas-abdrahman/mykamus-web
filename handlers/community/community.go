@@ -14,8 +14,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/handlers/accounts"
-	"app/handlers/api"
 	"app/models"
 	rules "app/modules/community"
 	"app/modules/community/access"
@@ -105,7 +103,7 @@ func Index(r *web.Request) *web.Response {
 		status = corrections.Pending
 	}
 
-	page := api.Page(r)
+	page := pageOf(r)
 	found, err := corrections.List(r, viewer, status, page)
 	if err != nil {
 		return web.Fail(err)
@@ -271,7 +269,7 @@ func LoginPage(r *web.Request) *web.Response {
 
 // SignIn accepts the proof of a Google sign-in and signs the person into our own account.
 func SignIn(r *web.Request) *web.Response {
-	form, err := r.Validate[accounts.GoogleSignIn]()
+	form, err := r.Validate[GoogleSignIn]()
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -493,4 +491,26 @@ func refuse(err error) *web.Response {
 		return web.Abort(http.StatusForbidden)
 	}
 	return web.Fail(err)
+}
+
+// GoogleSignIn carries the token Firebase gave after a Google sign-in.
+type GoogleSignIn struct {
+	IDToken string `json:"id_token"`
+}
+
+// Rules says what the form must hold.
+func (f *GoogleSignIn) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.IDToken, rule.Required, rule.Max(4096)))
+}
+
+// pageOf is the page of a list asked for, from 1; a page that is not a small number is the first.
+func pageOf(r *web.Request) int {
+	page := 0
+	for _, digit := range r.URL.Query().Get("page") {
+		if digit < '0' || digit > '9' || page > 10_000 {
+			return 1
+		}
+		page = page*10 + int(digit-'0')
+	}
+	return max(page, 1)
 }

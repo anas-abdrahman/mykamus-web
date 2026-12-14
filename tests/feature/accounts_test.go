@@ -160,3 +160,12 @@ func TestMigrationMakesTeachersUsers(t *testing.T) {
 		t.Errorf("the old grant was removed: %v (%v)", kept, err)
 	}
 }
+
+// The last admin cannot delete their account: the dictionary would be left with nobody to publish.
+func TestTheLastAdminStays(t *testing.T) {
+	client := open(t)
+	user := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
+	if err := access.Delete(client.Context(), user.ID, false); err == nil {
+		t.Fatal("the last admin was deleted")
+	}
+}
