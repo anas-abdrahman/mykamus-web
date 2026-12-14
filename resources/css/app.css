@@ -516,7 +516,7 @@ main {
     content: ': ';
 }
 .entry-forms {
-    color: var(--muted);
+    color: var(--primary);
     font:
         400 calc(1.35rem * var(--ts)) / 1.6 Amiri,
         serif;
