@@ -532,7 +532,7 @@ main {
     align-items: baseline;
 }
 .entry-meanings div + div {
-    margin-top: 4px;
+    margin-top: 10px;
 }
 .entry-meanings dt {
     flex: none;
