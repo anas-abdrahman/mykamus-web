@@ -508,7 +508,7 @@ main {
 .entry-arabic {
     color: var(--text);
     font:
-        400 calc(1.6rem * var(--ts)) / 1.6 Amiri,
+        400 calc(1.35rem * var(--ts)) / 1.6 Amiri,
         serif;
     overflow-wrap: anywhere;
 }
@@ -518,7 +518,7 @@ main {
 .entry-forms {
     color: var(--muted);
     font:
-        400 calc(1.6rem * var(--ts)) / 1.6 Amiri,
+        400 calc(1.35rem * var(--ts)) / 1.6 Amiri,
         serif;
 }
 .entry-meanings {
