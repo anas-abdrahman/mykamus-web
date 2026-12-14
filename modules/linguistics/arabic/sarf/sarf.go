@@ -6,7 +6,8 @@
 //   - sound and hamzated verbs of the bare triliteral (all six abwab) and of the derived forms II to VIII and X;
 //   - weak verbs of the bare triliteral: mithal (وَعَدَ), ajwaf (قَالَ، بَاعَ، خَافَ) and naqis (دَعَا، رَمَى، سَعَى، رَضِيَ);
 //   - weak verbs of the derived forms: ajwaf in IV, VII, VIII and X (أَقَامَ، اِخْتَارَ), naqis in II to X (أَعْطَى،
-//     اِشْتَرَى), and a weak letter that keeps its place (قَوَّمَ، أَوْجَدَ).
+//     اِشْتَرَى), and a weak letter that keeps its place (قَوَّمَ، أَوْجَدَ);
+//   - doubled verbs (mudha'af) of forms I, III, IV, VI, VII, VIII and X (مَدَّ، أَحَبَّ، اِسْتَمَرَّ).
 //
 // For each: the past, the present indicative and the imperative for every person, and the active and passive
 // participles; the verbal noun too for the derived forms, whose verbal nouns follow a rule.
@@ -28,6 +29,7 @@ const (
 	Mithal = "mithal"
 	Ajwaf  = "ajwaf"
 	Naqis  = "naqis"
+	Mudaaf = "mudhaaf"
 
 	// unknownWeakLetter is a root letter that is waw or ya, when the dictionary does not show which.
 	unknownWeakLetter = 0
@@ -214,6 +216,8 @@ func (verb Verb) Check() error {
 		return verb.checkNaqis()
 	case verb.Kind == Naqis:
 		return verb.checkNaqisDerived()
+	case verb.Kind == Mudaaf:
+		return verb.checkMudaaf()
 	}
 	if verb.Form == 8 && slices.Contains(assimilatingFirstLetters, verb.firstLetter()) {
 		return ErrAssimilate
@@ -223,7 +227,7 @@ func (verb Verb) Check() error {
 			return ErrWeak
 		}
 	}
-	if verb.middleLetter() == verb.lastLetter() {
+	if verb.middleLetter() == verb.lastLetter() && !slices.Contains(soundDoubledForms, verb.Form) {
 		return ErrDoubled
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
@@ -416,6 +420,8 @@ func Conjugate(verb Verb) (Table, error) {
 		table = verb.conjugateNaqis()
 	case verb.Kind == Naqis:
 		table = verb.conjugateNaqisDerived()
+	case verb.Kind == Mudaaf:
+		table = verb.conjugateMudaaf()
 	default:
 		table = verb.conjugateSound()
 	}

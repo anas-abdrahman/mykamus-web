@@ -150,6 +150,13 @@ func readBareTriliteral(past, present []letter) Verb {
 		case presentStartsWithYa && presentLength == 4 && present[1].character == arabic.Waw:
 			verb.PresentVowel = present[2].vowelMark()
 		}
+	case middle == last:
+		// مَدَّ يَمُدُّ: the present is read apart as ي م د د, with the vowel moved onto the first root letter.
+		verb.Kind = Mudaaf
+		if presentStartsWithYa && presentLength == 4 {
+			verb.PresentVowel = present[1].vowelMark()
+			verb.PastVowel = pastVowelOfDoubled(verb.PresentVowel)
+		}
 	default:
 		if presentStartsWithYa && presentLength == 4 {
 			verb.PresentVowel = present[2].vowelMark()
@@ -238,8 +245,9 @@ func Parse(headword string) (Verb, error) {
 	}
 
 	// آ is read as its two letters: a hamza with a fatha, then an alif.
+	// A last letter with a shadda is read as the two letters it stands for (مَدَّ is م د د).
 	readLetters := func(text string) []letter {
-		return splitLetters(strings.ReplaceAll(text, string(arabic.AlifMadda), "أَا"))
+		return splitFinalShadda(splitLetters(strings.ReplaceAll(text, string(arabic.AlifMadda), "أَا")))
 	}
 	past := readLetters(pastText)
 	found := possibleVerbs(past, readLetters(presentText))

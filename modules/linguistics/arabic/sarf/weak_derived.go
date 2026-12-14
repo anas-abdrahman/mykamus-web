@@ -251,6 +251,8 @@ func (verb Verb) ajwafDerivedVerbalNoun() string {
 // does not change how these are conjugated, so it is left unknown.
 func classifyDerived(verb Verb) Verb {
 	switch {
+	case verb.middleLetter() == verb.lastLetter() && slices.Contains(mudaafForms, verb.Form):
+		verb.Kind = Mudaaf
 	case verb.lastLetter() == arabic.AlifMaqsura:
 		verb.Kind, verb.Root[2] = Naqis, unknownWeakLetter
 	case verb.middleLetter() == arabic.Alif && slices.Contains(ajwafDerivedForms, verb.Form):

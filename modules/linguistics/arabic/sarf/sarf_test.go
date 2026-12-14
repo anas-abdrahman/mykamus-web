@@ -182,7 +182,8 @@ func TestRefusals(t *testing.T) {
 		"أَدْنَى":                   ErrNeedsPresent,
 		"اِتَّخَذَ":                 ErrNotVerb,
 		"آمَنَ":                     ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
-		"مَدَّ - يَمُدُّ":           ErrNotVerb,   // doubled, written with a shadda
+		"وَدَّ - يَوَدُّ":           ErrDoubled,   // doubled and mithal at once
+		"رَدَّ":                     ErrNoPresent, // a doubled past alone does not show its bab
 		"شَدَدَ":                    ErrNoPresent,
 		"اِتَّصَلَ":                 ErrNotVerb,   // assimilated form 8
 		"اِصْطَبَرَ":                ErrNotVerb,   // form 8 with ta changed to ṭa
@@ -195,7 +196,6 @@ func TestRefusals(t *testing.T) {
 		"طَابَة":                    ErrNotVerb,
 		"عَالَم":                    ErrNotVerb, // a noun written like form 3
 		"اِسْتَبْرَق":               ErrNotVerb, // a noun written like form 10
-		"اِسْتَحَمَّ":               ErrVowel,   // doubled: the final shadda is not dropped
 		"قَلَم":                     ErrNoPresent,
 		"أَخْلَى الطَّرِيقَ لِـ":    ErrNotVerb,
 	} {
