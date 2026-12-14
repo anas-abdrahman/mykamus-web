@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/csv"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -44,12 +45,27 @@ func (*EvaluateSearch) Run(ctx context.Context, terminal *console.Console) error
 		return err
 	}
 	const searched = 10
+	// The words the dictionary has, to tell a search it ranks wrong from one whose answer it lacks.
+	written := map[string]bool{}
+	for position := range words.Len() {
+		for _, part := range headwordParts(words.At(uint64(position)).Arabic) {
+			written[part] = true
+		}
+	}
 	first, inThree, reciprocal, asked := 0, 0, 0.0, 0
+	lacking := []string{}
 	for _, line := range lines[1:] {
 		language, query := dictionary.Language(line[0]), line[1]
 		right := map[string]bool{}
+		has := false
 		for _, answer := range strings.Split(line[2], "|") {
-			right[dictionary.NormalizeArabic(answer)] = true
+			key := dictionary.NormalizeArabic(answer)
+			right[key] = true
+			has = has || written[key]
+		}
+		if !has {
+			lacking = append(lacking, string(language)+" "+query+" ("+line[2]+")")
+			continue
 		}
 		results, _ := words.Grouped(query, language, 0, searched)
 		rank := 0
@@ -81,9 +97,33 @@ func (*EvaluateSearch) Run(ctx context.Context, terminal *console.Console) error
 			terminal.Infof("  %s %q: right answer %s; first: %s", language, query, place, strings.Join(shown, " | "))
 		}
 	}
+	if len(lacking) > 0 {
+		terminal.Infof("The dictionary has no right answer for %d searches: %s", len(lacking), strings.Join(lacking, "; "))
+	}
 	terminal.Successf("%d searches: right answer first %.0f%%, in the first three %.0f%%, mean reciprocal rank %.2f.",
 		asked, percent(first, asked), percent(inThree, asked), reciprocal/float64(max(asked, 1)))
 	return nil
+}
+
+// pluralNote starts a note of the plural after a headword: بَحْر ج: أَبْحُر.
+var pluralNote = regexp.MustCompile(`\s(ج|جـ|ج\.|جمع)\s*:.*$`)
+
+// headwordParts are the words a headword is written as, as compared: each spelling, the past before its present,
+// without a note of the plural or the article (الشَّمْس is شَمْس).
+func headwordParts(headword string) []string {
+	parts := []string{}
+	for _, part := range strings.FieldsFunc(pluralNote.ReplaceAllString(headword, ""), func(character rune) bool {
+		return strings.ContainsRune("،,-()[]", character)
+	}) {
+		key := dictionary.NormalizeArabic(strings.TrimSpace(part))
+		if rest, found := strings.CutPrefix(key, "ال"); found && len([]rune(rest)) > 1 {
+			key = rest
+		}
+		if key != "" {
+			parts = append(parts, key)
+		}
+	}
+	return parts
 }
 
 // answersWith says whether a result, or one of its senses, is written as a right answer.
@@ -95,10 +135,8 @@ func answersWith(words *dictionary.Dictionary, entry *dictionary.Entry, right ma
 		}
 	}
 	for _, headword := range written {
-		for _, part := range strings.FieldsFunc(headword, func(character rune) bool {
-			return strings.ContainsRune("،,-()[]", character)
-		}) {
-			if right[dictionary.NormalizeArabic(strings.TrimSpace(part))] {
+		for _, part := range headwordParts(headword) {
+			if right[part] {
 				return true
 			}
 		}

@@ -102,6 +102,8 @@ type Dictionary struct {
 
 	// meanings are the roots of the Malay and English meanings, and the entries that use each.
 	meanings map[Language]*meaningIndex
+	// arabicUse is, for each Arabic word, how many entries write it: how much the dictionary uses it.
+	arabicUse map[string]int
 	// synonymGraphs are the meanings the dictionary gives together, built when first asked for.
 	synonymsOnce  sync.Once
 	synonymGraphs map[Language]*synonymGraph
@@ -129,6 +131,7 @@ func New(records []Record) *Dictionary {
 	}
 	words := &Dictionary{entries: entries}
 	words.buildMeaningIndexes()
+	words.arabicUse = countArabicUse(entries)
 	return words
 }
 

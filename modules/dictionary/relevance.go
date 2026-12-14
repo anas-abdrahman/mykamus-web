@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // Relevance is how near an entry is to what was searched, from 0 to 100: 100 when a meaning is the word searched
@@ -184,11 +185,39 @@ func (d *Dictionary) Relevance(entries []*Entry, query string, language Language
 	return matches
 }
 
-// commonness is how much a word is used in the dictionary itself: the phrases built on it and the senses it has. Of
-// two words that mean what was searched (كِتَاب and سِفْر for "buku"), the one more used is the more likely answer.
+// commonness is how much a word is used in the dictionary itself: the entries whose Arabic writes it (in a phrase, a
+// related form, a plural) and the phrases built on it. Of two words that mean what was searched (صَغِير and دَقِيق for
+// "kecil"), the one more used is the more likely answer: صَغِير is written in 69 entries, دَقِيق in 32.
 func (d *Dictionary) commonness(entry *Entry) int {
 	main := d.MainOf(entry)
-	return len(d.phrasesOfWord(main)) + len(d.sensesOf[main.ID])
+	return d.arabicUse[usedKey(main.Arabic)] + len(d.phrasesOfWord(main))
+}
+
+// usedKey is the word of a headword as its use is counted: its first word, without marks or the article.
+func usedKey(headword string) string {
+	words := strings.Fields(NormalizeArabic(wordOf(headword)))
+	if len(words) == 0 {
+		return ""
+	}
+	return stripArticle(words[0])
+}
+
+// countArabicUse counts, for each Arabic word, the entries whose headword or forms write it.
+func countArabicUse(entries []Entry) map[string]int {
+	use := map[string]int{}
+	for index := range entries {
+		seen := map[string]bool{}
+		for _, word := range strings.FieldsFunc(NormalizeArabic(entries[index].Arabic+" "+entries[index].Form),
+			func(character rune) bool { return !unicode.Is(unicode.Arabic, character) }) {
+			for _, key := range []string{word, stripArticle(word)} {
+				if !seen[key] {
+					seen[key] = true
+					use[key]++
+				}
+			}
+		}
+	}
+	return use
 }
 
 // exactness is 1 when an entry's meanings write every word searched as it was typed (Dering for dering), 0 when they
@@ -207,14 +236,14 @@ func (d *Dictionary) exactness(entry *Entry, searched []string, language Languag
 	return 1
 }
 
-// mostUsedBonus is how many points, at most, the use of a word adds when ordering: of a rare word whose one meaning is
-// "Book" (100) and كِتَاب, which says "Book" among others (96), كِتَاب is the answer a reader looks for.
-const mostUsedBonus = 4
+// mostUsedBonus is how many points the most used word among the results adds when ordering, the others in proportion:
+// of دَقِيق, whose one sense "Kecil" is 100, and صَغِير, which says "Kecil" among others (96), صَغِير is the answer a
+// reader looks for. It is enough to settle a few points, never to lift a word whose meaning is far. Measured on the
+// chosen searches: 6 points, among results within 5 of the nearest, put the right answer in the first three most often.
+const mostUsedBonus = 6.0
 
-// usedBonus is the points a word's use adds when ordering: one for each doubling of its phrases and senses.
-func usedBonus(used int) int {
-	return min(mostUsedBonus, int(math.Log2(float64(used)+1)))
-}
+// contenders is how many points below the nearest result a word still competes with it for the bonus of use.
+const contenders = 5
 
 // byRelevance orders found entries: those that write the word as typed first, then by relevance, so the percent shown
 // only ever goes down; of entries as near, a word's first sense before a later one (كَتَبَ is first "write"; وَضَعَ is
@@ -226,12 +255,25 @@ func (d *Dictionary) byRelevance(entries []*Entry, query string, language Langua
 	}
 	searched := meaningWordsOf(NormalizeLatin(query))
 	all := make([]scored, len(entries))
+	best := 0
 	for index, entry := range entries {
 		all[index] = scored{entry, d.exactness(entry, searched, language), d.relevanceOf(entry, query, language),
 			max(entry.SenseNumber, 1), d.commonness(entry), len(entry.searchText(language))}
+		best = max(best, all[index].score)
+	}
+	// The use of a word is weighed against the others that answer as well: those within contenders of the nearest.
+	mostUsed := 1
+	for _, one := range all {
+		if one.score >= best-contenders {
+			mostUsed = max(mostUsed, one.used)
+		}
+	}
+	// Whole points, so results as near and as used are still ordered by their sense.
+	ordering := func(one scored) int {
+		return one.score + int(math.Round(mostUsedBonus*float64(min(one.used, mostUsed))/float64(mostUsed)))
 	}
 	slices.SortStableFunc(all, func(a, b scored) int {
-		return cmp.Or(cmp.Compare(b.exact, a.exact), cmp.Compare(b.score+usedBonus(b.used), a.score+usedBonus(a.used)),
+		return cmp.Or(cmp.Compare(b.exact, a.exact), cmp.Compare(ordering(b), ordering(a)),
 			cmp.Compare(a.sense, b.sense),
 			cmp.Compare(b.used, a.used), cmp.Compare(a.length, b.length),
 			cmp.Compare(a.entry.ID, b.entry.ID))
