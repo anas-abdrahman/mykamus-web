@@ -10,7 +10,7 @@ import (
 // takes an object has one; the rules cannot tell which do, so the page says so. Form 7 is never passive.
 
 // formsWithoutPassive are the forms that take no object, so have no passive.
-var formsWithoutPassive = []int{7}
+var formsWithoutPassive = []int{7, 9, FormQuadriliteralReflexive}
 
 // passivePastStem is the passive past without the last root letter: كُتِ in كُتِبَ. Every letter with a vowel before
 // the middle root letter takes a damma (an alif after it becomes a waw: قُوتِلَ); the middle letter takes a kasra.
@@ -34,6 +34,8 @@ func (verb Verb) passivePastStem() string {
 	case 10:
 		return compose(arabic.Alif, arabic.Damma, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Damma, first, arabic.Sukun,
 			middle, arabic.Kasra)
+	case FormQuadriliteral:
+		return compose(first, arabic.Damma, middle, arabic.Sukun, verb.thirdLetter(), arabic.Kasra)
 	}
 	return ""
 }

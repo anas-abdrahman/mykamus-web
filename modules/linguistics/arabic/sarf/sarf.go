@@ -39,6 +39,14 @@ const (
 	unknownWeakLetter = 0
 )
 
+// The forms of a four-letter root (ruba'i), numbered after the ten of the three-letter root.
+const (
+	// FormQuadriliteral is فَعْلَلَ يُفَعْلِلُ: دَحْرَجَ، تَرْجَمَ، زَلْزَلَ.
+	FormQuadriliteral = 11
+	// FormQuadriliteralReflexive is تَفَعْلَلَ يَتَفَعْلَلُ: تَدَحْرَجَ، تَزَلْزَلَ.
+	FormQuadriliteralReflexive = 12
+)
+
 // Verb is what the rules need: the form (1 for the bare triliteral, 2 to 10 for the derived forms), the kind, the three
 // root letters (a hamza written ء) and, for form 1, the vowel of the middle root letter in the past and in the present
 // (its bab). A sound verb with a hamza is conjugated as a sound one and then spelt by spellWord.
@@ -50,16 +58,41 @@ type Verb struct {
 	PresentVowel rune
 	// DropsWaw says that a mithal verb loses its waw in the present: وَعَدَ يَعِدُ, but وَجِلَ يَوْجَلُ.
 	DropsWaw bool
+	// FourthLetter is the last root letter of a four-letter root (forms 11 and 12), whose first three are in Root.
+	FourthLetter rune
+}
+
+// isQuadriliteral reports whether the verb has a four-letter root.
+func (verb Verb) isQuadriliteral() bool {
+	return verb.Form == FormQuadriliteral || verb.Form == FormQuadriliteralReflexive
 }
 
 func (verb Verb) firstLetter() rune  { return verb.Root[0] }
 func (verb Verb) middleLetter() rune { return verb.Root[1] }
-func (verb Verb) lastLetter() rune   { return verb.Root[2] }
+
+// thirdLetter is the third root letter of a four-letter root.
+func (verb Verb) thirdLetter() rune { return verb.Root[2] }
+
+func (verb Verb) lastLetter() rune {
+	if verb.isQuadriliteral() {
+		return verb.FourthLetter
+	}
+	return verb.Root[2]
+}
+
+// rootLetters are all the root letters, three or four.
+func (verb Verb) rootLetters() []rune {
+	if verb.isQuadriliteral() {
+		return []rune{verb.Root[0], verb.Root[1], verb.Root[2], verb.FourthLetter}
+	}
+	return verb.Root[:]
+}
 
 // RootText is the root written with spaces: "ك ت ب". A waw or ya the dictionary does not show is "و/ي".
 func (verb Verb) RootText() string {
-	written := make([]string, len(verb.Root))
-	for index, rootLetter := range verb.Root {
+	letters := verb.rootLetters()
+	written := make([]string, len(letters))
+	for index, rootLetter := range letters {
 		written[index] = string(rootLetter)
 		if rootLetter == unknownWeakLetter {
 			written[index] = "و/ي"
@@ -70,7 +103,7 @@ func (verb Verb) RootText() string {
 
 // kindName is the kind shown to readers: a sound verb with a hamza is named mahmuz.
 func (verb Verb) kindName() string {
-	if verb.Kind == Sound && slices.Contains(verb.Root[:], arabic.Hamza) {
+	if verb.Kind == Sound && slices.Contains(verb.rootLetters(), arabic.Hamza) {
 		return Hamzah
 	}
 	if verb.Kind == Naqis && (arabic.IsWeak(verb.firstLetter()) || arabic.IsWeak(verb.middleLetter())) {
@@ -217,7 +250,10 @@ var assimilatingFirstLetters = []rune{
 
 // Check refuses what the rules do not yet cover.
 func (verb Verb) Check() error {
-	if verb.Form < 1 || verb.Form > 10 || verb.Form == 9 {
+	if verb.isQuadriliteral() {
+		return verb.checkQuadriliteral()
+	}
+	if verb.Form < 1 || verb.Form > 10 || (verb.Form == 9 && verb.Kind != Mudaaf) {
 		return ErrForm
 	}
 	switch {
@@ -275,8 +311,14 @@ func (verb Verb) presentStem(middleVowel rune) string {
 		return compose(arabic.Nun, arabic.Sukun, first, arabic.Fatha, middle, middleVowel)
 	case 8:
 		return compose(first, arabic.Sukun, arabic.Ta, arabic.Fatha, middle, middleVowel)
+	case 9:
+		return compose(first, arabic.Sukun, middle, arabic.Fatha, verb.lastLetter(), middleVowel)
 	case 10:
 		return compose(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Sukun, middle, middleVowel)
+	case FormQuadriliteral:
+		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), middleVowel)
+	case FormQuadriliteralReflexive:
+		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), middleVowel)
 	}
 	return ""
 }
@@ -286,7 +328,7 @@ func (verb Verb) presentMiddleVowel() rune {
 	switch verb.Form {
 	case 1:
 		return verb.PresentVowel
-	case 5, 6:
+	case 5, 6, FormQuadriliteralReflexive:
 		return arabic.Fatha
 	}
 	return arabic.Kasra
@@ -312,16 +354,23 @@ func (verb Verb) pastStem() string {
 		return compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Fatha, middle, arabic.Fatha)
 	case 8:
 		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Fatha, middle, arabic.Fatha)
+	case 9:
+		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Fatha, verb.lastLetter(), arabic.Fatha)
 	case 10:
 		return compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Sukun,
 			middle, arabic.Fatha)
+	case FormQuadriliteral:
+		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Fatha)
+	case FormQuadriliteralReflexive:
+		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Fatha)
 	}
 	return ""
 }
 
-// prefixVowel is the vowel of the letter that marks the person in the present: يُ for forms 2 to 4, يَ for the rest.
+// prefixVowel is the vowel of the letter that marks the person in the present: يُ for forms 2 to 4 and the
+// four-letter فَعْلَلَ (يُدَحْرِجُ), يَ for the rest.
 func (verb Verb) prefixVowel() rune {
-	if verb.Form >= 2 && verb.Form <= 4 {
+	if (verb.Form >= 2 && verb.Form <= 4) || verb.Form == FormQuadriliteral {
 		return arabic.Damma
 	}
 	return arabic.Fatha
@@ -349,7 +398,7 @@ func (verb Verb) imperativeStem() string {
 		return compose(arabic.Alif, arabic.Kasra, stem)
 	case 4:
 		return compose(arabic.Hamza, arabic.Fatha, stem)
-	case 7, 8, 10:
+	case 7, 8, 9, 10:
 		return compose(arabic.Alif, arabic.Kasra, stem)
 	}
 	return stem
@@ -379,6 +428,15 @@ func (verb Verb) verbalNoun() string {
 	case 10:
 		return compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Kasra, first, arabic.Sukun,
 			middle, arabic.Fatha, arabic.Alif, last)
+	case FormQuadriliteral:
+		return compose(first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Fatha, last, arabic.Fatha,
+			arabic.TaMarbuta)
+	case FormQuadriliteralReflexive:
+		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Sukun, verb.thirdLetter(), arabic.Damma,
+			last)
+	case 9:
+		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, middle, arabic.Kasra, last, arabic.Fatha, arabic.Alif,
+			last)
 	}
 	return ""
 }

@@ -204,8 +204,17 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		if letterAt(0) == arabic.Ta && past[2].hasMark(arabic.Shadda) {
 			addSoundVerb(5, rootFrom(1, 2, 3))
 		}
+		// دَحْرَجَ: four root letters, the second with sukun. A first hamza is form 4 (أَكْرَمَ), not this.
+		if past[1].hasMark(arabic.Sukun) && !arabic.IsHamza(letterAt(0)) && letterAt(1) != arabic.Alif {
+			found = append(found, Verb{Form: FormQuadriliteral, Kind: Sound,
+				Root: rootFrom(0, 1, 2), FourthLetter: bareHamza(letterAt(3))})
+		}
 	case letterCount == 5 && letterAt(0) == arabic.Ta && letterAt(2) == arabic.Alif:
 		addSoundVerb(6, rootFrom(1, 3, 4))
+	case letterCount == 5 && letterAt(0) == arabic.Ta && past[2].hasMark(arabic.Sukun):
+		// تَدَحْرَجَ
+		found = append(found, Verb{Form: FormQuadriliteralReflexive, Kind: Sound,
+			Root: rootFrom(1, 2, 3), FourthLetter: bareHamza(letterAt(4))})
 	case letterCount == 5 && isWaslAlif(letterAt(0)):
 		// اِنْتَصَرَ reads as form 8 of ن ص ر and as form 7 of ت ص ر; both are written alike, so form 8, by far the more
 		// common, comes first.
@@ -214,6 +223,12 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		}
 		if letterAt(1) == arabic.Nun {
 			addSoundVerb(7, rootFrom(2, 3, 4))
+		}
+		// اِحْمَرَّ: form 9, its last root letter doubled. اِنْ… is form 7 (اِنْضَمَّ), as form 9 has no root that starts
+		// with a nun in use.
+		if letterAt(1) != arabic.Nun && letterAt(2) != arabic.Ta && past[1].hasMark(arabic.Sukun) &&
+			letterAt(3) == letterAt(4) {
+			found = append(found, Verb{Form: 9, Kind: Mudaaf, Root: rootFrom(1, 2, 3)})
 		}
 	case letterCount == 6 && isWaslAlif(letterAt(0)) && letterAt(1) == arabic.Sin && letterAt(2) == arabic.Ta:
 		addSoundVerb(10, rootFrom(3, 4, 5))
