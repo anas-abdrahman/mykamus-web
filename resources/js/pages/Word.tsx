@@ -162,51 +162,62 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                     </span>
                 </p>
             )}
+            {tasrif.majhul && (
+                <p className="tasrif-about">
+                    {tasrif.active_unknown
+                        ? 'The dictionary writes this verb in the passive (majhul). Its active forms depend on its bab, which the passive does not show, so only the passive is given.'
+                        : 'The dictionary writes this verb in the passive (majhul), as it is mostly used so. Its active forms are given too.'}
+                </p>
+            )}
             <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
-            <div className="tasrif-scroll">
-                <table lang="ar" dir="rtl">
-                    <thead>
-                        <tr>
-                            <th scope="col">الضمير</th>
-                            <th scope="col">الماضي</th>
-                            <th scope="col">المضارع</th>
-                            <th scope="col">الأمر</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tasrif.past.map((cell, index) => (
-                            <tr key={cell.person.key}>
-                                <th scope="row">{cell.person.arabic}</th>
-                                <td>{cell.text}</td>
-                                <td>{tasrif.present[index]?.text}</td>
-                                <td>{imperative.get(cell.person.key) ?? ''}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <div className="tasrif-scroll">
-                <table lang="ar" dir="rtl">
-                    <thead>
-                        <tr>
-                            <th scope="col">الضمير</th>
-                            <th scope="col">لَنْ (المنصوب)</th>
-                            <th scope="col">لَمْ (المجزوم)</th>
-                            <th scope="col">النهي</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tasrif.subjunctive.map((cell, index) => (
-                            <tr key={cell.person.key}>
-                                <th scope="row">{cell.person.arabic}</th>
-                                <td>{cell.text}</td>
-                                <td>{tasrif.jussive[index]?.text}</td>
-                                <td>{prohibition.get(cell.person.key) ?? ''}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            {tasrif.past.length > 0 && (
+                <>
+                    <div className="tasrif-scroll">
+                        <table lang="ar" dir="rtl">
+                            <thead>
+                                <tr>
+                                    <th scope="col">الضمير</th>
+                                    <th scope="col">الماضي</th>
+                                    <th scope="col">المضارع</th>
+                                    <th scope="col">الأمر</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tasrif.past.map((cell, index) => (
+                                    <tr key={cell.person.key}>
+                                        <th scope="row">{cell.person.arabic}</th>
+                                        <td>{cell.text}</td>
+                                        <td>{tasrif.present[index]?.text}</td>
+                                        <td>{imperative.get(cell.person.key) ?? ''}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="tasrif-scroll">
+                        <table lang="ar" dir="rtl">
+                            <thead>
+                                <tr>
+                                    <th scope="col">الضمير</th>
+                                    <th scope="col">لَنْ (المنصوب)</th>
+                                    <th scope="col">لَمْ (المجزوم)</th>
+                                    <th scope="col">النهي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tasrif.subjunctive.map((cell, index) => (
+                                    <tr key={cell.person.key}>
+                                        <th scope="row">{cell.person.arabic}</th>
+                                        <td>{cell.text}</td>
+                                        <td>{tasrif.jussive[index]?.text}</td>
+                                        <td>{prohibition.get(cell.person.key) ?? ''}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
             {tasrif.passive_past.length > 0 && (
                 <>
                     <p className="tasrif-about">
@@ -244,10 +255,12 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                     </div>
                 ))}
             </dl>
-            <p className="tasrif-about">
-                Ism tafdil is said only of a meaning that can be more or less. For a verb that takes no object, the ism
-                maf{'\u2018'}ul is used only with a preposition, as in <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
-            </p>
+            {!tasrif.active_unknown && (
+                <p className="tasrif-about">
+                    Ism tafdil is said only of a meaning that can be more or less. For a verb that takes no object, the
+                    ism maf{'\u2018'}ul is used only with a preposition, as in <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
+                </p>
+            )}
             {tasrif.notes.length > 0 && <Notes notes={tasrif.notes} />}
         </section>
     );

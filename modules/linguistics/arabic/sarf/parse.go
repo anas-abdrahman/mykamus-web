@@ -73,6 +73,15 @@ func matchesWritten(made, written string) bool {
 			madeLetter.hasMark(arabic.Shadda) != writtenLetter.hasMark(arabic.Shadda) {
 			return false
 		}
+		// A bare waw after a damma, or a bare ya after a kasra, is a long vowel; one the rules give a vowel is a
+		// consonant: دُونَ is not دُوِنَ. Without the vowel before it, a bare one may be either (يناور).
+		if index > 0 && index < len(madeLetters)-1 && writtenLetter.vowelMark() == 0 && madeLetter.vowelMark() != 0 {
+			vowelBefore := writtenLetters[index-1].vowelMark()
+			if (writtenLetter.character == arabic.Waw && vowelBefore == arabic.Damma) ||
+				(writtenLetter.character == arabic.Ya && vowelBefore == arabic.Kasra) {
+				return false
+			}
+		}
 		for _, mark := range writtenLetter.marks {
 			if !madeLetter.hasMark(mark) {
 				return false

@@ -67,6 +67,10 @@ type Verb struct {
 	FirstLetterUnknown bool
 	// DropsHamza says that the present of رَأَى loses its hamza: يَرَى، رَ، يُرَى, while its past keeps it (رَأَيْتُ).
 	DropsHamza bool
+	// WrittenMajhul says the headword is the passive of this verb (أُغْمِيَ for أَغْمَى), as the dictionary writes it.
+	WrittenMajhul bool
+	// ActiveUnknown says only the passive is known: a bare verb written in the passive does not show its bab.
+	ActiveUnknown bool
 }
 
 // isQuadriliteral reports whether the verb has a four-letter root.
@@ -184,6 +188,10 @@ type Table struct {
 	// PhraseVerb is set when the headword is a verb with what goes with it (اِبْتَعَدَ (عن)، اِتَّسَعَ لِـ): the words
 	// read as the verb this table is of.
 	PhraseVerb string `json:"phrase_verb,omitempty"`
+
+	// Majhul says the headword is written in the passive; ActiveUnknown that only the passive can be shown.
+	Majhul        bool `json:"majhul,omitempty"`
+	ActiveUnknown bool `json:"active_unknown,omitempty"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
 	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
 	// depends on a root letter the dictionary does not show.
@@ -520,6 +528,19 @@ func Conjugate(verb Verb) (Table, error) {
 	}
 	verb.addNouns(&table)
 	table.Notes = verb.explain(table)
+	if verb.WrittenMajhul {
+		table.Majhul = true
+		table.Notes = append([]Note{verb.majhulEntryNote(table)}, table.Notes...)
+	}
+	if verb.ActiveUnknown {
+		table.ActiveUnknown = true
+		table.keepPassiveOnly()
+		// Without the active, a weak letter not shown leaves the participle unknown: دُعِيَ is مَدْعُوّ, رُمِيَ is مَرْمِيّ.
+		if slices.Contains(verb.rootLetters(), unknownWeakLetter) {
+			table.Passive = ""
+		}
+		table.Notes = []Note{verb.majhulEntryNote(table)}
+	}
 	return table, nil
 }
 

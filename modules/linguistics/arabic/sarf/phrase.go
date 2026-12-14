@@ -28,6 +28,7 @@ func ParsePhrase(headword string) (verb Verb, verbText string, err error) {
 		candidates = append(candidates, words[0])
 	}
 	refusal := err
+	candidates = append([]string{headword}, candidates...)
 	for _, candidate := range candidates {
 		if candidate == headword || candidate == "" {
 			continue
@@ -38,6 +39,16 @@ func ParsePhrase(headword string) (verb Verb, verbText string, err error) {
 		}
 		if errors.Is(refusal, ErrNotVerb) && !errors.Is(candidateErr, ErrNotVerb) {
 			refusal = candidateErr
+		}
+	}
+	// Last, a verb written in the passive (أُغْمِيَ عَلَيْهِ).
+	for _, candidate := range candidates {
+		pastText, presentText, _ := strings.Cut(candidate, " - ")
+		if strings.ContainsAny(pastText, " ()،,") || strings.ContainsAny(presentText, " ()،,") {
+			continue
+		}
+		if found, majhulErr := readMajhul(strings.TrimSpace(pastText), strings.TrimSpace(presentText)); majhulErr == nil {
+			return found, candidate, nil
 		}
 	}
 	return Verb{}, "", refusal
