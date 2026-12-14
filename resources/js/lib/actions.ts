@@ -1,3 +1,4 @@
+import { speakAloud } from './speech';
 import { toast } from './toast';
 import { toggleFavorite } from './storage';
 
@@ -27,15 +28,9 @@ export function share(title: string, text: string, url: string) {
 }
 
 export function speak(text: string, lang: string) {
-    if (!('speechSynthesis' in window)) {
-        toast('Pronunciation is not supported');
-        return;
-    }
-
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
-    speechSynthesis.speak(utterance);
+    const spoken = speakAloud(text, lang);
+    if (spoken === 'unsupported') toast('Pronunciation is not supported');
+    if (spoken === 'no-voice') toast('This device has no voice for this language');
 }
 
 export function favorite(id: number) {

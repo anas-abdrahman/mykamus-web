@@ -5,6 +5,7 @@ import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
 import { forms, rightSpelling, spellingChoices } from '../lib/imla';
 import { accepted, choices, judge, label, levels, shuffled, type Verdict } from '../lib/quiz';
+import { speakAloud } from '../lib/speech';
 import { read, write } from '../lib/storage';
 import {
     clearlyHeard,
@@ -19,6 +20,7 @@ import {
     type Records,
 } from '../lib/study';
 import { textFor } from '../lib/text';
+import { toast } from '../lib/toast';
 import { type Entry } from '../lib/types';
 
 type Props = {
@@ -153,11 +155,10 @@ function ask(card: Entry, words: Entry[], count: number): Asked {
     return { spelling: false, options: count ? (choices(card, words, count) ?? []) : [], answer: label(card) };
 }
 
-function speak(text: string) {
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = 'ar-SA';
-    speechSynthesis.cancel();
-    speechSynthesis.speak(speech);
+function speak(word: string) {
+    const spoken = speakAloud(word, 'ar-SA');
+    if (spoken === 'unsupported') toast(text.noSpeech);
+    if (spoken === 'no-voice') toast(text.noArabicVoice);
 }
 
 /** Counts down while the page is in front and the student is not speaking; calls onEnd once at zero. */
@@ -386,9 +387,14 @@ function Practice({ lesson, older, onClose }: { lesson: Entry[]; older: Entry[];
             <progress max={words.length} value={words.length - queue.length} />
             {older.some((word) => word.id === card.id) && <small>{text.older}</small>}
             {level.id === 'cards' && (
-                <p className="practice-word" lang="ar" dir="rtl">
-                    {card.arabic}
-                </p>
+                <>
+                    <p className="practice-word" lang="ar" dir="rtl">
+                        {card.arabic}
+                    </p>
+                    <button type="button" className="soft" onClick={() => speak(card.arabic)}>
+                        {text.listen}
+                    </button>
+                </>
             )}
             {level.id !== 'cards' ? (
                 <Question

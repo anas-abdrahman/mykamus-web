@@ -74,6 +74,8 @@ const ms = {
     listenAndWrite: 'Dengar dan tulis',
     whichSpelling: 'Ejaan yang mana betul?',
     listen: 'Dengar',
+    noSpeech: 'Pelayar ini tidak boleh menyebut perkataan.',
+    noArabicVoice: 'Peranti ini tiada suara bahasa Arab. Pasang suara Arab dalam tetapan peranti.',
     writeArabic: 'Tulis dalam bahasa Arab',
     typeMeaning: 'Taip maksudnya (Melayu atau Inggeris)',
     notHeard: 'Tidak dapat mendengar. Cuba sekali lagi, atau taip jawapan.',
