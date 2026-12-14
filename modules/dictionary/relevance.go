@@ -238,6 +238,24 @@ func (d *Dictionary) exactness(entry *Entry, searched []string, language Languag
 	return 1
 }
 
+// primary is 1 when what was searched is the word's main meaning: the first meaning of its first sense (كَتَبَ is first
+// "Menulis"; وَضَعَ is "Meletak", and "Menulis" only in its fourth sense). Of words as exact, those that mean it first
+// come first. An Arabic search is ranked by how its word is met.
+func (d *Dictionary) primary(entry *Entry, searched []string, language Language) int {
+	if language == Arabic || len(searched) == 0 || entry.SenseNumber > 1 {
+		return 0
+	}
+	meanings := strings.FieldsFunc(bracketedNote.ReplaceAllString(entry.searchText(language), " "),
+		func(character rune) bool { return character == ',' || character == ';' })
+	if len(meanings) == 0 {
+		return 0
+	}
+	if d.meaningNearness(strings.TrimSpace(meanings[0]), searched, language) >= verbNearness {
+		return 1
+	}
+	return 0
+}
+
 // verbNearness is how near the verb of a root is to the root searched: Malay dictionaries give a verb's meaning as
 // its meN- form (اِشْتَرَى is "Membeli"), while a learner types the root (beli).
 const verbNearness = 0.95
@@ -255,6 +273,9 @@ func (d *Dictionary) isVerbOf(word, searched string, language Language) bool {
 // chosen searches: 6 points, among results within 5 of the nearest, put the right answer in the first three most often.
 const mostUsedBonus = 6.0
 
+// primaryBonus is how many points a word adds when what was searched is its main meaning.
+const primaryBonus = 2
+
 // contenders is how many points below the nearest result a word still competes with it for the bonus of use.
 const contenders = 5
 
@@ -263,15 +284,16 @@ const contenders = 5
 // so only in its fourth sense), then the more used word, the shorter text, the id.
 func (d *Dictionary) byRelevance(entries []*Entry, query string, language Language) []*Entry {
 	type scored struct {
-		entry                             *Entry
-		exact, score, sense, used, length int
+		entry                                      *Entry
+		exact, primary, score, sense, used, length int
 	}
 	searched := meaningWordsOf(NormalizeLatin(query))
 	all := make([]scored, len(entries))
 	best := 0
 	for index, entry := range entries {
-		all[index] = scored{entry, d.exactness(entry, searched, language), d.relevanceOf(entry, query, language),
-			max(entry.SenseNumber, 1), d.commonness(entry), len(entry.searchText(language))}
+		all[index] = scored{entry, d.exactness(entry, searched, language), d.primary(entry, searched, language),
+			d.relevanceOf(entry, query, language), max(entry.SenseNumber, 1), d.commonness(entry),
+			len(entry.searchText(language))}
 		best = max(best, all[index].score)
 	}
 	// The use of a word is weighed against the others that answer as well: those within contenders of the nearest.
@@ -283,7 +305,11 @@ func (d *Dictionary) byRelevance(entries []*Entry, query string, language Langua
 	}
 	// Whole points, so results as near and as used are still ordered by their sense.
 	ordering := func(one scored) int {
-		return one.score + int(math.Round(mostUsedBonus*float64(min(one.used, mostUsed))/float64(mostUsed)))
+		// A word used much for its other senses is not used much for a minor one: from the third sense on, the bonus
+		// shrinks (the fourth gets half).
+		share := min(1, 2/float64(one.sense))
+		return one.score + primaryBonus*one.primary +
+			int(math.Round(share*mostUsedBonus*float64(min(one.used, mostUsed))/float64(mostUsed)))
 	}
 	slices.SortStableFunc(all, func(a, b scored) int {
 		return cmp.Or(cmp.Compare(b.exact, a.exact), cmp.Compare(ordering(b), ordering(a)),
