@@ -53,6 +53,19 @@ func TestFind(t *testing.T) {
 	if found := withShaha.Find("شهي", 10); len(found) == 0 {
 		t.Error("شهي without marks finds nothing")
 	}
+	// A hamza written is kept to: بَأْس is not بَاسّ of بَسَّ, nor بأس without marks; the seat may move with tasrif.
+	withHamza := Build(append(dictionary, Entry{10, "بَسَّ - يَبُسُّ"}, Entry{11, "سَأَلَ - يَسْأَلُ"}))
+	for _, word := range []string{"بَأْس", "بأس"} {
+		if found := withHamza.Find(word, 10); len(found) != 0 {
+			t.Errorf("%s: %+v", word, found)
+		}
+	}
+	if found := withHamza.Find("باس", 10); len(found) == 0 {
+		t.Error("باس without a hamza finds nothing")
+	}
+	if found := withHamza.Find("يَسْأَلُونَ", 10); len(found) == 0 {
+		t.Error("يَسْأَلُونَ finds nothing")
+	}
 	for _, word := range []string{"", "قلم", "كتاب الله", "zzz"} {
 		if found := index.Find(word, 10); len(found) != 0 {
 			t.Errorf("%q: %+v", word, found)

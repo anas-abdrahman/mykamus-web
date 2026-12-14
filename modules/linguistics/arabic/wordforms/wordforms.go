@@ -388,6 +388,9 @@ func (index *Index) matches(one reading, most int) []Match {
 			tables[at.entry] = table
 		}
 		text, pronoun := formAt(table, int(at.kind), int(at.person))
+		if !keepsHamza(text, one.word) {
+			continue
+		}
 		found := candidate{at.entry, Match{
 			EntryID: index.entries[at.entry].ID, Form: text, Kind: kindNames[at.kind], Pronoun: pronoun, Stripped: one.stripped,
 		}}
@@ -450,6 +453,41 @@ func carriesMarks(form, written string) bool {
 		}
 	}
 	return true
+}
+
+// keepsHamza says whether a form writes a hamza wherever the reader wrote one: بَأْس is not بَاسّ. The seat may differ, as
+// tasrif moves it (سَأَلَ، يَسْأَلُ; قَرَأَ، يُقْرِئُ); a reader who writes a plain alif may mean either.
+func keepsHamza(form, written string) bool {
+	formLetters, writtenLetters := lettersOf(form), lettersOf(written)
+	if len(formLetters) != len(writtenLetters) {
+		return true
+	}
+	for position, letter := range writtenLetters {
+		if isHamza(letter) && !isHamza(formLetters[position]) {
+			return false
+		}
+	}
+	return true
+}
+
+// isHamza says whether a letter writes a hamza, on any seat.
+func isHamza(letter rune) bool {
+	switch letter {
+	case arabic.Hamza, arabic.HamzaOnAlif, arabic.HamzaUnderAlif, arabic.AlifMadda, arabic.HamzaOnWaw, arabic.HamzaOnYa:
+		return true
+	}
+	return false
+}
+
+// lettersOf are the letters of a word, without its marks.
+func lettersOf(word string) []rune {
+	letters := []rune{}
+	for _, character := range arabic.Normal(word) {
+		if !arabic.IsMark(character) {
+			letters = append(letters, character)
+		}
+	}
+	return letters
 }
 
 // hasMarks says whether a word carries any mark.

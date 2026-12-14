@@ -35,7 +35,9 @@ export default function WordOrigins({ query }: { query: string }) {
                             <span className="origins-verb" lang="ar" dir="rtl">
                                 {one.word.arabic}
                             </span>
-                            <span>{one.word.malay}</span>
+                            <span className="origins-meaning" lang="ms">
+                                {one.word.malay}
+                            </span>
                         </Link>
                         <p>
                             <span lang="ar">{one.form}</span> is the {one.kind}

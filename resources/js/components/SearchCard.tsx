@@ -13,8 +13,8 @@ const placeholders: Record<Lang, string> = {
 };
 
 const languageTabs: [Lang, string][] = [
-    ['ar', 'Arab'],
-    ['ms', 'Melayu'],
+    ['ar', 'Arabic'],
+    ['ms', 'Malay'],
     ['en', 'English'],
 ];
 

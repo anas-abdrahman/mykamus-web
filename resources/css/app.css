@@ -2690,6 +2690,16 @@ main.wide,
 /* The verbs an Arabic word may come from, above the search results. */
 .origins {
     margin-bottom: 16px;
+    padding: 14px 18px;
+
+    h2 {
+        margin: 0 0 4px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
 
     ul {
         list-style: none;
@@ -2699,7 +2709,7 @@ main.wide,
 
     li {
         padding: 10px 0;
-        border-bottom: 1px solid rgb(0 0 0 / 8%);
+        border-bottom: 1px solid var(--line);
     }
 
     li:last-child {
@@ -2707,20 +2717,40 @@ main.wide,
     }
 
     a {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 8px;
+        display: grid;
+        gap: 2px;
         text-decoration: none;
+        color: var(--text);
     }
 
     .origins-verb {
-        font-size: 1.3rem;
+        text-align: right;
+        color: var(--primary);
+        font:
+            400 calc(1.3rem * var(--ts)) / 1.6 Amiri,
+            serif;
+    }
+
+    .origins-meaning {
+        font-weight: 600;
     }
 
     p {
         margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+    }
+
+    p [lang='ar'] {
+        font:
+            400 1.1rem/1 Amiri,
+            serif;
+        color: var(--text);
+    }
+
+    .tasrif-unchecked {
+        margin-top: 6px;
+        font-size: 0.82rem;
     }
 }
 
