@@ -17,177 +17,195 @@ var (
 	ErrAmbiguous = Refusal{"Entri ini boleh dibaca sebagai dua wazan: entri perlu menulis fi'il mudari'."}
 )
 
+// letter is one letter of a written word, with the marks on it.
 type letter struct {
-	r     rune
-	marks []rune
+	character rune
+	marks     []rune
 }
 
-func letters(word string) []letter {
-	out := []letter{}
-	for _, r := range arabic.Normal(word) {
-		if arabic.IsMark(r) {
-			if len(out) > 0 {
-				out[len(out)-1].marks = append(out[len(out)-1].marks, r)
+// splitLetters reads a word as its letters, each with its marks.
+func splitLetters(word string) []letter {
+	wordLetters := []letter{}
+	for _, character := range arabic.Normal(word) {
+		if arabic.IsMark(character) {
+			if len(wordLetters) > 0 {
+				last := &wordLetters[len(wordLetters)-1]
+				last.marks = append(last.marks, character)
 			}
 			continue
 		}
-		out = append(out, letter{r: r})
+		wordLetters = append(wordLetters, letter{character: character})
 	}
-	return out
+	return wordLetters
 }
 
-func (l letter) has(mark rune) bool { return slices.Contains(l.marks, mark) }
+func (written letter) hasMark(mark rune) bool { return slices.Contains(written.marks, mark) }
 
-func (l letter) vowel() rune {
-	for _, m := range l.marks {
-		if arabic.IsVowel(m) {
-			return m
+// vowelMark is the short vowel on the letter, or 0.
+func (written letter) vowelMark() rune {
+	for _, mark := range written.marks {
+		if arabic.IsVowel(mark) {
+			return mark
 		}
 	}
 	return 0
 }
 
-// key is how a written verb is compared with one the rules wrote: the same marks in the same order, the hamza of a
-// word that starts with one that drops left out (اِسْتَمَعَ, إسْتَمَعَ and استمع start alike) and the last mark too,
-// which dictionaries often leave out.
-func key(word string) string {
-	runes := []rune(arabic.Normal(strings.TrimSpace(word)))
+// comparisonKey is how a written verb is compared with one the rules wrote: the same marks in the same order; the
+// hamza of a word that starts with one that drops left out (اِسْتَمَعَ, إسْتَمَعَ and استمع start alike); the last
+// vowel left out too, which dictionaries often omit.
+func comparisonKey(word string) string {
+	characters := []rune(arabic.Normal(strings.TrimSpace(word)))
 	// Only the last vowel goes: a shadda says the last letter is doubled (اِسْتَحَمَّ), so it stays.
-	for len(runes) > 0 && arabic.IsMark(runes[len(runes)-1]) && runes[len(runes)-1] != arabic.Shadda {
-		runes = runes[:len(runes)-1]
+	for len(characters) > 0 && arabic.IsMark(characters[len(characters)-1]) &&
+		characters[len(characters)-1] != arabic.Shadda {
+		characters = characters[:len(characters)-1]
 	}
-	if len(runes) > 0 && (runes[0] == arabic.Alif || runes[0] == arabic.HamzaUnderAlif) {
-		rest := runes[1:]
+	if len(characters) > 0 && isWaslAlif(characters[0]) {
+		rest := characters[1:]
 		for len(rest) > 0 && arabic.IsMark(rest[0]) {
 			rest = rest[1:]
 		}
-		runes = append([]rune{arabic.Alif}, rest...)
+		characters = append([]rune{arabic.Alif}, rest...)
 	}
 	// A long vowel may be written with a sukun on its letter (يَقُوْلُ، يَبْكِيْ) or without (يَقُولُ، يَبْكِي).
-	for i := 2; i < len(runes); i++ {
-		if runes[i] == arabic.Sukun && ((runes[i-1] == arabic.Waw && runes[i-2] == arabic.Damma) || (runes[i-1] == arabic.Ya && runes[i-2] == arabic.Kasra) ||
-			(runes[i-1] == arabic.Alif && runes[i-2] == arabic.Fatha)) {
-			runes = append(runes[:i:i], runes[i+1:]...)
-			i--
+	for index := 2; index < len(characters); index++ {
+		vowelBefore, letterBefore := characters[index-2], characters[index-1]
+		isLongVowel := (letterBefore == arabic.Waw && vowelBefore == arabic.Damma) ||
+			(letterBefore == arabic.Ya && vowelBefore == arabic.Kasra) ||
+			(letterBefore == arabic.Alif && vowelBefore == arabic.Fatha)
+		if characters[index] == arabic.Sukun && isLongVowel {
+			characters = append(characters[:index:index], characters[index+1:]...)
+			index--
 		}
 	}
 	// Where a hamza sits is spelling, not grammar: يَبْتَدِأُ is written for يَبْتَدِئُ. The vowels still have to match.
-	for i, r := range runes {
-		if arabic.IsHamza(r) {
-			runes[i] = arabic.Hamza
+	for index, character := range characters {
+		if arabic.IsHamza(character) {
+			characters[index] = arabic.Hamza
 		}
 	}
-	return string(runes)
+	return string(characters)
 }
 
-// bare writes every hamza of a root as ء.
-func bare(r rune) rune {
-	if arabic.IsHamza(r) {
+// bareHamza writes a hamza of a root as ء, whatever seat it was written on.
+func bareHamza(character rune) rune {
+	if arabic.IsHamza(character) {
 		return arabic.Hamza
 	}
-	return r
+	return character
 }
 
-func wasl(r rune) bool { return r == arabic.Alif || r == arabic.HamzaUnderAlif }
+// isWaslAlif reports whether a word starts with the alif of a hamza that drops (hamzat al-wasl), however written.
+func isWaslAlif(character rune) bool {
+	return character == arabic.Alif || character == arabic.HamzaUnderAlif
+}
 
-// formOne reads a bare triliteral past of three letters, with its present, as one of the kinds of verb.
-func formOne(past, present []letter) Verb {
-	f, a, l := bare(past[0].r), bare(past[1].r), bare(past[2].r)
-	v := Verb{Form: 1, Kind: Sound, Root: [3]rune{f, a, l}, Past: past[1].vowel()}
-	n := len(present)
-	ok := n > 0 && present[0].r == arabic.Ya
+// readBareTriliteral reads a past of three letters, with its present, as one of the kinds of verb of form 1.
+func readBareTriliteral(past, present []letter) Verb {
+	first, middle, last := bareHamza(past[0].character), bareHamza(past[1].character), bareHamza(past[2].character)
+	verb := Verb{Form: 1, Kind: Sound, Root: [3]rune{first, middle, last}, PastVowel: past[1].vowelMark()}
+	presentLength := len(present)
+	presentStartsWithYa := presentLength > 0 && present[0].character == arabic.Ya
 	switch {
-	case a == arabic.Alif:
+	case middle == arabic.Alif:
 		// قَالَ يَقُولُ، بَاعَ يَبِيعُ، خَافَ يَخَافُ
-		v.Kind, v.Root[1] = Ajwaf, unknown
-		if ok && n == 4 {
-			v.Present = present[1].vowel()
-			switch present[2].r {
+		verb.Kind, verb.Root[1] = Ajwaf, unknownWeakLetter
+		if presentStartsWithYa && presentLength == 4 {
+			verb.PresentVowel = present[1].vowelMark()
+			switch present[2].character {
 			case arabic.Waw:
-				v.Root[1] = arabic.Waw
+				verb.Root[1] = arabic.Waw
 			case arabic.Ya:
-				v.Root[1] = arabic.Ya
+				verb.Root[1] = arabic.Ya
 			}
 		}
-	case l == arabic.Alif || l == arabic.AlifMaqsura || (l == arabic.Ya && v.Past == arabic.Kasra):
+	case last == arabic.Alif || last == arabic.AlifMaqsura || (last == arabic.Ya && verb.PastVowel == arabic.Kasra):
 		// دَعَا يَدْعُو، رَمَى يَرْمِي، رَضِيَ يَرْضَى
-		v.Kind = Naqis
-		v.Root[2] = map[rune]rune{arabic.Alif: arabic.Waw, arabic.AlifMaqsura: arabic.Ya, arabic.Ya: unknown}[l]
-		if ok && n == 4 {
-			v.Present = map[rune]rune{arabic.Waw: arabic.Damma, arabic.Ya: arabic.Kasra, arabic.AlifMaqsura: arabic.Fatha}[present[3].r]
+		verb.Kind = Naqis
+		verb.Root[2] = map[rune]rune{
+			arabic.Alif: arabic.Waw, arabic.AlifMaqsura: arabic.Ya, arabic.Ya: unknownWeakLetter,
+		}[last]
+		if presentStartsWithYa && presentLength == 4 {
+			verb.PresentVowel = map[rune]rune{
+				arabic.Waw: arabic.Damma, arabic.Ya: arabic.Kasra, arabic.AlifMaqsura: arabic.Fatha,
+			}[present[3].character]
 		}
-	case f == arabic.Waw:
+	case first == arabic.Waw:
 		// وَعَدَ يَعِدُ، وَجِلَ يَوْجَلُ
-		v.Kind = Mithal
+		verb.Kind = Mithal
 		switch {
-		case ok && n == 3:
-			v.Drops, v.Present = true, present[1].vowel()
-		case ok && n == 4 && present[1].r == arabic.Waw:
-			v.Present = present[2].vowel()
+		case presentStartsWithYa && presentLength == 3:
+			verb.DropsWaw, verb.PresentVowel = true, present[1].vowelMark()
+		case presentStartsWithYa && presentLength == 4 && present[1].character == arabic.Waw:
+			verb.PresentVowel = present[2].vowelMark()
 		}
 	default:
-		if ok && n == 4 {
-			v.Present = present[2].vowel()
+		if presentStartsWithYa && presentLength == 4 {
+			verb.PresentVowel = present[2].vowelMark()
 		}
 	}
-	return v
+	return verb
 }
 
-// candidates are the verbs whose past is written with these letters.
-func candidates(past []letter, present []letter) []Verb {
-	n := len(past)
+// possibleVerbs are the verbs whose past is written with these letters.
+func possibleVerbs(past []letter, present []letter) []Verb {
 	// A ta marbuta ends nouns (كَرَّة، طَابَة), never a verb.
-	if slices.ContainsFunc(past, func(l letter) bool { return l.r == arabic.TaMarbuta }) {
+	if slices.ContainsFunc(past, func(written letter) bool { return written.character == arabic.TaMarbuta }) {
 		return nil
 	}
-	at := func(i int) rune { return past[i].r }
-	root := func(i, j, k int) [3]rune { return [3]rune{bare(at(i)), bare(at(j)), bare(at(k))} }
+	letterCount := len(past)
+	letterAt := func(index int) rune { return past[index].character }
+	rootFrom := func(first, middle, last int) [3]rune {
+		return [3]rune{bareHamza(letterAt(first)), bareHamza(letterAt(middle)), bareHamza(letterAt(last))}
+	}
 	found := []Verb{}
-	add := func(form int, r [3]rune) { found = append(found, Verb{Form: form, Kind: Sound, Root: r}) }
+	addSoundVerb := func(form int, root [3]rune) { found = append(found, Verb{Form: form, Kind: Sound, Root: root}) }
 	switch {
-	case n == 3 && past[1].has(arabic.Shadda):
-		add(2, root(0, 1, 2))
-	case n == 3:
-		found = append(found, formOne(past, present))
-	case n == 4:
-		if at(1) == arabic.Alif {
-			add(3, root(0, 2, 3))
+	case letterCount == 3 && past[1].hasMark(arabic.Shadda):
+		addSoundVerb(2, rootFrom(0, 1, 2))
+	case letterCount == 3:
+		found = append(found, readBareTriliteral(past, present))
+	case letterCount == 4:
+		if letterAt(1) == arabic.Alif {
+			addSoundVerb(3, rootFrom(0, 2, 3))
 		}
-		if at(0) == arabic.HamzaOnAlif && at(1) == arabic.Alif {
+		if letterAt(0) == arabic.HamzaOnAlif && letterAt(1) == arabic.Alif {
 			// آمَنَ: a madda that is two hamzas, form 4 of أ م ن
-			add(4, [3]rune{arabic.Hamza, bare(at(2)), bare(at(3))})
-		} else if at(0) == arabic.HamzaOnAlif {
-			add(4, root(1, 2, 3))
+			addSoundVerb(4, [3]rune{arabic.Hamza, bareHamza(letterAt(2)), bareHamza(letterAt(3))})
+		} else if letterAt(0) == arabic.HamzaOnAlif {
+			addSoundVerb(4, rootFrom(1, 2, 3))
 		}
-		if at(0) == arabic.Ta && past[2].has(arabic.Shadda) {
-			add(5, root(1, 2, 3))
+		if letterAt(0) == arabic.Ta && past[2].hasMark(arabic.Shadda) {
+			addSoundVerb(5, rootFrom(1, 2, 3))
 		}
-	case n == 5 && at(0) == arabic.Ta && at(2) == arabic.Alif:
-		add(6, root(1, 3, 4))
-	case n == 5 && wasl(at(0)):
+	case letterCount == 5 && letterAt(0) == arabic.Ta && letterAt(2) == arabic.Alif:
+		addSoundVerb(6, rootFrom(1, 3, 4))
+	case letterCount == 5 && isWaslAlif(letterAt(0)):
 		// اِنْتَصَرَ reads as form 8 of ن ص ر and as form 7 of ت ص ر; both are written alike, so form 8, by far the more
 		// common, comes first.
-		if at(2) == arabic.Ta {
-			add(8, root(1, 3, 4))
+		if letterAt(2) == arabic.Ta {
+			addSoundVerb(8, rootFrom(1, 3, 4))
 		}
-		if at(1) == arabic.Nun {
-			add(7, root(2, 3, 4))
+		if letterAt(1) == arabic.Nun {
+			addSoundVerb(7, rootFrom(2, 3, 4))
 		}
-	case n == 6 && wasl(at(0)) && at(1) == arabic.Sin && at(2) == arabic.Ta:
-		add(10, root(3, 4, 5))
+	case letterCount == 6 && isWaslAlif(letterAt(0)) && letterAt(1) == arabic.Sin && letterAt(2) == arabic.Ta:
+		addSoundVerb(10, rootFrom(3, 4, 5))
 	}
 	return found
 }
 
-func sameTable(a, b Table) bool {
-	cells := func(t Table) []string {
-		out := []string{t.Active, t.Passive, t.Noun}
-		for _, c := range slices.Concat(t.Past, t.Present, t.Imperative) {
-			out = append(out, c.Text)
+// sameConjugation reports whether two tables write every form alike.
+func sameConjugation(first, second Table) bool {
+	allForms := func(table Table) []string {
+		forms := []string{table.Active, table.Passive, table.Noun}
+		for _, cell := range slices.Concat(table.Past, table.Present, table.Imperative) {
+			forms = append(forms, cell.Text)
 		}
-		return out
+		return forms
 	}
-	return slices.Equal(cells(a), cells(b))
+	return slices.Equal(allForms(first), allForms(second))
 }
 
 // Parse reads a dictionary headword such as "كَتَبَ - يَكْتُبُ" or "اِسْتَخْرَجَ". It accepts a verb only when the
@@ -208,46 +226,50 @@ func Parse(headword string) (Verb, error) {
 	}
 
 	// آ is read as its two letters: a hamza with a fatha, then an alif.
-	expand := func(text string) []letter { return letters(strings.ReplaceAll(text, "آ", "أَا")) }
-	past := expand(pastText)
-	found := candidates(past, expand(presentText))
+	readLetters := func(text string) []letter {
+		return splitLetters(strings.ReplaceAll(text, string(arabic.AlifMadda), "أَا"))
+	}
+	past := readLetters(pastText)
+	found := possibleVerbs(past, readLetters(presentText))
 	if len(found) == 0 {
 		return Verb{}, ErrNotVerb
 	}
 	// Without its present, a derived past must end in a fatha to be read as a verb: أَكْبَر، عَالَم، طَابَع and
 	// اِسْتَبْرَق are written like one, but are nouns. Measured on the dictionary, about half of such headwords were.
-	last := past[len(past)-1]
-	if presentText == "" && found[0].Form != 1 && !last.has(arabic.Fatha) && last.r != arabic.Alif && last.r != arabic.AlifMaqsura {
+	lastLetter := past[len(past)-1]
+	endsLikeAVerb := lastLetter.hasMark(arabic.Fatha) || lastLetter.character == arabic.Alif ||
+		lastLetter.character == arabic.AlifMaqsura
+	if presentText == "" && found[0].Form != 1 && !endsLikeAVerb {
 		return Verb{}, ErrNotVerb
 	}
 
-	var refused error = ErrVowel
+	var refusal error = ErrVowel
 	var chosen *Verb
 	var chosenTable Table
 	for _, verb := range found {
 		if verb.Form == 1 && presentText == "" {
-			refused = ErrNoPresent
+			refusal = ErrNoPresent
 			continue
 		}
 		table, err := Conjugate(verb)
 		if err != nil {
-			refused = err
+			refusal = err
 			continue
 		}
-		if key(table.Past[0].Text) != key(pastText) {
+		if comparisonKey(table.Past[0].Text) != comparisonKey(pastText) {
 			continue
 		}
-		if presentText != "" && key(table.Present[0].Text) != key(presentText) {
+		if presentText != "" && comparisonKey(table.Present[0].Text) != comparisonKey(presentText) {
 			continue
 		}
 		if chosen == nil {
 			chosen, chosenTable = &verb, table
-		} else if !sameTable(chosenTable, table) {
+		} else if !sameConjugation(chosenTable, table) {
 			return Verb{}, ErrAmbiguous
 		}
 	}
 	if chosen == nil {
-		return Verb{}, refused
+		return Verb{}, refusal
 	}
 	return *chosen, nil
 }

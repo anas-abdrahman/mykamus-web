@@ -121,7 +121,7 @@ var weakGoldens = []golden{
 }
 
 func TestWeakAndHamzatedVerbs(t *testing.T) {
-	check(t, weakGoldens)
+	checkGoldens(t, weakGoldens)
 }
 
 // The kind of each verb is named for the page.

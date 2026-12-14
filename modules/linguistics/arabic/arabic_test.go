@@ -6,9 +6,9 @@ func TestNames(t *testing.T) {
 	if string([]rune{Kaf, Fatha, Ta, Fatha, Ba, Fatha}) != "كَتَبَ" {
 		t.Error("the names do not spell كَتَبَ")
 	}
-	for _, r := range []rune{Hamza, HamzaOnAlif, HamzaUnderAlif, HamzaOnWaw, HamzaOnYa} {
-		if !IsHamza(r) {
-			t.Errorf("%c is a hamza", r)
+	for _, character := range []rune{Hamza, HamzaOnAlif, HamzaUnderAlif, HamzaOnWaw, HamzaOnYa} {
+		if !IsHamza(character) {
+			t.Errorf("%c is a hamza", character)
 		}
 	}
 	if IsHamza(Alif) || IsHamza(AlifMadda) {

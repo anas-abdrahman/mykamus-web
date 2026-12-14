@@ -9,159 +9,174 @@ import (
 // Weak verbs of the bare triliteral. Their forms change with the weak letter, so each class is written out as sarf
 // books teach it, person by person, in the order of Persons.
 
-func notSound(r rune) bool { return isWeak(r) || r == arabic.Hamza }
+func isWeakOrHamza(rootLetter rune) bool {
+	return isWeakRootLetter(rootLetter) || rootLetter == arabic.Hamza
+}
 
 // checkMithal: وَعَدَ يَعِدُ and وَجِلَ يَوْجَلُ. Only a waw first, and nothing else weak.
-func (v Verb) checkMithal() error {
-	if v.Form != 1 || v.Root[0] != arabic.Waw || isWeak(v.Root[1]) || isWeak(v.Root[2]) {
+func (verb Verb) checkMithal() error {
+	if verb.Form != 1 || verb.firstLetter() != arabic.Waw || isWeakRootLetter(verb.middleLetter()) ||
+		isWeakRootLetter(verb.lastLetter()) {
 		return ErrWeak
 	}
-	if v.Root[1] == v.Root[2] {
+	if verb.middleLetter() == verb.lastLetter() {
 		return ErrDoubled
 	}
-	if !arabic.IsVowel(v.Past) || !arabic.IsVowel(v.Present) {
+	if !arabic.IsVowel(verb.PastVowel) || !arabic.IsVowel(verb.PresentVowel) {
 		return ErrVowel
 	}
 	return nil
 }
 
 // checkAjwaf: قَالَ يَقُولُ (waw), بَاعَ يَبِيعُ (ya), خَافَ يَخَافُ (fatha: waw or ya, not shown).
-func (v Verb) checkAjwaf() error {
-	if v.Form != 1 || notSound(v.Root[0]) || notSound(v.Root[2]) {
+func (verb Verb) checkAjwaf() error {
+	if verb.Form != 1 || isWeakOrHamza(verb.firstLetter()) || isWeakOrHamza(verb.lastLetter()) {
 		return ErrWeak
 	}
 	switch {
-	case v.Present == arabic.Damma && v.Root[1] == arabic.Waw, v.Present == arabic.Kasra && v.Root[1] == arabic.Ya,
-		v.Present == arabic.Fatha && v.Root[1] == unknown:
+	case verb.PresentVowel == arabic.Damma && verb.middleLetter() == arabic.Waw,
+		verb.PresentVowel == arabic.Kasra && verb.middleLetter() == arabic.Ya,
+		verb.PresentVowel == arabic.Fatha && verb.middleLetter() == unknownWeakLetter:
 		return nil
 	}
 	return ErrVowel
 }
 
 // checkNaqis: دَعَا يَدْعُو، رَمَى يَرْمِي، سَعَى يَسْعَى، رَضِيَ يَرْضَى.
-func (v Verb) checkNaqis() error {
-	if v.Form != 1 || notSound(v.Root[0]) || notSound(v.Root[1]) {
+func (verb Verb) checkNaqis() error {
+	if verb.Form != 1 || isWeakOrHamza(verb.firstLetter()) || isWeakOrHamza(verb.middleLetter()) {
 		return ErrWeak
 	}
-	if v.Root[0] == v.Root[1] {
+	if verb.firstLetter() == verb.middleLetter() {
 		return ErrDoubled
 	}
 	switch {
-	case v.Past == arabic.Fatha && v.Present == arabic.Damma && v.Root[2] == arabic.Waw,
-		v.Past == arabic.Fatha && v.Present == arabic.Kasra && v.Root[2] == arabic.Ya,
-		v.Past == arabic.Fatha && v.Present == arabic.Fatha && v.Root[2] == arabic.Ya,
-		v.Past == arabic.Kasra && v.Present == arabic.Fatha && v.Root[2] == unknown:
+	case verb.PastVowel == arabic.Fatha && verb.PresentVowel == arabic.Damma && verb.lastLetter() == arabic.Waw,
+		verb.PastVowel == arabic.Fatha && verb.PresentVowel == arabic.Kasra && verb.lastLetter() == arabic.Ya,
+		verb.PastVowel == arabic.Fatha && verb.PresentVowel == arabic.Fatha && verb.lastLetter() == arabic.Ya,
+		verb.PastVowel == arabic.Kasra && verb.PresentVowel == arabic.Fatha && verb.lastLetter() == unknownWeakLetter:
 		return nil
 	}
 	return ErrVowel
 }
 
-// glue writes the stem before each person's ending.
-func glue(stem func(i int) string, endings []string) []Cell {
+// cellsWithEndings writes, for each of the fourteen persons, its stem followed by its ending.
+func cellsWithEndings(stemFor func(personIndex int) string, endings []string) []Cell {
 	cells := make([]Cell, len(endings))
-	for i, end := range endings {
-		cells[i] = Cell{Persons[i], stem(i) + end}
+	for personIndex, ending := range endings {
+		cells[personIndex] = Cell{Persons[personIndex], stemFor(personIndex) + ending}
 	}
 	return cells
 }
 
-var secondPersons = []int{6, 7, 8, 9, 10, 11}
+// secondPersonIndexes are where the six persons of the imperative are in Persons.
+var secondPersonIndexes = []int{6, 7, 8, 9, 10, 11}
 
 func imperativeCells(stem string, endings []string) []Cell {
 	cells := make([]Cell, len(endings))
-	for i, end := range endings {
-		cells[i] = Cell{Persons[secondPersons[i]], stem + end}
+	for index, ending := range endings {
+		cells[index] = Cell{Persons[secondPersonIndexes[index]], stem + ending}
 	}
 	return cells
 }
 
-func prefixOf(i int) string {
-	return s(presentEndings[Persons[i].Key].prefix, arabic.Fatha)
+// presentPrefix is the letter that marks the person in the present, with its fatha: يَ، تَ، أَ، نَ.
+func presentPrefix(personIndex int) string {
+	return compose(presentEndings[Persons[personIndex].Key].prefixLetter, arabic.Fatha)
 }
 
-// ajwaf: the middle letter is a long vowel, which is shortened before an ending with sukun: قَالَ، قُلْتُ؛ يَقُولُ، يَقُلْنَ.
-func (v Verb) ajwaf() Table {
-	f, l := v.Root[0], v.Root[2]
-	long := map[rune]rune{arabic.Damma: arabic.Waw, arabic.Kasra: arabic.Ya, arabic.Fatha: arabic.Alif}[v.Present]
-	short := arabic.Kasra // قِلْتُ is never heard: waw verbs of bab nasara shorten to damma, the rest to kasra
-	if v.Present == arabic.Damma {
-		short = arabic.Damma
+// conjugateAjwaf: the middle letter is a long vowel, which is shortened before an ending with sukun:
+// قَالَ، قُلْتُ؛ يَقُولُ، يَقُلْنَ.
+func (verb Verb) conjugateAjwaf() Table {
+	first, last := verb.firstLetter(), verb.lastLetter()
+	longVowelLetter := map[rune]rune{arabic.Damma: arabic.Waw, arabic.Kasra: arabic.Ya, arabic.Fatha: arabic.Alif}[verb.PresentVowel]
+	// The past is shortened to a damma for waw verbs of bab nasara (قُلْتُ), and to a kasra for the rest (بِعْتُ، خِفْتُ).
+	shortPastVowel := arabic.Kasra
+	if verb.PresentVowel == arabic.Damma {
+		shortPastVowel = arabic.Damma
 	}
 
 	table := Table{}
-	for i, person := range Persons {
-		e := pastEndings[person.Key]
-		before := s(f, arabic.Fatha, arabic.Alif)
-		if e.vowel == arabic.Sukun {
-			before = s(f, short)
+	for personIndex, person := range Persons {
+		pastEnding := pastEndings[person.Key]
+		past := compose(first, arabic.Fatha, arabic.Alif)
+		if pastEnding.vowel == arabic.Sukun {
+			past = compose(first, shortPastVowel)
 		}
-		table.Past = append(table.Past, Cell{person, attach(before, l, e)})
+		table.Past = append(table.Past, Cell{person, attachEnding(past, last, pastEnding)})
 
-		pe := presentEndings[person.Key]
-		present := s(prefixOf(i), f, v.Present, long)
-		if pe.vowel == arabic.Sukun {
-			present = s(prefixOf(i), f, v.Present)
+		presentEnding := presentEndings[person.Key]
+		present := compose(presentPrefix(personIndex), first, verb.PresentVowel, longVowelLetter)
+		if presentEnding.vowel == arabic.Sukun {
+			present = compose(presentPrefix(personIndex), first, verb.PresentVowel)
 		}
-		table.Present = append(table.Present, Cell{person, attach(present, l, pe.ending)})
+		table.Present = append(table.Present, Cell{person, attachEnding(present, last, presentEnding.personEnding)})
 
-		if ie, ok := imperativeEndings[person.Key]; ok {
-			imperative := s(f, v.Present, long)
-			if ie.vowel == arabic.Sukun {
-				imperative = s(f, v.Present)
+		if imperativeEnding, isSecondPerson := imperativeEndings[person.Key]; isSecondPerson {
+			imperative := compose(first, verb.PresentVowel, longVowelLetter)
+			if imperativeEnding.vowel == arabic.Sukun {
+				imperative = compose(first, verb.PresentVowel)
 			}
-			table.Imperative = append(table.Imperative, Cell{person, attach(imperative, l, ie)})
+			table.Imperative = append(table.Imperative, Cell{person, attachEnding(imperative, last, imperativeEnding)})
 		}
 	}
-	table.Active = s(f, arabic.Fatha, arabic.Alif, arabic.Hamza, arabic.Kasra, l)
-	switch v.Root[1] {
+	table.Active = compose(first, arabic.Fatha, arabic.Alif, arabic.Hamza, arabic.Kasra, last)
+	switch verb.middleLetter() {
 	case arabic.Waw:
-		table.Passive = s(arabic.Mim, arabic.Fatha, f, arabic.Damma, arabic.Waw, l)
+		table.Passive = compose(arabic.Mim, arabic.Fatha, first, arabic.Damma, arabic.Waw, last)
 	case arabic.Ya:
-		table.Passive = s(arabic.Mim, arabic.Fatha, f, arabic.Kasra, arabic.Ya, l)
+		table.Passive = compose(arabic.Mim, arabic.Fatha, first, arabic.Kasra, arabic.Ya, last)
 	}
 	return table
 }
 
-func split(endings string) []string { return strings.Fields(endings) }
+// endingsList reads a row of endings written with spaces between them.
+func endingsList(endings string) []string { return strings.Fields(endings) }
 
-// The endings of naqis verbs, after the first two root letters.
+// The endings of naqis verbs, after the first two root letters, in the order of Persons.
 var (
-	naqisPast = map[rune][]string{
-		arabic.Waw: split("َا َوَا َوْا َتْ َتَا َوْنَ َوْتَ َوْتُمَا َوْتُمْ َوْتِ َوْتُمَا َوْتُنَّ َوْتُ َوْنَا"),
-		arabic.Ya:  split("َى َيَا َوْا َتْ َتَا َيْنَ َيْتَ َيْتُمَا َيْتُمْ َيْتِ َيْتُمَا َيْتُنَّ َيْتُ َيْنَا"),
-		unknown:    split("ِيَ ِيَا ُوا ِيَتْ ِيَتَا ِينَ ِيتَ ِيتُمَا ِيتُمْ ِيتِ ِيتُمَا ِيتُنَّ ِيتُ ِينَا"),
+	// naqisPastEndings, by the last root letter: waw (دَعَا), ya (رَمَى، سَعَى), or not shown (رَضِيَ).
+	naqisPastEndings = map[rune][]string{
+		arabic.Waw:        endingsList("َا َوَا َوْا َتْ َتَا َوْنَ َوْتَ َوْتُمَا َوْتُمْ َوْتِ َوْتُمَا َوْتُنَّ َوْتُ َوْنَا"),
+		arabic.Ya:         endingsList("َى َيَا َوْا َتْ َتَا َيْنَ َيْتَ َيْتُمَا َيْتُمْ َيْتِ َيْتُمَا َيْتُنَّ َيْتُ َيْنَا"),
+		unknownWeakLetter: endingsList("ِيَ ِيَا ُوا ِيَتْ ِيَتَا ِينَ ِيتَ ِيتُمَا ِيتُمْ ِيتِ ِيتُمَا ِيتُنَّ ِيتُ ِينَا"),
 	}
-	naqisPresent = map[rune][]string{
-		arabic.Damma: split("ُو ُوَانِ ُونَ ُو ُوَانِ ُونَ ُو ُوَانِ ُونَ ِينَ ُوَانِ ُونَ ُو ُو"),
-		arabic.Kasra: split("ِي ِيَانِ ُونَ ِي ِيَانِ ِينَ ِي ِيَانِ ُونَ ِينَ ِيَانِ ِينَ ِي ِي"),
-		arabic.Fatha: split("َى َيَانِ َوْنَ َى َيَانِ َيْنَ َى َيَانِ َوْنَ َيْنَ َيَانِ َيْنَ َى َى"),
+	// naqisPresentEndings, by the vowel of the present: يَدْعُو، يَرْمِي، يَسْعَى.
+	naqisPresentEndings = map[rune][]string{
+		arabic.Damma: endingsList("ُو ُوَانِ ُونَ ُو ُوَانِ ُونَ ُو ُوَانِ ُونَ ِينَ ُوَانِ ُونَ ُو ُو"),
+		arabic.Kasra: endingsList("ِي ِيَانِ ُونَ ِي ِيَانِ ِينَ ِي ِيَانِ ُونَ ِينَ ِيَانِ ِينَ ِي ِي"),
+		arabic.Fatha: endingsList("َى َيَانِ َوْنَ َى َيَانِ َيْنَ َى َيَانِ َوْنَ َيْنَ َيَانِ َيْنَ َى َى"),
 	}
-	naqisImperative = map[rune][]string{
-		arabic.Damma: split("ُ ُوَا ُوا ِي ُوَا ُونَ"),
-		arabic.Kasra: split("ِ ِيَا ُوا ِي ِيَا ِينَ"),
-		arabic.Fatha: split("َ َيَا َوْا َيْ َيَا َيْنَ"),
+	// naqisImperativeEndings, by the vowel of the present, for the six second persons.
+	naqisImperativeEndings = map[rune][]string{
+		arabic.Damma: endingsList("ُ ُوَا ُوا ِي ُوَا ُونَ"),
+		arabic.Kasra: endingsList("ِ ِيَا ُوا ِي ِيَا ِينَ"),
+		arabic.Fatha: endingsList("َ َيَا َوْا َيْ َيَا َيْنَ"),
 	}
 )
 
-// naqis: the last letter is weak and changes with each ending: دَعَا، دَعَوْتُ؛ رَمَى، رَمَيْتُ؛ رَضِيَ، رَضِيتُ.
-func (v Verb) naqis() Table {
-	f, a := v.Root[0], v.Root[1]
-	pastEnd := v.Root[2]
+// conjugateNaqis: the last letter is weak and changes with each ending: دَعَا، دَعَوْتُ؛ رَمَى، رَمَيْتُ؛ رَضِيَ، رَضِيتُ.
+func (verb Verb) conjugateNaqis() Table {
+	first, middle := verb.firstLetter(), verb.middleLetter()
 	table := Table{
-		Past: glue(func(int) string { return s(f, arabic.Fatha, a) }, naqisPast[pastEnd]),
-		Present: glue(func(i int) string { return s(prefixOf(i), f, arabic.Sukun, a) },
-			naqisPresent[v.Present]),
+		Past: cellsWithEndings(func(int) string { return compose(first, arabic.Fatha, middle) },
+			naqisPastEndings[verb.lastLetter()]),
+		Present: cellsWithEndings(func(personIndex int) string {
+			return compose(presentPrefix(personIndex), first, arabic.Sukun, middle)
+		}, naqisPresentEndings[verb.PresentVowel]),
 	}
-	wasl := arabic.Kasra
-	if v.Present == arabic.Damma {
-		wasl = arabic.Damma
+	// The alif that starts the imperative takes a damma when the present does (اُدْعُ), else a kasra (اِرْمِ).
+	waslVowel := arabic.Kasra
+	if verb.PresentVowel == arabic.Damma {
+		waslVowel = arabic.Damma
 	}
-	table.Imperative = imperativeCells(s(arabic.Alif, wasl, f, arabic.Sukun, a), naqisImperative[v.Present])
-	table.Active = s(f, arabic.Fatha, arabic.Alif, a, arabic.Kasratan)
-	if v.Present == arabic.Damma {
-		table.Passive = s(arabic.Mim, arabic.Fatha, f, arabic.Sukun, a, arabic.Damma, arabic.Waw, arabic.Shadda)
+	table.Imperative = imperativeCells(compose(arabic.Alif, waslVowel, first, arabic.Sukun, middle),
+		naqisImperativeEndings[verb.PresentVowel])
+	table.Active = compose(first, arabic.Fatha, arabic.Alif, middle, arabic.Kasratan)
+	if verb.PresentVowel == arabic.Damma {
+		table.Passive = compose(arabic.Mim, arabic.Fatha, first, arabic.Sukun, middle, arabic.Damma, arabic.Waw, arabic.Shadda)
 	} else {
-		table.Passive = s(arabic.Mim, arabic.Fatha, f, arabic.Sukun, a, arabic.Kasra, arabic.Ya, arabic.Shadda)
+		table.Passive = compose(arabic.Mim, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra, arabic.Ya, arabic.Shadda)
 	}
 	return table
 }

@@ -51,53 +51,58 @@ const (
 
 // Marks (harakat), as they follow a letter.
 const (
-	Fathatan = 'ً'
-	Dammatan = 'ٌ'
-	Kasratan = 'ٍ'
-	Fatha    = 'َ'
-	Damma    = 'ُ'
-	Kasra    = 'ِ'
-	Shadda   = 'ّ'
-	Sukun    = 'ْ'
+	Fathatan = '\u064B' // ـً
+	Dammatan = '\u064C' // ـٌ
+	Kasratan = '\u064D' // ـٍ
+	Fatha    = '\u064E' // ـَ
+	Damma    = '\u064F' // ـُ
+	Kasra    = '\u0650' // ـِ
+	Shadda   = '\u0651' // ـّ
+	Sukun    = '\u0652' // ـْ
 )
 
-// IsMark reports whether r is a mark: a vowel, a tanwin, shadda or sukun.
-func IsMark(r rune) bool { return r >= Fathatan && r <= Sukun }
+// IsMark reports whether the character is a mark: a vowel, a tanwin, shadda or sukun.
+func IsMark(character rune) bool { return character >= Fathatan && character <= Sukun }
 
-// IsVowel reports whether r is one of the three short vowels.
-func IsVowel(r rune) bool { return r == Fatha || r == Damma || r == Kasra }
-
-// IsHamza reports whether r is a hamza, on its own or on any seat.
-func IsHamza(r rune) bool {
-	return r == Hamza || r == HamzaOnAlif || r == HamzaOnWaw || r == HamzaUnderAlif || r == HamzaOnYa
+// IsVowel reports whether the character is one of the three short vowels.
+func IsVowel(character rune) bool {
+	return character == Fatha || character == Damma || character == Kasra
 }
 
-// IsWeak reports whether r is a weak letter (harf 'illah): alif, waw, ya or alif maqsura.
-func IsWeak(r rune) bool { return r == Alif || r == Waw || r == Ya || r == AlifMaqsura }
+// IsHamza reports whether the character is a hamza, on its own or on any seat.
+func IsHamza(character rune) bool {
+	return character == Hamza || character == HamzaOnAlif || character == HamzaOnWaw || character == HamzaUnderAlif ||
+		character == HamzaOnYa
+}
+
+// IsWeak reports whether the character is a weak letter (harf 'illah): alif, waw, ya or alif maqsura.
+func IsWeak(character rune) bool {
+	return character == Alif || character == Waw || character == Ya || character == AlifMaqsura
+}
 
 // Normal writes the marks on each letter in one order, shadda first, so that the same word is always the same text,
 // and drops the tatweel, which only stretches a word.
 func Normal(text string) string {
-	runes := []rune(strings.ReplaceAll(text, string(Tatweel), ""))
-	out := make([]rune, 0, len(runes))
-	for i := 0; i < len(runes); {
-		out = append(out, runes[i])
-		j := i + 1
-		for j < len(runes) && IsMark(runes[j]) {
-			j++
+	characters := []rune(strings.ReplaceAll(text, string(Tatweel), ""))
+	ordered := make([]rune, 0, len(characters))
+	for letterIndex := 0; letterIndex < len(characters); {
+		ordered = append(ordered, characters[letterIndex])
+		marksEnd := letterIndex + 1
+		for marksEnd < len(characters) && IsMark(characters[marksEnd]) {
+			marksEnd++
 		}
-		marks := slices.Clone(runes[i+1 : j])
-		slices.SortStableFunc(marks, func(x, y rune) int {
-			if x == Shadda {
+		marks := slices.Clone(characters[letterIndex+1 : marksEnd])
+		slices.SortStableFunc(marks, func(first, second rune) int {
+			if first == Shadda {
 				return -1
 			}
-			if y == Shadda {
+			if second == Shadda {
 				return 1
 			}
 			return 0
 		})
-		out = append(out, marks...)
-		i = j
+		ordered = append(ordered, marks...)
+		letterIndex = marksEnd
 	}
-	return string(out)
+	return string(ordered)
 }

@@ -108,59 +108,63 @@ var goldens = []golden{
 	},
 }
 
-func texts(cells []Cell) string {
-	out := make([]string, len(cells))
-	for i, cell := range cells {
-		out[i] = cell.Text
+// cellTexts writes the forms of a row with spaces between them.
+func cellTexts(cells []Cell) string {
+	forms := make([]string, len(cells))
+	for index, cell := range cells {
+		forms[index] = cell.Text
 	}
-	return strings.Join(out, " ")
+	return strings.Join(forms, " ")
 }
 
-func same(t *testing.T, what, want, got string) {
+// expectSameForms compares the forms the rules wrote with the ones a sarf book writes, form by form.
+func expectSameForms(t *testing.T, what, expected, written string) {
 	t.Helper()
-	if want == "" {
+	if expected == "" {
 		return
 	}
-	wanted, gotten := strings.Fields(arabic.Normal(want)), strings.Fields(got)
-	if len(wanted) != len(gotten) {
-		t.Errorf("%s: %d forms, want %d: %s", what, len(gotten), len(wanted), got)
+	expectedForms, writtenForms := strings.Fields(arabic.Normal(expected)), strings.Fields(written)
+	if len(expectedForms) != len(writtenForms) {
+		t.Errorf("%s: %d forms, want %d: %s", what, len(writtenForms), len(expectedForms), written)
 		return
 	}
-	for i := range wanted {
-		if wanted[i] != gotten[i] {
-			t.Errorf("%s, form %d: %s, want %s", what, i+1, gotten[i], wanted[i])
+	for index := range expectedForms {
+		if expectedForms[index] != writtenForms[index] {
+			t.Errorf("%s, form %d: %s, want %s", what, index+1, writtenForms[index], expectedForms[index])
 		}
 	}
 }
 
 func TestGoldenVerbs(t *testing.T) {
-	check(t, goldens)
+	checkGoldens(t, goldens)
 }
 
-func check(t *testing.T, goldens []golden) {
+// checkGoldens conjugates each golden headword and compares every form with the sarf book.
+func checkGoldens(t *testing.T, goldens []golden) {
 	t.Helper()
-	for _, g := range goldens {
-		verb, err := Parse(g.headword)
+	for _, expected := range goldens {
+		verb, err := Parse(expected.headword)
 		if err != nil {
-			t.Errorf("%s: %v", g.headword, err)
+			t.Errorf("%s: %v", expected.headword, err)
 			continue
 		}
 		table, err := Conjugate(verb)
 		if err != nil {
-			t.Errorf("%s: %v", g.headword, err)
+			t.Errorf("%s: %v", expected.headword, err)
 			continue
 		}
-		if table.Form != g.form || table.Root != g.root {
-			t.Errorf("%s: form %d root %s, want form %d root %s", g.headword, table.Form, table.Root, g.form, g.root)
+		if table.Form != expected.form || table.Root != expected.root {
+			t.Errorf("%s: form %d root %s, want form %d root %s",
+				expected.headword, table.Form, table.Root, expected.form, expected.root)
 		}
-		same(t, g.headword+" past", g.past, texts(table.Past))
-		same(t, g.headword+" present", g.present, texts(table.Present))
-		same(t, g.headword+" imperative", g.imperative, texts(table.Imperative))
-		same(t, g.headword+" active participle", g.active, table.Active)
-		same(t, g.headword+" passive participle", g.passive, table.Passive)
-		same(t, g.headword+" verbal noun", g.noun, table.Noun)
-		if g.form == 1 && table.Noun != "" {
-			t.Errorf("%s: a verbal noun of form 1 was made by rule: %s", g.headword, table.Noun)
+		expectSameForms(t, expected.headword+" past", expected.past, cellTexts(table.Past))
+		expectSameForms(t, expected.headword+" present", expected.present, cellTexts(table.Present))
+		expectSameForms(t, expected.headword+" imperative", expected.imperative, cellTexts(table.Imperative))
+		expectSameForms(t, expected.headword+" active participle", expected.active, table.Active)
+		expectSameForms(t, expected.headword+" passive participle", expected.passive, table.Passive)
+		expectSameForms(t, expected.headword+" verbal noun", expected.noun, table.Noun)
+		if expected.form == 1 && table.Noun != "" {
+			t.Errorf("%s: a verbal noun of form 1 was made by rule: %s", expected.headword, table.Noun)
 		}
 	}
 }
@@ -200,7 +204,7 @@ func TestRefusals(t *testing.T) {
 	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{arabic.Sad, arabic.Ba, arabic.Ra}}); !errors.Is(err, ErrAssimilate) {
 		t.Errorf("form 8 of ص ب ر: %v", err)
 	}
-	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{arabic.Mim, arabic.Dal, arabic.Dal}, Past: arabic.Fatha, Present: arabic.Damma}); !errors.Is(err, ErrDoubled) {
+	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{arabic.Mim, arabic.Dal, arabic.Dal}, PastVowel: arabic.Fatha, PresentVowel: arabic.Damma}); !errors.Is(err, ErrDoubled) {
 		t.Errorf("doubled: %v", err)
 	}
 	if _, err := Conjugate(Verb{Form: 9, Root: [3]rune{arabic.Hah, arabic.Mim, arabic.Ra}}); !errors.Is(err, ErrForm) {
