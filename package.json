@@ -3,7 +3,7 @@
     "type": "module",
     "scripts": {
         "dev": "concurrently --kill-others --names server,vite --prefix-colors blue,magenta \"npm run dev:server\" \"npm run dev:vite\"",
-        "dev:server": "nodemon --watch . --ext go,mod,html,env --ignore storage --ignore public --ignore resources/js --ignore bootstrap/ssr --delay 300ms --signal SIGTERM --exec \"sh scripts/serve.sh\"",
+        "dev:server": "nodemon --watch . --ext go,mod,html,env --ignore storage --ignore public --ignore resources/js --ignore bootstrap/ssr --ignore tests --ignore '*_test.go' --delay 300ms --signal SIGTERM --exec \"sh scripts/serve.sh\"",
         "dev:vite": "vp dev",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
