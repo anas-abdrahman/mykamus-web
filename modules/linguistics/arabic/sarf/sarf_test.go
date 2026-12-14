@@ -172,23 +172,22 @@ func checkGoldens(t *testing.T, goldens []golden) {
 // What the rules do not cover is refused, never guessed.
 func TestRefusals(t *testing.T) {
 	for headword, want := range map[string]error{
-		"أَعْلَى":         ErrNeedsPresent, // also the noun "higher"
-		"أَدْنَى":         ErrNeedsPresent,
-		"آمَنَ":           ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
-		"وَدَّ - يَوَدُّ": ErrDoubled,   // doubled and mithal at once
-		"رَدَّ":           ErrNoPresent, // a doubled past alone does not show its bab
-		"شَدَدَ":          ErrNoPresent,
-		"كَتَبَ":          ErrNoPresent, // bab unknown
-		"كتب - يكتب":      ErrVowel,     // no vowels
-		"مَدْرَسَة":       ErrNotVerb,
-		"أَكْبَر":         ErrNotVerb, // a noun written like form 4
-		"أَحْمَدُ":        ErrNotVerb,
-		"كَرَّة":          ErrNotVerb, // a noun: no verb ends in ta marbuta
-		"طَابَة":          ErrNotVerb,
-		"عَالَم":          ErrNotVerb, // a noun written like form 3
-		"اِسْتَبْرَق":     ErrNotVerb, // a noun written like form 10
-		"قَلَم":           ErrNoPresent,
-		"أَطْيَبَ":        ErrNeedsPresent, // the noun أَطْيَب is written like form 4 of a verb with a ya in the middle
+		"أَعْلَى":     ErrNeedsPresent, // also the noun "higher"
+		"أَدْنَى":     ErrNeedsPresent,
+		"آمَنَ":       ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
+		"رَدَّ":       ErrNoPresent, // a doubled past alone does not show its bab
+		"شَدَدَ":      ErrNoPresent,
+		"كَتَبَ":      ErrNoPresent, // bab unknown
+		"كتب - يكتب":  ErrVowel,     // no vowels
+		"مَدْرَسَة":   ErrNotVerb,
+		"أَكْبَر":     ErrNotVerb, // a noun written like form 4
+		"أَحْمَدُ":    ErrNotVerb,
+		"كَرَّة":      ErrNotVerb, // a noun: no verb ends in ta marbuta
+		"طَابَة":      ErrNotVerb,
+		"عَالَم":      ErrNotVerb, // a noun written like form 3
+		"اِسْتَبْرَق": ErrNotVerb, // a noun written like form 10
+		"قَلَم":       ErrNoPresent,
+		"أَطْيَبَ":    ErrNeedsPresent, // the noun أَطْيَب is written like form 4 of a verb with a ya in the middle
 		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
 	} {
 		_, err := Parse(headword)

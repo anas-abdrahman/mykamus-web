@@ -79,6 +79,9 @@ func (verb Verb) explain(table Table) []Note {
 		notes = append(notes, verb.passiveNote(table))
 	}
 	notes = append(notes, verb.nounNote(table))
+	if verb.Form == 1 {
+		notes = append(notes, heardFormsNote())
+	}
 	return notes
 }
 
@@ -243,6 +246,19 @@ func (verb Verb) moodNote(table Table) Note {
 			{Before: table.Present[0].Text, After: table.Jussive[0].Text},
 			{Before: cellOf(table.Present, "3mp"), After: cellOf(table.Jussive, "3mp")},
 		},
+	}
+}
+
+// heardFormsNote explains what the rules do not make for a bare verb: which words come from it is learnt by hearing, but the
+// patterns they come in are few. Only patterns are named, with words that belong to other verbs, so no word is made up.
+func heardFormsNote() Note {
+	return Note{
+		Rule: "Bentuk sama'i",
+		Text: "Beberapa kata nama daripada kata kerja thulathi tidak mengikut satu kaedah tetap, jadi enjin tidak menjananya. " +
+			"Masdar biasanya pada wazan فَعْل (فَتْح)، فُعُول (جُلُوس)، فِعَالَة (كِتَابَة)، فَعَل (طَلَب)، فِعَال (قِتَال) atau فُعْل (شُكْر). " +
+			"Sifat musyabbahah (sifat yang tetap) biasanya فَعِيل (كَرِيم)، فَعِل (فَرِح)، فَعْلَان (عَطْشَان)، أَفْعَل (أَحْمَر) atau فَعْل (سَهْل). " +
+			"Sighah mubalaghah (sangat banyak berbuat) biasanya فَعَّال (كَذَّاب)، فَعُول (شَكُور) atau مِفْعَال (مِعْطَاء). " +
+			"Perkataan yang betul bagi kata kerja ini perlu dicari dalam kamus, bukan diteka daripada wazan.",
 	}
 }
 

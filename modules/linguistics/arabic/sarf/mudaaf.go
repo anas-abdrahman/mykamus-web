@@ -34,7 +34,9 @@ func (verb Verb) checkMudaaf() error {
 		return ErrForm
 	}
 	// Form 9 keeps a waw or ya in the middle as a consonant (اِبْيَضَّ، اِسْوَدَّ، اِحْوَلَّ); no other doubled verb does.
-	if isWeakRootLetter(verb.firstLetter()) || (isWeakRootLetter(verb.middleLetter()) && verb.Form != 9) {
+	// A waw first that stays in the present is a letter like any other (وَدَّ يَوَدُّ).
+	keptWawFirst := verb.Form == 1 && verb.firstLetter() == arabic.Waw
+	if (isWeakRootLetter(verb.firstLetter()) && !keptWawFirst) || (isWeakRootLetter(verb.middleLetter()) && verb.Form != 9) {
 		return ErrWeak
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {

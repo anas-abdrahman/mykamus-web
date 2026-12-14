@@ -14,6 +14,8 @@ var (
 	// ErrNoPresent says a bare triliteral verb came without its present, so its bab is not known.
 	ErrNoPresent = Refusal{"Bab tidak diketahui: entri perlu menulis fi'il mudari' (contoh: كَتَبَ - يَكْتُبُ)."}
 	// ErrNeedsPresent says the headword is written like a noun as well as a verb, so only its present can tell.
+	// ErrIrregular is for verbs written in a way the rules do not follow, which a teacher must decide.
+	ErrIrregular    = Refusal{"Kata kerja ini ejaannya tidak teratur (contoh: اِسْتَحَى, satu ya gugur): belum disokong."}
 	ErrNeedsPresent = Refusal{"Entri ini juga boleh dibaca sebagai kata nama (contoh: أَعْلَى): entri perlu menulis fi'il mudari'."}
 	// ErrAmbiguous says the headword reads as two verbs that are conjugated differently.
 	ErrAmbiguous = Refusal{"Entri ini boleh dibaca sebagai dua wazan: entri perlu menulis fi'il mudari'."}
@@ -151,7 +153,7 @@ func readBareTriliteral(past, present []letter) Verb {
 			verb.DropsHamza = true
 			verb.PresentVowel = presentVowelByLastLetter[present[2].character]
 		}
-	case first == arabic.Waw:
+	case first == arabic.Waw && middle != last:
 		// وَعَدَ يَعِدُ، وَجِلَ يَوْجَلُ
 		verb.Kind = Mithal
 		switch {
@@ -286,6 +288,11 @@ func Parse(headword string) (Verb, error) {
 	}
 	if pastText == "" || strings.ContainsAny(pastText, " ()،,") || strings.ContainsAny(presentText, " ()،,") {
 		return Verb{}, ErrNotVerb
+	}
+
+	// اِسْتَحَى is form 10 of ح ي ي with one ya dropped; read by the rules it would be form 8 of س ح ي, which is wrong.
+	if comparisonKey(pastText) == comparisonKey(string([]rune{arabic.HamzaUnderAlif, arabic.Sin, arabic.Ta, arabic.Hah, arabic.AlifMaqsura})) {
+		return Verb{}, ErrIrregular
 	}
 
 	// آ is read as its two letters: a hamza with a fatha, then an alif.
