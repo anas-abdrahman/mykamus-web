@@ -155,7 +155,7 @@ func TestTrustedVotesNeverPublish(t *testing.T) {
 	}
 }
 
-// Permission to verify knowledge or moderate is not permission to publish into the dictionary.
+// Permission to moderate is not permission to publish into the dictionary.
 func TestOnlyAnAdminDecidesASuggestion(t *testing.T) {
 	client := openCommunity(t)
 	before := malayOf(t, client, 1)
@@ -166,7 +166,7 @@ func TestOnlyAnAdminDecidesASuggestion(t *testing.T) {
 	refused := author.PostJSON(approve, map[string]any{})
 	want(t, 403, refused.Status, refused.Body)
 
-	for _, group := range []string{"expert", "editor", "moderator", "teacher"} {
+	for _, group := range access.Grantable {
 		browser, userID := join(t, client, "holder_"+group)
 		grant(t, client, userID, group)
 		for _, action := range []string{"approve", "reject", "undo"} {

@@ -3,14 +3,12 @@ package feature_test
 import (
 	"net/url"
 	"slices"
-	"strings"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
-	sqlfiles "app/database/sql"
 	"app/models"
 	"app/modules/community/access"
 )
@@ -50,9 +48,9 @@ func TestOnlyAdminsReachTheAdminPages(t *testing.T) {
 		}
 	}
 
-	// A user, an account still marked with the retired kind, and users holding each group of permissions.
-	others := map[string]models.User{"user": newAccount(client, models.Learner), "old teacher": newAccount(client, "teacher")}
-	for _, group := range append(slices.Clone(access.Grantable), "teacher") {
+	// A user, and users holding each group of permissions.
+	others := map[string]models.User{"user": newAccount(client, models.Learner)}
+	for _, group := range access.Grantable {
 		holder := newAccount(client, models.Learner)
 		grant(t, client, holder.ID, group)
 		others["holds "+group] = holder
@@ -81,26 +79,6 @@ func TestOnlyAdminsSignInToTheAdminPages(t *testing.T) {
 	visitor.WithoutRedirects().Get("/admin").AssertRedirect("/admin/login")
 }
 
-// "teacher" is no longer a kind of account: it counts as a user, and a grant of it gives nothing.
-func TestTheRetiredTeacherKindIsAUser(t *testing.T) {
-	client := open(t)
-	user := newAccount(client, models.Learner)
-	old := newAccount(client, "teacher")
-	grant(t, client, old.ID, "teacher")
-	granted := newAccount(client, models.Learner)
-	grant(t, client, granted.ID, "teacher")
-
-	plain := permissionsOf(t, client, user.ID)
-	for _, id := range []int64{old.ID, granted.ID} {
-		if got := permissionsOf(t, client, id); !slices.Equal(got, plain) {
-			t.Errorf("permissions %v, a user has %v", got, plain)
-		}
-	}
-	if slices.Contains(access.Grantable, "teacher") {
-		t.Error("teacher can still be given")
-	}
-}
-
 // A grant of the admin group, which no code writes, gives a user nothing: being an admin is the kind of account.
 func TestAnAdminGrantGivesNothing(t *testing.T) {
 	client := open(t)
@@ -114,50 +92,8 @@ func TestAnAdminGrantGivesNothing(t *testing.T) {
 		t.Error("admin can be given")
 	}
 	admin := newAccount(client, models.Admin)
-	if got := permissionsOf(t, client, admin.ID); !slices.Contains(got, "roles.manage") {
+	if got := permissionsOf(t, client, admin.ID); !slices.Contains(got, "content.moderate") {
 		t.Errorf("an admin has %v", got)
-	}
-}
-
-// Migration 024 renames what is left, keeps the accounts and their ids, and records it.
-func TestMigrationMakesTeachersUsers(t *testing.T) {
-	client := open(t)
-	admin := newAccount(client, models.Admin)
-	old := newAccount(client, "teacher")
-	grant(t, client, old.ID, "teacher")
-
-	script, err := sqlfiles.Schema.ReadFile("schema/024_two_account_kinds.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for statement := range strings.SplitSeq(string(script), ";\n") {
-		if strings.TrimSpace(statement) == "" {
-			continue
-		}
-		if _, err := db.Exec(client.Context(), statement); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	roles, err := db.Select[struct {
-		ID   int64
-		Role string
-	}](client.Context(), "SELECT id, role FROM identity.users ORDER BY id")
-	if err != nil || len(roles) != 2 {
-		t.Fatalf("accounts %v (%v)", roles, err)
-	}
-	if roles[0].ID != admin.ID || roles[0].Role != "admin" || roles[1].ID != old.ID || roles[1].Role != "learner" {
-		t.Errorf("accounts %+v", roles)
-	}
-	recorded, err := db.Select[struct{ Total int }](client.Context(),
-		"SELECT count(*) AS total FROM moderation.audit_log WHERE action = 'account.role_changed' AND subject_id = ?", old.ID)
-	if err != nil || recorded[0].Total != 1 {
-		t.Errorf("the change is not recorded: %v (%v)", recorded, err)
-	}
-	kept, err := db.Select[struct{ Total int }](client.Context(),
-		"SELECT count(*) AS total FROM access.user_roles WHERE user_id = ?", old.ID)
-	if err != nil || kept[0].Total != 1 {
-		t.Errorf("the old grant was removed: %v (%v)", kept, err)
 	}
 }
 

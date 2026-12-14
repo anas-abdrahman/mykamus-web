@@ -32,78 +32,12 @@ func (q *Queries) ContinueEntryIDs(ctx context.Context) error {
 	return err
 }
 
-const createDefinition = `-- name: CreateDefinition :exec
-INSERT INTO lexicon.definitions (sense_id, language_code, position, text) VALUES ($1, $2, $3, $4)
-`
-
-type CreateDefinitionParams struct {
-	SenseID      int64  `json:"sense_id"`
-	LanguageCode string `json:"language_code"`
-	Position     int16  `json:"position"`
-	Text         string `json:"text"`
-}
-
-func (q *Queries) CreateDefinition(ctx context.Context, arg CreateDefinitionParams) error {
-	_, err := q.db.ExecContext(ctx, createDefinition,
-		arg.SenseID,
-		arg.LanguageCode,
-		arg.Position,
-		arg.Text,
-	)
-	return err
-}
-
 const createEntry = `-- name: CreateEntry :one
 INSERT INTO lexicon.entries (hidden) VALUES (true) RETURNING id
 `
 
 func (q *Queries) CreateEntry(ctx context.Context) (int64, error) {
 	row := q.db.QueryRowContext(ctx, createEntry)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
-}
-
-const createPronunciation = `-- name: CreatePronunciation :one
-INSERT INTO lexicon.pronunciations (entry_id, dialect_code, system_code, transliteration, ipa, audio_id)
-VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
-`
-
-type CreatePronunciationParams struct {
-	EntryID         int64          `json:"entry_id"`
-	DialectCode     string         `json:"dialect_code"`
-	SystemCode      sql.NullString `json:"system_code"`
-	Transliteration sql.NullString `json:"transliteration"`
-	Ipa             sql.NullString `json:"ipa"`
-	AudioID         sql.NullInt64  `json:"audio_id"`
-}
-
-func (q *Queries) CreatePronunciation(ctx context.Context, arg CreatePronunciationParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createPronunciation,
-		arg.EntryID,
-		arg.DialectCode,
-		arg.SystemCode,
-		arg.Transliteration,
-		arg.Ipa,
-		arg.AudioID,
-	)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
-}
-
-const createSense = `-- name: CreateSense :one
-INSERT INTO lexicon.senses (entry_id, position, note) VALUES ($1, $2, $3) RETURNING id
-`
-
-type CreateSenseParams struct {
-	EntryID  int64  `json:"entry_id"`
-	Position int16  `json:"position"`
-	Note     string `json:"note"`
-}
-
-func (q *Queries) CreateSense(ctx context.Context, arg CreateSenseParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createSense, arg.EntryID, arg.Position, arg.Note)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -242,41 +176,6 @@ func (q *Queries) ImportTranslations(ctx context.Context, rows json.RawMessage) 
 	return err
 }
 
-const listDefinitions = `-- name: ListDefinitions :many
-SELECT s.position AS sense_position, d.language_code, d.text
-FROM lexicon.senses s JOIN lexicon.definitions d ON d.sense_id = s.id
-WHERE s.entry_id = $1 ORDER BY s.position, d.language_code, d.position
-`
-
-type ListDefinitionsRow struct {
-	SensePosition int16  `json:"sense_position"`
-	LanguageCode  string `json:"language_code"`
-	Text          string `json:"text"`
-}
-
-func (q *Queries) ListDefinitions(ctx context.Context, entryID int64) ([]ListDefinitionsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listDefinitions, entryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListDefinitionsRow
-	for rows.Next() {
-		var i ListDefinitionsRow
-		if err := rows.Scan(&i.SensePosition, &i.LanguageCode, &i.Text); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listEntryExampleTexts = `-- name: ListEntryExampleTexts :many
 SELECT x.entry_id, x.id, t.language_code, t.text
 FROM corpus.examples x
@@ -401,39 +300,6 @@ func (q *Queries) ListEntryTranslations(ctx context.Context, entryID int64) ([]L
 	return items, nil
 }
 
-const listEtymologies = `-- name: ListEtymologies :many
-SELECT id, entry_id, language_code, source_language_code, text FROM lexicon.etymologies WHERE entry_id = $1 ORDER BY language_code
-`
-
-func (q *Queries) ListEtymologies(ctx context.Context, entryID int64) ([]LexiconEtymology, error) {
-	rows, err := q.db.QueryContext(ctx, listEtymologies, entryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []LexiconEtymology
-	for rows.Next() {
-		var i LexiconEtymology
-		if err := rows.Scan(
-			&i.ID,
-			&i.EntryID,
-			&i.LanguageCode,
-			&i.SourceLanguageCode,
-			&i.Text,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listExampleTexts = `-- name: ListExampleTexts :many
 SELECT x.entry_id, x.id, t.language_code, t.text
 FROM corpus.examples x
@@ -502,42 +368,6 @@ func (q *Queries) ListForms(ctx context.Context) ([]ListFormsRow, error) {
 			&i.Kind,
 			&i.Position,
 			&i.Text,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listPronunciations = `-- name: ListPronunciations :many
-SELECT id, entry_id, form_id, dialect_code, system_code, transliteration, ipa, audio_id FROM lexicon.pronunciations WHERE entry_id = $1 ORDER BY id
-`
-
-func (q *Queries) ListPronunciations(ctx context.Context, entryID int64) ([]LexiconPronunciation, error) {
-	rows, err := q.db.QueryContext(ctx, listPronunciations, entryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []LexiconPronunciation
-	for rows.Next() {
-		var i LexiconPronunciation
-		if err := rows.Scan(
-			&i.ID,
-			&i.EntryID,
-			&i.FormID,
-			&i.DialectCode,
-			&i.SystemCode,
-			&i.Transliteration,
-			&i.Ipa,
-			&i.AudioID,
 		); err != nil {
 			return nil, err
 		}
@@ -642,60 +472,6 @@ func (q *Queries) LockEntry(ctx context.Context, id int64) (int64, error) {
 	return id, err
 }
 
-const matchTranslationToSense = `-- name: MatchTranslationToSense :exec
-UPDATE translation.translations SET sense_id = $3 WHERE entry_id = $1 AND id = $2
-`
-
-type MatchTranslationToSenseParams struct {
-	EntryID int64         `json:"entry_id"`
-	ID      int64         `json:"id"`
-	SenseID sql.NullInt64 `json:"sense_id"`
-}
-
-func (q *Queries) MatchTranslationToSense(ctx context.Context, arg MatchTranslationToSenseParams) error {
-	_, err := q.db.ExecContext(ctx, matchTranslationToSense, arg.EntryID, arg.ID, arg.SenseID)
-	return err
-}
-
-const searchEntries = `-- name: SearchEntries :many
-SELECT m.entry_id::bigint AS entry_id, m.tier::integer AS tier
-FROM search.match_entries($1::text, $2::text, $3::integer) AS m
-`
-
-type SearchEntriesParams struct {
-	Query    string `json:"query"`
-	Language string `json:"language"`
-	Most     int32  `json:"most"`
-}
-
-type SearchEntriesRow struct {
-	EntryID int64 `json:"entry_id"`
-	Tier    int32 `json:"tier"`
-}
-
-func (q *Queries) SearchEntries(ctx context.Context, arg SearchEntriesParams) ([]SearchEntriesRow, error) {
-	rows, err := q.db.QueryContext(ctx, searchEntries, arg.Query, arg.Language, arg.Most)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []SearchEntriesRow
-	for rows.Next() {
-		var i SearchEntriesRow
-		if err := rows.Scan(&i.EntryID, &i.Tier); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const setEntryRoot = `-- name: SetEntryRoot :exec
 INSERT INTO morphology.entry_morphology (entry_id, root_id) VALUES ($1, $2)
 ON CONFLICT (entry_id) DO UPDATE SET root_id = excluded.root_id
@@ -708,29 +484,6 @@ type SetEntryRootParams struct {
 
 func (q *Queries) SetEntryRoot(ctx context.Context, arg SetEntryRootParams) error {
 	_, err := q.db.ExecContext(ctx, setEntryRoot, arg.EntryID, arg.RootID)
-	return err
-}
-
-const setEtymology = `-- name: SetEtymology :exec
-INSERT INTO lexicon.etymologies (entry_id, language_code, source_language_code, text) VALUES ($1, $2, $3, $4)
-ON CONFLICT (entry_id, language_code)
-DO UPDATE SET source_language_code = excluded.source_language_code, text = excluded.text
-`
-
-type SetEtymologyParams struct {
-	EntryID            int64          `json:"entry_id"`
-	LanguageCode       string         `json:"language_code"`
-	SourceLanguageCode sql.NullString `json:"source_language_code"`
-	Text               string         `json:"text"`
-}
-
-func (q *Queries) SetEtymology(ctx context.Context, arg SetEtymologyParams) error {
-	_, err := q.db.ExecContext(ctx, setEtymology,
-		arg.EntryID,
-		arg.LanguageCode,
-		arg.SourceLanguageCode,
-		arg.Text,
-	)
 	return err
 }
 

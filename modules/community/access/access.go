@@ -66,6 +66,6 @@ func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
 	return community.Viewer{ID: userID, Permissions: permissions, Suspended: suspended}, nil
 }
 
-// Grantable are the groups of permissions that can be added to an account. They are not kinds of account and none of
+// Grantable are the groups of permissions that can be added to a user. They are not kinds of account and none of
 // them opens the admin pages.
-var Grantable = []string{"expert", "editor", "moderator"}
+var Grantable = []string{"moderator"}

@@ -65,27 +65,3 @@ SELECT * FROM knowledge.reports WHERE entry_id = $1 AND resolved_at IS NULL ORDE
 
 -- name: ResolveReport :execrows
 UPDATE knowledge.reports SET resolved_at = now(), resolved_by = $2 WHERE id = $1 AND resolved_at IS NULL;
-
--- name: CreateSource :one
-INSERT INTO sources.sources (kind, title, author, publisher, year, url, license)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id;
-
--- name: CreateCitation :exec
-INSERT INTO sources.citations (source_id, entry_id, locator, quote) VALUES ($1, $2, $3, $4);
-
--- name: ListCitations :many
-SELECT s.title, s.author, c.locator, c.quote FROM sources.citations c
-JOIN sources.sources s ON s.id = c.source_id
-WHERE c.entry_id = $1 ORDER BY c.id;
-
--- name: CreateContributor :one
-INSERT INTO sources.contributors (user_id, name) VALUES ($1, $2) RETURNING id;
-
--- name: AddEntryContributor :exec
-INSERT INTO sources.entry_contributors (entry_id, contributor_id, role) VALUES ($1, $2, $3)
-ON CONFLICT DO NOTHING;
-
--- name: ListEntryContributors :many
-SELECT c.name, e.role FROM sources.entry_contributors e
-JOIN sources.contributors c ON c.id = e.contributor_id
-WHERE e.entry_id = $1 ORDER BY e.role, c.name;

@@ -11,22 +11,6 @@ import (
 	"encoding/json"
 )
 
-const addEntryContributor = `-- name: AddEntryContributor :exec
-INSERT INTO sources.entry_contributors (entry_id, contributor_id, role) VALUES ($1, $2, $3)
-ON CONFLICT DO NOTHING
-`
-
-type AddEntryContributorParams struct {
-	EntryID       int64  `json:"entry_id"`
-	ContributorID int64  `json:"contributor_id"`
-	Role          string `json:"role"`
-}
-
-func (q *Queries) AddEntryContributor(ctx context.Context, arg AddEntryContributorParams) error {
-	_, err := q.db.ExecContext(ctx, addEntryContributor, arg.EntryID, arg.ContributorID, arg.Role)
-	return err
-}
-
 const countEntryRevisions = `-- name: CountEntryRevisions :one
 SELECT count(*) FROM knowledge.revisions WHERE entry_id = $1
 `
@@ -71,43 +55,6 @@ func (q *Queries) CountPublications(ctx context.Context) (int64, error) {
 	return count, err
 }
 
-const createCitation = `-- name: CreateCitation :exec
-INSERT INTO sources.citations (source_id, entry_id, locator, quote) VALUES ($1, $2, $3, $4)
-`
-
-type CreateCitationParams struct {
-	SourceID int64         `json:"source_id"`
-	EntryID  sql.NullInt64 `json:"entry_id"`
-	Locator  string        `json:"locator"`
-	Quote    string        `json:"quote"`
-}
-
-func (q *Queries) CreateCitation(ctx context.Context, arg CreateCitationParams) error {
-	_, err := q.db.ExecContext(ctx, createCitation,
-		arg.SourceID,
-		arg.EntryID,
-		arg.Locator,
-		arg.Quote,
-	)
-	return err
-}
-
-const createContributor = `-- name: CreateContributor :one
-INSERT INTO sources.contributors (user_id, name) VALUES ($1, $2) RETURNING id
-`
-
-type CreateContributorParams struct {
-	UserID sql.NullInt64 `json:"user_id"`
-	Name   string        `json:"name"`
-}
-
-func (q *Queries) CreateContributor(ctx context.Context, arg CreateContributorParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createContributor, arg.UserID, arg.Name)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
-}
-
 const createReport = `-- name: CreateReport :exec
 INSERT INTO knowledge.reports (entry_id, message) VALUES ($1, $2)
 `
@@ -146,36 +93,6 @@ func (q *Queries) CreateRevision(ctx context.Context, arg CreateRevisionParams) 
 		arg.Version,
 		arg.AuthorID,
 		arg.PublisherID,
-	)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
-}
-
-const createSource = `-- name: CreateSource :one
-INSERT INTO sources.sources (kind, title, author, publisher, year, url, license)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
-`
-
-type CreateSourceParams struct {
-	Kind      string         `json:"kind"`
-	Title     string         `json:"title"`
-	Author    string         `json:"author"`
-	Publisher string         `json:"publisher"`
-	Year      sql.NullInt16  `json:"year"`
-	Url       sql.NullString `json:"url"`
-	License   string         `json:"license"`
-}
-
-func (q *Queries) CreateSource(ctx context.Context, arg CreateSourceParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createSource,
-		arg.Kind,
-		arg.Title,
-		arg.Author,
-		arg.Publisher,
-		arg.Year,
-		arg.Url,
-		arg.License,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -233,81 +150,6 @@ func (q *Queries) ListChanges(ctx context.Context, arg ListChangesParams) ([]Kno
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCitations = `-- name: ListCitations :many
-SELECT s.title, s.author, c.locator, c.quote FROM sources.citations c
-JOIN sources.sources s ON s.id = c.source_id
-WHERE c.entry_id = $1 ORDER BY c.id
-`
-
-type ListCitationsRow struct {
-	Title   string `json:"title"`
-	Author  string `json:"author"`
-	Locator string `json:"locator"`
-	Quote   string `json:"quote"`
-}
-
-func (q *Queries) ListCitations(ctx context.Context, entryID sql.NullInt64) ([]ListCitationsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCitations, entryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListCitationsRow
-	for rows.Next() {
-		var i ListCitationsRow
-		if err := rows.Scan(
-			&i.Title,
-			&i.Author,
-			&i.Locator,
-			&i.Quote,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listEntryContributors = `-- name: ListEntryContributors :many
-SELECT c.name, e.role FROM sources.entry_contributors e
-JOIN sources.contributors c ON c.id = e.contributor_id
-WHERE e.entry_id = $1 ORDER BY e.role, c.name
-`
-
-type ListEntryContributorsRow struct {
-	Name string `json:"name"`
-	Role string `json:"role"`
-}
-
-func (q *Queries) ListEntryContributors(ctx context.Context, entryID int64) ([]ListEntryContributorsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listEntryContributors, entryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListEntryContributorsRow
-	for rows.Next() {
-		var i ListEntryContributorsRow
-		if err := rows.Scan(&i.Name, &i.Role); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

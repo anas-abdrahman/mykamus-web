@@ -9,19 +9,9 @@ import (
 	"context"
 )
 
-const anonymiseContributor = `-- name: AnonymiseContributor :exec
-UPDATE sources.contributors SET name = 'Deleted account', bio = '', user_id = NULL
-WHERE user_id = $1::bigint
-`
-
-func (q *Queries) AnonymiseContributor(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, anonymiseContributor, userID)
-	return err
-}
-
 const anonymiseProfile = `-- name: AnonymiseProfile :exec
 UPDATE community.profiles SET handle = 'deleted_' || user_id, display_name = 'Deleted account', bio = '',
-    avatar_id = NULL, updated_at = now()
+    updated_at = now()
 WHERE user_id = $1::bigint
 `
 
@@ -53,51 +43,6 @@ func (q *Queries) CountOtherAdmins(ctx context.Context, id int64) (int64, error)
 	return count, err
 }
 
-const deleteAsset = `-- name: DeleteAsset :exec
-DELETE FROM media.assets WHERE id = $1
-`
-
-func (q *Queries) DeleteAsset(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteAsset, id)
-	return err
-}
-
-const eraseAccountKeys = `-- name: EraseAccountKeys :exec
-DELETE FROM identity.api_tokens WHERE user_id = $1
-`
-
-func (q *Queries) EraseAccountKeys(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseAccountKeys, userID)
-	return err
-}
-
-const eraseAchievements = `-- name: EraseAchievements :exec
-DELETE FROM progress.user_achievements WHERE user_id = $1
-`
-
-func (q *Queries) EraseAchievements(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseAchievements, userID)
-	return err
-}
-
-const eraseActivities = `-- name: EraseActivities :exec
-DELETE FROM progress.activities WHERE user_id = $1
-`
-
-func (q *Queries) EraseActivities(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseActivities, userID)
-	return err
-}
-
-const eraseBookmarks = `-- name: EraseBookmarks :exec
-DELETE FROM social.bookmarks WHERE user_id = $1
-`
-
-func (q *Queries) EraseBookmarks(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseBookmarks, userID)
-	return err
-}
-
 const eraseDecks = `-- name: EraseDecks :exec
 DELETE FROM learning.decks WHERE owner_id = $1
 `
@@ -107,217 +52,12 @@ func (q *Queries) EraseDecks(ctx context.Context, ownerID int64) error {
 	return err
 }
 
-const eraseEditHistory = `-- name: EraseEditHistory :exec
-DELETE FROM community.content_revisions v USING community.contents c
-WHERE c.id = v.content_id AND c.author_id = $1::bigint
-    AND NOT EXISTS (SELECT 1 FROM moderation.reports r WHERE r.content_id = c.id)
-`
-
-// Earlier wordings of the member's texts are theirs alone.
-func (q *Queries) EraseEditHistory(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseEditHistory, userID)
-	return err
-}
-
-const eraseFollows = `-- name: EraseFollows :exec
-DELETE FROM social.follows WHERE follower_id = $1::bigint OR followee_id = $1::bigint
-`
-
-func (q *Queries) EraseFollows(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseFollows, userID)
-	return err
-}
-
-const eraseLessonProgress = `-- name: EraseLessonProgress :exec
-DELETE FROM progress.lesson_progress WHERE user_id = $1
-`
-
-func (q *Queries) EraseLessonProgress(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseLessonProgress, userID)
-	return err
-}
-
-const eraseListening = `-- name: EraseListening :exec
-DELETE FROM listening.progress WHERE user_id = $1
-`
-
-func (q *Queries) EraseListening(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseListening, userID)
-	return err
-}
-
-const eraseMemberships = `-- name: EraseMemberships :exec
-DELETE FROM community.group_members WHERE user_id = $1
-`
-
-func (q *Queries) EraseMemberships(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseMemberships, userID)
-	return err
-}
-
-const eraseNotifications = `-- name: EraseNotifications :exec
-DELETE FROM notifications.notifications WHERE user_id = $1
-`
-
-func (q *Queries) EraseNotifications(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseNotifications, userID)
-	return err
-}
-
-const eraseProposalTexts = `-- name: EraseProposalTexts :exec
-UPDATE knowledge.proposals SET body = '[deleted]' WHERE proposed_by = $1 AND status <> 'accepted'
-`
-
-func (q *Queries) EraseProposalTexts(ctx context.Context, proposedBy int64) error {
-	_, err := q.db.ExecContext(ctx, eraseProposalTexts, proposedBy)
-	return err
-}
-
-const eraseQuizAttempts = `-- name: EraseQuizAttempts :exec
-DELETE FROM assessment.attempts WHERE user_id = $1
-`
-
-func (q *Queries) EraseQuizAttempts(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseQuizAttempts, userID)
-	return err
-}
-
-const eraseRecordings = `-- name: EraseRecordings :many
-DELETE FROM speaking.recordings WHERE user_id = $1 RETURNING audio_id
-`
-
-// Returns the files the voice was in, so that their records go too.
-func (q *Queries) EraseRecordings(ctx context.Context, userID int64) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, eraseRecordings, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []int64
-	for rows.Next() {
-		var audio_id int64
-		if err := rows.Scan(&audio_id); err != nil {
-			return nil, err
-		}
-		items = append(items, audio_id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const eraseReviewStates = `-- name: EraseReviewStates :exec
-DELETE FROM progress.review_states WHERE user_id = $1
-`
-
-func (q *Queries) EraseReviewStates(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseReviewStates, userID)
-	return err
-}
-
 const eraseRoles = `-- name: EraseRoles :exec
 DELETE FROM access.user_roles WHERE user_id = $1
 `
 
 func (q *Queries) EraseRoles(ctx context.Context, userID int64) error {
 	_, err := q.db.ExecContext(ctx, eraseRoles, userID)
-	return err
-}
-
-const eraseSpeakingAttempts = `-- name: EraseSpeakingAttempts :exec
-DELETE FROM speaking.attempts WHERE user_id = $1
-`
-
-func (q *Queries) EraseSpeakingAttempts(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseSpeakingAttempts, userID)
-	return err
-}
-
-const eraseStudy = `-- name: EraseStudy :exec
-DELETE FROM progress.enrollments WHERE user_id = $1
-`
-
-func (q *Queries) EraseStudy(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseStudy, userID)
-	return err
-}
-
-const eraseStudyDays = `-- name: EraseStudyDays :exec
-DELETE FROM progress.study_days WHERE user_id = $1
-`
-
-func (q *Queries) EraseStudyDays(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseStudyDays, userID)
-	return err
-}
-
-const eraseStudyPlans = `-- name: EraseStudyPlans :exec
-DELETE FROM progress.study_plans WHERE user_id = $1
-`
-
-func (q *Queries) EraseStudyPlans(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseStudyPlans, userID)
-	return err
-}
-
-const eraseTutoring = `-- name: EraseTutoring :exec
-DELETE FROM tutoring.sessions WHERE user_id = $1
-`
-
-func (q *Queries) EraseTutoring(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseTutoring, userID)
-	return err
-}
-
-const eraseUnsharedContent = `-- name: EraseUnsharedContent :exec
-UPDATE community.contents c SET title = '', body = '[deleted]', updated_at = now(),
-    status = CASE WHEN c.status = 'removed' THEN 'removed' ELSE 'deleted' END
-WHERE c.author_id = $1::bigint
-    AND ($2::boolean OR c.status = 'draft' OR c.visibility = 'private')
-    AND NOT EXISTS (SELECT 1 FROM moderation.reports r WHERE r.content_id = c.id AND r.status = 'open')
-`
-
-type EraseUnsharedContentParams struct {
-	UserID     int64 `json:"user_id"`
-	Everything bool  `json:"everything"`
-}
-
-// Drafts and private texts were never public; with everything set, so is all they wrote. A reported text keeps its
-// words, which are the evidence, and moderation.reports holds its own copy either way.
-func (q *Queries) EraseUnsharedContent(ctx context.Context, arg EraseUnsharedContentParams) error {
-	_, err := q.db.ExecContext(ctx, eraseUnsharedContent, arg.UserID, arg.Everything)
-	return err
-}
-
-const eraseWriting = `-- name: EraseWriting :exec
-DELETE FROM writing.submissions WHERE user_id = $1
-`
-
-func (q *Queries) EraseWriting(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, eraseWriting, userID)
-	return err
-}
-
-const handOverGroups = `-- name: HandOverGroups :exec
-WITH heir AS (
-    SELECT DISTINCT ON (m.group_id) m.group_id, m.user_id FROM community.group_members m
-    JOIN community.groups g ON g.id = m.group_id
-    WHERE g.owner_id = $1::bigint AND m.user_id <> $1::bigint AND m.status = 'active'
-    ORDER BY m.group_id, m.role <> 'moderator', m.joined_at, m.user_id
-), promoted AS (
-    UPDATE community.group_members m SET role = 'owner' FROM heir
-    WHERE m.group_id = heir.group_id AND m.user_id = heir.user_id
-)
-UPDATE community.groups g SET owner_id = heir.user_id FROM heir WHERE g.id = heir.group_id
-`
-
-// A group goes to its longest-standing moderator, or else member.
-func (q *Queries) HandOverGroups(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, handOverGroups, userID)
 	return err
 }
 

@@ -14,15 +14,10 @@ import (
 	"app/database/repository"
 )
 
-// Permissions, as access.permissions lists them.
+// Permissions, as access.permissions lists them: to take part (suggest, vote, make word lists), and to moderate.
 const (
 	CreateContent = "content.create"
-	CreateGroup   = "group.create"
-	PublishCourse = "course.publish"
-	Verify        = "knowledge.verify"
-	Review        = "knowledge.review"
 	Moderate      = "content.moderate"
-	ManageRoles   = "roles.manage"
 )
 
 // Viewer is who is asking. The zero value is a visitor who has not signed in.
