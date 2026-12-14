@@ -19,11 +19,11 @@ type Props = {
 const kindNames: Record<string, { name: string; hint: string }> = {
     'perlu-mudari': {
         name: 'Perlu mudari’',
-        hint: 'Entri ini boleh jadi kata kerja wazan IV atau ism tafdil (contoh: أَبْقَى، أَطْيَبَ). Jika ia kata kerja, tulis mudari’nya: أَبْقَى - يُبْقِي. Jika ia kata nama, biarkan.',
+        hint: 'Entri ini boleh jadi kata kerja wazan أَفْعَلَ atau ism tafdil (contoh: أَبْقَى، أَطْيَبَ). Jika ia kata kerja, tulis mudari’nya: أَبْقَى - يُبْقِي. Jika ia kata nama, biarkan.',
     },
     'dua-wazan': {
         name: 'Dua wazan',
-        hint: 'Entri ini boleh dibaca sebagai dua wazan (contoh: آثَرَ, wazan III atau IV). Tulis mudari’nya supaya jelas: آثَرَ - يُؤْثِرُ.',
+        hint: 'Entri ini boleh dibaca sebagai dua wazan (contoh: آثَرَ, wazan فَاعَلَ atau أَفْعَلَ). Tulis mudari’nya supaya jelas: آثَرَ - يُؤْثِرُ.',
     },
     baris: {
         name: 'Baris salah',

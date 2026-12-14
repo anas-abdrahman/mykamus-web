@@ -164,7 +164,10 @@ type Cell struct {
 
 // Table is a verb conjugated.
 type Table struct {
-	Form       int    `json:"form"`
+	Form int `json:"form"`
+	// Category names the form as sarf books do ("Thulathi mazid dua huruf"), and Bab the bab of a bare verb (نَصَرَ).
+	Category   string `json:"category"`
+	Bab        string `json:"bab,omitempty"`
 	Kind       string `json:"kind"`
 	Root       string `json:"root"`
 	Past       []Cell `json:"past"`
@@ -608,6 +611,7 @@ func conjugateTable(verb Verb) (Table, error) {
 		table = verb.conjugateSound()
 	}
 	table.Form, table.Kind, table.Root = verb.Form, verb.kindName(), verb.RootText()
+	table.Category, table.Bab = Category(verb.Form), verb.bab()
 	table.PassivePast, table.PassivePresent = verb.conjugatePassive()
 	// Every form is written whole first; then the ta of form 8 takes in its first letter, and then each word is spelt.
 	table.forEachWord(func(word string) string { return spellWord(verb.assimilateFormEight(word)) })

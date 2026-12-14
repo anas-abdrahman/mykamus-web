@@ -2,24 +2,6 @@ import { useState } from 'react';
 
 import { type Declension, type Tasrif, type TasrifCell, type TasrifNote } from '../lib/types';
 
-const formNames = [
-    '',
-    'I',
-    'II',
-    'III',
-    'IV',
-    'V',
-    'VI',
-    'VII',
-    'VIII',
-    'IX',
-    'X',
-    'I ruba‘i',
-    'II ruba‘i',
-    'IV ruba‘i',
-    'XI',
-];
-
 const kindNames: Record<string, string> = {
     salim: 'Sahih salim',
     mahmuz: 'Mahmuz',
@@ -286,7 +268,12 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
             <header className="tasrif-head">
                 <h2>Tasrif</h2>
                 <div className="tasrif-chips">
-                    <span>Wazan {formNames[tasrif.form] ?? tasrif.form}</span>
+                    <span>{tasrif.category}</span>
+                    {tasrif.bab && (
+                        <span>
+                            Bab <b lang="ar">{tasrif.bab}</b>
+                        </span>
+                    )}
                     {tasrif.pattern && (
                         <span lang="ar" dir="rtl">
                             {tasrif.pattern}

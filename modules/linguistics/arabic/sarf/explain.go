@@ -96,8 +96,8 @@ func (verb Verb) patternNote(table Table) Note {
 		if name, ok := babNames[verb.babVowelsPair()]; ok {
 			text += " Ia thulathi mujarrad (tiga huruf akar tanpa tambahan) daripada bab " + name + ". Bab ditentukan oleh baris 'ain fi'il dalam madi dan mudari', dan ia perlu dihafal bersama kata kerja."
 		}
-	} else if !verb.isQuadriliteral() {
-		text += " Ia thulathi mazid: tiga huruf akar dengan huruf tambahan."
+	} else if category := Category(verb.Form); category != "" {
+		text += " Ia " + strings.ToLower(category[:1]) + category[1:] + "."
 	}
 	return Note{Rule: "Wazan dan bab", Text: text, Examples: []Example{show(table.Past[0].Text), show(table.Present[0].Text)}}
 }

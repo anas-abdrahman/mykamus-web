@@ -106,8 +106,7 @@ func Build(entries []Entry) *Index {
 		}
 		seenVerbs[written] = true
 		index.members[table.Root] = append(index.members[table.Root],
-			Member{EntryID: entry.ID, Label: "kata kerja wazan " + formName(table.Form), Form: table.Form,
-				Mizan: table.Pattern})
+			Member{EntryID: entry.ID, Label: verbLabel(table), Form: table.Form, Mizan: table.Pattern})
 		number := int32(len(index.entries))
 		index.entries = append(index.entries, entry)
 		added := map[string]bool{}
@@ -227,11 +226,13 @@ func (index *Index) Family(entryID int64) (root string, members []Member) {
 	return root, index.members[root]
 }
 
-// formName names a form as readers know it.
-func formName(form int) string {
-	names := map[int]string{1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X",
-		11: "I ruba'i", 12: "II ruba'i", 13: "IV ruba'i", 14: "XI"}
-	return names[form]
+// verbLabel names a verb as sarf books do: "kata kerja thulathi mujarrad, bab نَصَرَ".
+func verbLabel(table sarf.Table) string {
+	label := "kata kerja " + strings.ToLower(table.Category[:1]) + table.Category[1:]
+	if table.Bab != "" {
+		label += ", bab " + table.Bab
+	}
+	return label
 }
 
 // presentRank puts headwords that write the present (مع " - ") before those that write the past alone.
