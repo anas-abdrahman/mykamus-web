@@ -58,7 +58,7 @@ function Meanings({ entry, searchTerm }: { entry: Pick<Entry, 'malay' | 'english
 }
 
 /** Senses shown on a card before the rest are left to the word's page. */
-const sensesShown = 4;
+const sensesShown = 3;
 
 /** The senses of a word the dictionary wrote as several entries, numbered. */
 function SenseList({ entry, senses, searchTerm }: { entry: Entry; senses: Sense[]; searchTerm?: string }) {
@@ -69,21 +69,30 @@ function SenseList({ entry, senses, searchTerm }: { entry: Entry; senses: Sense[
             <ol className="entry-senses">
                 {shown.map((sense) => (
                     <li key={sense.id}>
-                        <span className="sense-number">{sense.position}</span>
-                        <div>
-                            {sense.form && sense.form !== entry.form && (
-                                <p className="sense-form" lang="ar" dir="rtl">
-                                    <Highlight text={sense.form} searchTerm={searchTerm} />
+                        <span className="sense-number">{sense.position}.</span>
+                        <div className="sense-meanings">
+                            {sense.malay && (
+                                <p className="sense-malay" lang="ms">
+                                    <Highlight text={sense.malay} searchTerm={searchTerm} />
                                 </p>
                             )}
-                            <Meanings entry={sense} searchTerm={searchTerm} />
+                            {sense.english && (
+                                <p className="sense-english" lang="en">
+                                    <Highlight text={sense.english} searchTerm={searchTerm} />
+                                </p>
+                            )}
                         </div>
+                        {sense.form && sense.form !== entry.form && (
+                            <span className="sense-form" lang="ar" dir="rtl">
+                                <Highlight text={sense.form} searchTerm={searchTerm} />
+                            </span>
+                        )}
                     </li>
                 ))}
             </ol>
             {senses.length > shown.length && (
                 <Link className="more-senses" href={`/word/${entry.slug}`}>
-                    {senses.length - shown.length} more meanings ›
+                    + {senses.length - shown.length} more {senses.length - shown.length === 1 ? 'meaning' : 'meanings'}
                 </Link>
             )}
         </>

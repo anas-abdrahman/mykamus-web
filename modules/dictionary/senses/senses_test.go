@@ -22,6 +22,10 @@ func TestGroups(t *testing.T) {
 		{ID: 51, Headword: "بَنْد", Malay: "Klausa"},
 		{ID: 60, Headword: "حَجَر", Malay: "Batu"},
 		{ID: 61, Headword: "حَجَر", Phrase: true, Malay: "Batu"},
+		{ID: 70, Headword: "طَيَّبَ اللهُ ثَرَاه", Phrase: true, Malay: "Semoga Allah Memberi Keamanan", English: "May God Rest Him In Peace"},
+		{ID: 71, Headword: "طَيَّبَ اللهُ ثَرَاهُ", Phrase: true, Malay: "Semoga Allah Memberi Keamanan", English: "May God Rest Him In Peace!"},
+		{ID: 80, Headword: "حَدَّ", Malay: "Membatasi"},
+		{ID: 81, Headword: "حَدّ", Malay: "Batas"},
 	}
 	groups := Groups(entries)
 	byMain := map[int64]Group{}
@@ -41,12 +45,16 @@ func TestGroups(t *testing.T) {
 	if got := byMain[40]; !slices.Equal(got.Senses, []int64{40, 41}) {
 		t.Errorf("a field's sense is a sense of the word: %+v", got)
 	}
-	for _, apart := range []int64{10, 11, 50, 51, 60, 61} {
+	// The case vowel at the end and the punctuation do not keep two entries apart: one is a copy.
+	if got := byMain[70]; got.Copies[71] != 70 {
+		t.Errorf("case vowel: %+v", got)
+	}
+	for _, apart := range []int64{10, 11, 50, 51, 60, 61, 80, 81} {
 		if _, grouped := byMain[apart]; grouped {
 			t.Errorf("%d grouped", apart)
 		}
 	}
-	if len(groups) != 4 {
+	if len(groups) != 5 {
 		t.Errorf("%d groups", len(groups))
 	}
 }
@@ -59,6 +67,34 @@ func TestReferencedIsKept(t *testing.T) {
 		{ID: 3, Headword: "سَلَام", Malay: "Salam", Referenced: true},
 	})
 	if len(groups) != 1 || !slices.Equal(groups[0].Senses, []int64{2, 3}) || groups[0].Copies[1] != 2 {
+		t.Errorf("%+v", groups)
+	}
+}
+
+// A spelling that leaves out some marks of another is the same word; one without any mark is left apart.
+func TestLessMarked(t *testing.T) {
+	groups := Groups([]Entry{
+		{ID: 1, Headword: "أَمَان", Malay: "Keamanan"},
+		{ID: 2, Headword: "أمَان", Malay: "Perlindungan"},
+		{ID: 3, Headword: "طُمَأْنِينَة", Malay: "Ketenangan"},
+		{ID: 4, Headword: "طُمَأْنِيْنَة", Malay: "Ketenteraman"},
+		{ID: 5, Headword: "بَنْد", Malay: "Klausa"},
+		{ID: 6, Headword: "بند", Malay: "Artikel"},
+		// عَلم has no fatha at its end, so it is not the verb عَلِمَ: it is عَلَم.
+		{ID: 7, Headword: "عَلَم", Malay: "Bendera"},
+		{ID: 8, Headword: "عَلِمَ", Malay: "Mengetahui"},
+		{ID: 9, Headword: "عَلم", Malay: "Tanda"},
+		// عِلْم stays apart from عَلَم: its kasra and sukun disagree.
+		{ID: 10, Headword: "عِلْم", Malay: "Ilmu"},
+		{ID: 11, Headword: "نَوْم", Malay: "Tidur"},
+		{ID: 12, Headword: "نَوَّم", Malay: "Menidurkan"},
+	})
+	byMain := map[int64][]int64{}
+	for _, group := range groups {
+		byMain[group.Main] = group.Senses
+	}
+	if !slices.Equal(byMain[1], []int64{1, 2}) || !slices.Equal(byMain[3], []int64{3, 4}) ||
+		!slices.Equal(byMain[7], []int64{7, 9}) || len(groups) != 3 {
 		t.Errorf("%+v", groups)
 	}
 }

@@ -94,7 +94,7 @@ function SenseIndex({ senses, current }: { senses: Sense[]; current: number }) {
                     const meanings = [sense.malay, sense.english].filter(Boolean).join(' · ');
                     return (
                         <li key={sense.id} className={sense.id === current ? 'current' : undefined}>
-                            <span className="sense-number">{sense.position}</span>
+                            <span className="sense-number">{sense.position}.</span>
                             {sense.id === current ? (
                                 <span aria-current="page">{meanings}</span>
                             ) : (

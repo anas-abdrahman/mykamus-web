@@ -2955,55 +2955,55 @@ main.wide,
 /* A word the dictionary wrote as several entries: its senses numbered, on a card and on its page. */
 .entry-senses {
     list-style: none;
-    margin: 8px 0 10px;
-    padding: 10px 0 0;
+    margin: 8px 0 6px;
+    padding: 4px 0 0;
     border-top: 1px dashed var(--line);
 }
 .entry-senses > li {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 2px 8px;
+    align-items: baseline;
+    padding: 8px 0;
 }
 .entry-senses > li + li {
-    margin-top: 12px;
-    padding-top: 12px;
     border-top: 1px solid var(--line);
 }
-.entry-senses > li > div {
-    flex: 1;
+.sense-number {
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+.sense-meanings {
     min-width: 0;
 }
-.entry-senses .entry-meanings {
+.sense-meanings p {
     margin: 0;
-    padding: 0;
-    border: 0;
+    overflow-wrap: anywhere;
 }
-.sense-number {
-    flex: none;
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
+.sense-malay {
+    font-weight: 600;
+    font-size: calc(1rem * var(--ts));
+}
+.sense-english {
     margin-top: 2px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 700;
+    color: var(--muted);
+    font-size: calc(0.92rem * var(--ts));
 }
 .sense-form {
-    margin: 0 0 6px;
+    max-width: 40vw;
     color: var(--primary);
+    text-align: right;
     font:
-        400 calc(1.1rem * var(--ts)) / 1.6 Amiri,
+        400 calc(1.05rem * var(--ts)) / 1.4 Amiri,
         serif;
 }
 .more-senses {
     display: inline-block;
-    margin: 0 0 10px 32px;
+    margin: 2px 0 10px 30px;
     color: var(--primary);
     font-weight: 600;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     text-decoration: none;
 }
 .sense-index ol {
@@ -3013,8 +3013,8 @@ main.wide,
 }
 .sense-index li {
     display: flex;
-    gap: 10px;
-    align-items: flex-start;
+    gap: 8px;
+    align-items: baseline;
     padding: 8px 10px;
     border-radius: 10px;
 }

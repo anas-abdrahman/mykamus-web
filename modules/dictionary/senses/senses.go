@@ -9,6 +9,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+
+	"app/modules/linguistics/arabic"
 )
 
 // Entry is what the grouping reads of a dictionary entry.
@@ -30,14 +33,154 @@ type Entry struct {
 // the word, so it does not keep the entry apart.
 var fieldLabel = regexp.MustCompile(`\[[^\]]*\]`)
 
-// Key is what entries that are one word share: the headword as written, with its marks, without a field label.
-// عِلْم and عَلَم are two words; so are بند and بَنْد, as a spelling without marks could be either.
+// Key is what entries that are one word share: the headword as written, with its marks, without a field label, the
+// punctuation, or the case vowel at the end of a word (طَيَّبَ اللهُ ثَرَاهُ is طَيَّبَ اللهُ ثَرَاه). عِلْم and عَلَم are two
+// words; so are بند and بَنْد, as a spelling without marks could be either. A fatha at the end is kept: حَدَّ the verb is
+// not حَدّ the noun.
 func Key(entry Entry) string {
-	key := strings.Join(strings.Fields(fieldLabel.ReplaceAllString(entry.Headword, " ")), " ")
+	words := strings.FieldsFunc(fieldLabel.ReplaceAllString(entry.Headword, " "), func(character rune) bool {
+		return unicode.IsSpace(character) || strings.ContainsRune("!؟?.«»\"", character)
+	})
+	for index, word := range words {
+		words[index] = withoutCaseVowel(word)
+	}
+	key := strings.Join(words, " ")
 	if entry.Phrase {
 		return "phrase " + key
 	}
 	return key
+}
+
+// joinLessMarked moves the entries of a spelling that leaves out marks into the one fuller spelling its marks fit, and
+// returns the keys left. Spellings are only compared with others of the same letters; one without any mark (بند) is
+// left apart, as it could be any of them.
+func joinLessMarked(keys []string, byKey map[string][]Entry) []string {
+	byLetters := map[string][]string{}
+	for _, key := range keys {
+		byLetters[lettersKey(key)] = append(byLetters[lettersKey(key)], key)
+	}
+	joined := map[string]bool{}
+	for _, spellings := range byLetters {
+		if len(spellings) < 2 {
+			continue
+		}
+		// The fullest spellings first: each is kept, or joined to one fuller already kept.
+		slices.SortStableFunc(spellings, func(a, b string) int { return markCount(b) - markCount(a) })
+		kept := []string{}
+		for _, spelling := range spellings {
+			fits := []string{}
+			for _, fuller := range kept {
+				if marksFit(spelling, fuller) {
+					fits = append(fits, fuller)
+				}
+			}
+			if len(fits) == 1 && markCount(spelling) > 0 {
+				byKey[fits[0]] = append(byKey[fits[0]], byKey[spelling]...)
+				joined[spelling] = true
+				continue
+			}
+			kept = append(kept, spelling)
+		}
+	}
+	return slices.DeleteFunc(keys, func(key string) bool { return joined[key] })
+}
+
+// spelledLetter is a letter of a key, its vowel and whether a shadda is on it.
+type spelledLetter struct {
+	letter, vowel  rune
+	shadda, marked bool
+}
+
+// spelledLetters reads a key letter by letter. A sukun on a long vowel (طُمَأْنِيْنَة, جُوْن) is a writer's habit, not a
+// mark of the word, and is left out; on a waw or ya after a fatha (نَوْم) it is the word's.
+func spelledLetters(key string) []spelledLetter {
+	letters := []spelledLetter{}
+	for _, character := range key {
+		if !arabic.IsMark(character) {
+			letters = append(letters, spelledLetter{letter: character})
+			continue
+		}
+		if len(letters) == 0 {
+			continue
+		}
+		last := &letters[len(letters)-1]
+		switch {
+		case character == arabic.Shadda:
+			last.shadda, last.marked = true, true
+		case character == arabic.Sukun && isLongVowel(letters):
+		default:
+			last.vowel, last.marked = character, true
+		}
+	}
+	return letters
+}
+
+// isLongVowel says whether the last letter read is a long vowel: an alif, a waw after a damma or a ya after a kasra.
+func isLongVowel(letters []spelledLetter) bool {
+	last := letters[len(letters)-1]
+	before := rune(0)
+	if len(letters) > 1 {
+		before = letters[len(letters)-2].vowel
+	}
+	return last.letter == arabic.Alif || last.letter == arabic.Waw && before == arabic.Damma ||
+		last.letter == arabic.Ya && before == arabic.Kasra
+}
+
+// lettersKey is a key without its marks.
+func lettersKey(key string) string {
+	return strings.Map(func(character rune) rune {
+		if arabic.IsMark(character) {
+			return -1
+		}
+		return character
+	}, key)
+}
+
+// markCount is how many letters of a key carry a mark.
+func markCount(key string) int {
+	count := 0
+	for _, one := range spelledLetters(key) {
+		if one.marked {
+			count++
+		}
+	}
+	return count
+}
+
+// marksFit says whether every mark of a spelling is the fuller spelling's, letter by letter. The vowel at the end of a
+// word must be the same on both, as the case vowels are already taken off: a fatha there makes a verb (حَدَّ), which
+// حَدّ the noun is not.
+func marksFit(spelling, fuller string) bool {
+	mine, theirs := spelledLetters(spelling), spelledLetters(fuller)
+	if len(mine) != len(theirs) {
+		return false
+	}
+	for index, one := range mine {
+		other := theirs[index]
+		wordEnd := index == len(mine)-1 || mine[index+1].letter == ' '
+		if wordEnd && one.vowel != other.vowel {
+			return false
+		}
+		// A letter written with a mark says whether it has a shadda: نَوْم is not نَوَّم.
+		if one.vowel != 0 && one.vowel != other.vowel || one.marked && one.shadda != other.shadda {
+			return false
+		}
+	}
+	return true
+}
+
+// caseVowels are the vowels a noun's case writes at its end.
+const caseVowels = string(arabic.Damma) + string(arabic.Kasra) + string(arabic.Dammatan) + string(arabic.Kasratan) +
+	string(arabic.Sukun)
+
+// withoutCaseVowel takes off the case vowel written on a word's last letter, keeping a shadda there.
+func withoutCaseVowel(word string) string {
+	letters := []rune(word)
+	end := len(letters)
+	for end > 0 && strings.ContainsRune(caseVowels, letters[end-1]) {
+		end--
+	}
+	return string(letters[:end])
 }
 
 // Group is one word written as several entries.
@@ -63,7 +206,9 @@ const (
 	Mixed = "mixed"
 )
 
-// Groups finds the words written as more entries than one, in the order of their first entry.
+// Groups finds the words written as more entries than one, in the order of their first entry. Entries written alike
+// are one word; so is a spelling that leaves out some marks of another (أمَان of أَمَان), when no mark disagrees and it
+// fits only that one.
 func Groups(entries []Entry) []Group {
 	byKey := map[string][]Entry{}
 	keys := []string{}
@@ -77,6 +222,7 @@ func Groups(entries []Entry) []Group {
 		}
 		byKey[key] = append(byKey[key], entry)
 	}
+	keys = joinLessMarked(keys, byKey)
 	groups := []Group{}
 	for _, key := range keys {
 		members := byKey[key]
@@ -143,6 +289,13 @@ func meaningList(text string) string {
 	for _, meaning := range strings.FieldsFunc(strings.ToLower(text), func(character rune) bool {
 		return character == ';' || character == ','
 	}) {
+		// "May God rest him in peace!" is "May God rest him in peace".
+		meaning = strings.Map(func(character rune) rune {
+			if unicode.IsLetter(character) || unicode.IsDigit(character) {
+				return character
+			}
+			return ' '
+		}, meaning)
 		if trimmed := strings.Join(strings.Fields(meaning), " "); trimmed != "" {
 			meanings = append(meanings, trimmed)
 		}
