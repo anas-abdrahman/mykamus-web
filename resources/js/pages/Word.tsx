@@ -125,6 +125,43 @@ function Notes({ notes }: { notes: TasrifNote[] }) {
     );
 }
 
+/** The present and the imperative with the emphatic nun: heavy (thaqilah) and light (khafifah). */
+function EmphaticTable({ emphatic }: { emphatic: NonNullable<Tasrif['emphatic']> }) {
+    const light = new Map(emphatic.present_light.map((cell) => [cell.person.key, cell.text]));
+    const imperative = new Map(emphatic.imperative.map((cell) => [cell.person.key, cell.text]));
+    const imperativeLight = new Map(emphatic.imperative_light.map((cell) => [cell.person.key, cell.text]));
+
+    return (
+        <>
+            <p className="tasrif-about">With the emphatic nun (nun taukid), as after the lam of an oath: لَـ…</p>
+            <div className="tasrif-scroll">
+                <table lang="ar" dir="rtl">
+                    <thead>
+                        <tr>
+                            <th scope="col">الضمير</th>
+                            <th scope="col">المضارع (الثقيلة)</th>
+                            <th scope="col">المضارع (الخفيفة)</th>
+                            <th scope="col">الأمر (الثقيلة)</th>
+                            <th scope="col">الأمر (الخفيفة)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {emphatic.present.map((cell) => (
+                            <tr key={cell.person.key}>
+                                <th scope="row">{cell.person.arabic}</th>
+                                <td>{cell.text}</td>
+                                <td>{light.get(cell.person.key) ?? ''}</td>
+                                <td>{imperative.get(cell.person.key) ?? ''}</td>
+                                <td>{imperativeLight.get(cell.person.key) ?? ''}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </>
+    );
+}
+
 /** The conjugation of a verb. It is made by rules and says so until a teacher has checked them. */
 function Conjugation({ tasrif }: { tasrif: Tasrif }) {
     const imperative = new Map(tasrif.imperative.map((cell) => [cell.person.key, cell.text]));
@@ -261,6 +298,7 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                     </div>
                 </>
             )}
+            {tasrif.emphatic && tasrif.emphatic.present.length > 0 && <EmphaticTable emphatic={tasrif.emphatic} />}
             <dl className="tasrif-nouns">
                 {nouns.map(([name, text]) => (
                     <div key={name}>

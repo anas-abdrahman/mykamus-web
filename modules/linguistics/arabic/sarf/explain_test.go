@@ -12,7 +12,8 @@ import (
 func allForms(table Table) []string {
 	forms := []string{table.Active, table.Passive, table.Noun, table.Place, table.Instance, table.Manner, table.Elative}
 	for _, cells := range [][]Cell{table.Past, table.Present, table.Imperative, table.Subjunctive, table.Jussive,
-		table.PassivePast, table.PassivePresent} {
+		table.PassivePast, table.PassivePresent, table.Emphatic.Present, table.Emphatic.PresentLight,
+		table.Emphatic.Imperative, table.Emphatic.ImperativeLight} {
 		for _, cell := range cells {
 			forms = append(forms, cell.Text)
 		}

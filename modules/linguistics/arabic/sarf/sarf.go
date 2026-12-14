@@ -190,6 +190,9 @@ type Table struct {
 	// Notes say, in plain Malay, why the verb is conjugated as it is, with examples from this table.
 	Notes []Note `json:"notes"`
 
+	// Emphatic is the present and the imperative with the emphatic nun (لَيَكْتُبَنَّ، اُكْتُبَنَّ).
+	Emphatic Emphatic `json:"emphatic"`
+
 	// Line is the tasrif istilahi, one word after the other.
 	Line []Part `json:"line,omitempty"`
 
@@ -594,5 +597,6 @@ func conjugateTable(verb Verb) (Table, error) {
 	// Every form is written whole first; then the ta of form 8 takes in its first letter, and then each word is spelt.
 	table.forEachWord(func(word string) string { return spellWord(verb.assimilateFormEight(word)) })
 	verb.addMoods(&table)
+	verb.addEmphatic(&table)
 	return table, nil
 }

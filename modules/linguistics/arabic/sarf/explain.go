@@ -77,6 +77,9 @@ func (verb Verb) explain(table Table) []Note {
 	}
 	notes = append(notes, verb.kindNotes(table)...)
 	notes = append(notes, verb.imperativeNote(table), verb.moodNote(table))
+	if len(table.Emphatic.Present) > 0 {
+		notes = append(notes, emphaticNote(table))
+	}
 	if len(table.PassivePast) > 0 {
 		notes = append(notes, verb.passiveNote(table))
 	}
@@ -279,4 +282,22 @@ func (verb Verb) nounNote(table Table) Note {
 		}
 	}
 	return Note{Rule: "Kata nama daripada kata kerja", Text: text, Examples: examples}
+}
+
+// emphaticNote explains the emphatic nun with forms of the verb's own table.
+func emphaticNote(table Table) Note {
+	examples := []Example{}
+	for _, personKey := range []string{"3ms", "3mp", "2fs", "3fp"} {
+		if before, after := cellOf(table.Present, personKey), cellOf(table.Emphatic.Present, personKey); after != "" {
+			examples = append(examples, Example{Before: before, After: after})
+		}
+	}
+	if imperative := cellOf(table.Emphatic.Imperative, "2ms"); imperative != "" {
+		examples = append(examples, Example{Before: cellOf(table.Imperative, "2ms"), After: imperative})
+	}
+	return Note{
+		Rule:     "Nun taukid",
+		Text:     "Nun taukid menguatkan mudari' (selalunya selepas lam sumpah: لَيَفْعَلَنَّ) dan amr. Nun berat (thaqilah) bersyaddah, nun ringan (khafifah) bersukun. Ia dibina daripada mudari' mansub: bagi seorang dan dua orang, baris akhirnya fathah atau alif; bagi jamak lelaki, wau jamak gugur dan tinggal dhammah; bagi seorang perempuan, ya gugur dan tinggal kasrah; bagi jamak perempuan, alif ditambah sebelum nun. Nun ringan tidak dipakai bagi dua orang dan jamak perempuan.",
+		Examples: examples,
+	}
 }
