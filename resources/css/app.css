@@ -503,7 +503,7 @@ main {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 12px;
+    gap: 0 8px;
 }
 .entry-arabic {
     color: var(--text);
@@ -511,6 +511,9 @@ main {
         400 calc(1.6rem * var(--ts)) / 1.6 Amiri,
         serif;
     overflow-wrap: anywhere;
+}
+.entry-forms::before {
+    content: ': ';
 }
 .entry-forms {
     color: var(--muted);
