@@ -2,6 +2,7 @@ package dictionary
 
 import (
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -75,10 +76,11 @@ func (d *Dictionary) graph(language Language) *synonymGraph {
 	return d.synonymGraphs[language]
 }
 
-// Synonyms are the meanings nearest a Malay or English search, nearest first.
+// Synonyms are the meanings nearest a Malay or English search, or the Arabic words nearest an Arabic one, nearest
+// first.
 func (d *Dictionary) Synonyms(query string, language Language) []Synonym {
 	if language == Arabic {
-		return nil
+		return d.arabicSynonyms(query)
 	}
 	graph := d.graph(language)
 	searched := strings.Join(strings.Fields(NormalizeLatin(query)), " ")
@@ -150,4 +152,97 @@ func (d *Dictionary) bySynonyms(synonyms []Synonym, found map[*Entry]bool) ([]*E
 		}
 	}
 	return entries, nearness
+}
+
+// The rules an Arabic synonym meets.
+const (
+	// fewestShared is how many meanings, at least, two Arabic words share.
+	fewestShared = 2
+	// wordsSearched is how many of the words an Arabic search names are compared.
+	wordsSearched = 3
+)
+
+// arabicSynonyms are the Arabic words that share most meanings, Malay and English, with the words an Arabic search
+// names: سِلْم and صُلْح for سَلَام. A word's meanings are those of all its senses.
+func (d *Dictionary) arabicSynonyms(query string) []Synonym {
+	needle := newArabicNeedle(query)
+	searched := map[int64]bool{}
+	for _, entry := range d.rankArabic(query) {
+		if tier, _ := arabicMatch(entry, needle); tier > 1 || len(searched) == wordsSearched {
+			break
+		}
+		searched[d.MainOf(entry).ID] = true
+	}
+	if len(searched) == 0 {
+		return nil
+	}
+	mine := map[string]bool{}
+	for word := range searched {
+		for meaning := range d.meaningSet(d.Find(word)) {
+			mine[meaning] = true
+		}
+	}
+	shared := map[int64]int{}
+	for meaning := range mine {
+		language, text, _ := strings.Cut(meaning, " ")
+		for _, index := range d.graph(Language(language)).entriesOf[text] {
+			main := d.MainOf(&d.entries[index])
+			// A phrase is not a word to search for instead.
+			if !searched[main.ID] && !main.Phrase {
+				shared[main.ID]++
+			}
+		}
+	}
+	found := []Synonym{}
+	for word, count := range shared {
+		if count < fewestShared {
+			continue
+		}
+		entry := d.Find(word)
+		theirs := d.meaningSet(entry)
+		nearness := float64(count) / math.Sqrt(float64(len(mine))*float64(len(theirs)))
+		if nearness >= weakestSynonym {
+			found = append(found, Synonym{Text: wordOf(entry.Arabic), Nearness: math.Round(nearness*100) / 100})
+		}
+	}
+	slices.SortFunc(found, func(a, b Synonym) int {
+		if a.Nearness != b.Nearness {
+			return int(math.Copysign(1, b.Nearness-a.Nearness))
+		}
+		return strings.Compare(a.Text, b.Text)
+	})
+	found = slices.CompactFunc(found, func(a, b Synonym) bool { return a.Text == b.Text })
+	return found[:min(len(found), mostSynonyms)]
+}
+
+// meaningSet is every short meaning of a word, in Malay and English, over all its senses, each as "ms keamanan".
+func (d *Dictionary) meaningSet(entry *Entry) map[string]bool {
+	senses := d.sensesOf[entry.ID]
+	if len(senses) == 0 {
+		senses = []*Entry{entry}
+	}
+	set := map[string]bool{}
+	for _, sense := range senses {
+		for _, language := range []Language{Malay, English} {
+			for _, meaning := range meaningsOf(sense.searchText(language)) {
+				set[string(language)+" "+meaning] = true
+			}
+		}
+	}
+	return set
+}
+
+// pluralAfter starts a note of the plural after a word: بَيْرَق ج: بَيَارِق.
+var pluralAfter = regexp.MustCompile(`\s(ج|جـ|ج\.|جمع)\s*:.*$`)
+
+// wordOf is the word of a headword, as a search for it is typed: before its present, without notes in brackets or of
+// the plural.
+func wordOf(headword string) string {
+	word, _, _ := strings.Cut(headword, " - ")
+	word = pluralAfter.ReplaceAllString(word, "")
+	word = strings.TrimSpace(bracketedNote.ReplaceAllString(word, " "))
+	if first, _, found := strings.Cut(word, "،"); found {
+		word = first
+	}
+	return strings.Join(strings.Fields(word), " ")
 }

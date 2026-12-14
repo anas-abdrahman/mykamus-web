@@ -3029,6 +3029,12 @@ main.wide,
     .chip {
         text-transform: capitalize;
     }
+
+    .chip[lang='ar'] {
+        font:
+            400 calc(1.15rem * var(--ts)) / 1.4 Amiri,
+            serif;
+    }
 }
 
 /* On a result card the phrases stand alone: no box, no title, a line above. */

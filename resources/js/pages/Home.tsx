@@ -266,6 +266,8 @@ export default function Home({
                                     href="/"
                                     data={{ query: synonym.text, language }}
                                     title={`Given together with “${query}” · ${Math.round(synonym.nearness * 100)}%`}
+                                    lang={language === 'ar' ? 'ar' : undefined}
+                                    dir={language === 'ar' ? 'rtl' : undefined}
                                 >
                                     {synonym.text}
                                 </Link>

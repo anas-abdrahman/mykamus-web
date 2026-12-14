@@ -253,3 +253,17 @@ func TestRelevanceOfFewMeanings(t *testing.T) {
 		t.Errorf("%v %v", ids(got), scores)
 	}
 }
+
+// An Arabic word's synonyms are the Arabic words that share its meanings.
+func TestArabicSynonyms(t *testing.T) {
+	words := New([]Record{
+		record(1, "سلام", models.Content{Arabic: "سَلَام", Malay: "Keamanan, Perdamaian, Salam", English: "Peace"}),
+		record(2, "سلم", models.Content{Arabic: "سِلْم", Malay: "Keamanan, Perdamaian", English: "Peace"}),
+		record(3, "صلح", models.Content{Arabic: "صُلْح", Malay: "Perdamaian", English: "Peace, Reconciliation"}),
+		record(4, "كتاب", models.Content{Arabic: "كِتَاب", Malay: "Buku", English: "Book"}),
+	})
+	synonyms := words.Synonyms("سلام", Arabic)
+	if len(synonyms) != 2 || synonyms[0].Text != "سِلْم" || synonyms[1].Text != "صُلْح" {
+		t.Errorf("%+v", synonyms)
+	}
+}
