@@ -71,9 +71,29 @@ func TestSeedFile(t *testing.T) {
 
 func TestOfTheDay(t *testing.T) {
 	words := sample()
-	day := time.Date(2026, 12, 14, 1, 0, 0, 0, time.UTC)
-	if first, later := words.OfTheDay(day), words.OfTheDay(day.Add(22*time.Hour)); first == nil || first != later {
+	day := time.Date(2026, 12, 14, 0, 1, 0, 0, malaysia)
+	if first, later := words.OfTheDay(day), words.OfTheDay(day.Add(23*time.Hour+58*time.Minute)); first == nil || first != later {
 		t.Errorf("the word changes during the day: %v, %v", first, later)
+	}
+}
+
+// The day starts at midnight in Malaysia. It used to start at 8 in the morning, when it does in UTC.
+func TestTheDayStartsAtMidnightInMalaysia(t *testing.T) {
+	at := func(day, hour, minute int) uint64 {
+		return dayNumber(time.Date(2026, 12, day, hour, minute, 0, 0, malaysia))
+	}
+	if at(14, 7, 59) != at(14, 8, 1) {
+		t.Error("the day changes at 8 in the morning")
+	}
+	if at(14, 0, 1) != at(14, 23, 59) {
+		t.Error("the day changes before midnight")
+	}
+	if at(14, 23, 59)+1 != at(15, 0, 1) {
+		t.Error("the day does not change at midnight")
+	}
+	// The time zone the server keeps does not matter.
+	if at(14, 9, 0) != dayNumber(time.Date(2026, 12, 14, 1, 0, 0, 0, time.UTC)) {
+		t.Error("the same moment counts as two days")
 	}
 }
 
