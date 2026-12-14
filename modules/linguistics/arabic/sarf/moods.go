@@ -93,11 +93,23 @@ func (verb Verb) jussiveOf(personKey, present string) string {
 // prohibitionParticle is لَا with its fatha and the space after it.
 var prohibitionParticle = string([]rune{arabic.Lam, arabic.Fatha, arabic.Alif, ' '})
 
+// respell seats every hamza of a word again, after a mood changed the vowels around it: يَجِيءُ becomes يَجِئْ.
+func respell(word string) string {
+	characters := []rune(word)
+	for index, character := range characters {
+		if arabic.IsHamza(character) {
+			characters[index] = arabic.Hamza
+		}
+	}
+	return spellWord(string(characters))
+}
+
 // addMoods writes the subjunctive, the jussive and the prohibition of a conjugated verb.
 func (verb Verb) addMoods(table *Table) {
 	for _, cell := range table.Present {
-		table.Subjunctive = append(table.Subjunctive, Cell{cell.Person, verb.subjunctiveOf(cell.Person.Key, cell.Text)})
-		jussive := verb.jussiveOf(cell.Person.Key, cell.Text)
+		subjunctive := respell(verb.subjunctiveOf(cell.Person.Key, cell.Text))
+		table.Subjunctive = append(table.Subjunctive, Cell{cell.Person, subjunctive})
+		jussive := respell(verb.jussiveOf(cell.Person.Key, cell.Text))
 		table.Jussive = append(table.Jussive, Cell{cell.Person, jussive})
 		if slices.Contains(secondPersonKeys, cell.Person.Key) {
 			table.Prohibition = append(table.Prohibition, Cell{cell.Person, prohibitionParticle + jussive})

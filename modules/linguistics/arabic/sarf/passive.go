@@ -128,6 +128,9 @@ func (verb Verb) ajwafPassive() (past, present []Cell) {
 func (verb Verb) naqisPassive() (past, present []Cell) {
 	pastStem := withoutLastVowel(verb.passivePastStem())
 	presentStem := withoutLastVowel(verb.presentStem(arabic.Fatha))
+	if verb.DropsHamza {
+		presentStem = string(verb.firstLetter()) // يُرَى
+	}
 	past = cellsWithEndings(func(int) string { return pastStem }, naqisPastEndings[unknownWeakLetter])
 	present = cellsWithEndings(func(personIndex int) string {
 		return compose(passivePrefix(Persons[personIndex].Key), presentStem)

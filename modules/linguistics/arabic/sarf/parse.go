@@ -146,6 +146,10 @@ func readBareTriliteral(past, present []letter) Verb {
 			// وَقَى يَقِي، وَلِيَ يَلِي: lafif mafruq, which loses its waw in the present as mithal verbs do.
 			verb.DropsWaw = true
 			verb.PresentVowel = presentVowelByLastLetter[present[2].character]
+		case presentStartsWithYa && presentLength == 3 && middle == arabic.Hamza:
+			// رَأَى يَرَى: the present loses the hamza.
+			verb.DropsHamza = true
+			verb.PresentVowel = presentVowelByLastLetter[present[2].character]
 		}
 	case first == arabic.Waw:
 		// وَعَدَ يَعِدُ، وَجِلَ يَوْجَلُ

@@ -30,7 +30,8 @@ func (verb Verb) checkMithal() error {
 
 // checkAjwaf: قَالَ يَقُولُ (waw), بَاعَ يَبِيعُ (ya), خَافَ يَخَافُ (fatha: waw or ya, not shown).
 func (verb Verb) checkAjwaf() error {
-	if verb.Form != 1 || isWeakOrHamza(verb.firstLetter()) || isWeakOrHamza(verb.lastLetter()) {
+	// A hamza last is welcome (جَاءَ، شَاءَ، سَاءَ); first it is not, as no such verb is in use.
+	if verb.Form != 1 || isWeakOrHamza(verb.firstLetter()) || isWeakRootLetter(verb.lastLetter()) {
 		return ErrWeak
 	}
 	switch {
@@ -50,8 +51,10 @@ func (verb Verb) checkNaqis() error {
 	first, middle := verb.firstLetter(), verb.middleLetter()
 	isMafruq := first == arabic.Waw && verb.DropsWaw
 	isMaqrun := middle == arabic.Waw
-	if verb.Form != 1 || (isWeakOrHamza(first) && !isMafruq) || (isWeakOrHamza(middle) && !isMaqrun) ||
-		(isMafruq && isMaqrun) {
+	// A hamza is welcome (أَتَى يَأْتِي، رَأَى); رَأَى alone drops it in the present, as only it is heard so.
+	seesWithoutHamza := verb.Root == [3]rune{arabic.Ra, arabic.Hamza, arabic.Ya}
+	if verb.Form != 1 || (isWeakRootLetter(first) && !isMafruq) || (isWeakRootLetter(middle) && !isMaqrun) ||
+		(isMafruq && isMaqrun) || (verb.DropsHamza && !seesWithoutHamza) {
 		return ErrWeak
 	}
 	if first == middle {
@@ -131,6 +134,10 @@ func (verb Verb) conjugateAjwaf() Table {
 		}
 	}
 	table.Active = compose(first, arabic.Fatha, arabic.Alif, arabic.Hamza, arabic.Kasra, last)
+	if last == arabic.Hamza {
+		// جَائِئٌ is not said: its last hamza turns weak and the word ends like a naqis one (qalb): جَاءٍ، شَاءٍ.
+		table.Active = compose(first, arabic.Fatha, arabic.Alif, arabic.Hamza, arabic.Kasratan)
+	}
 	switch verb.middleLetter() {
 	case arabic.Waw:
 		table.Passive = compose(arabic.Mim, arabic.Fatha, first, arabic.Damma, arabic.Waw, last)
@@ -175,6 +182,9 @@ func (verb Verb) conjugateNaqis() Table {
 			if verb.DropsWaw {
 				return compose(presentPrefix(personIndex), middle)
 			}
+			if verb.DropsHamza {
+				return compose(presentPrefix(personIndex), first)
+			}
 			return compose(presentPrefix(personIndex), first, arabic.Sukun, middle)
 		}, naqisPresentEndings[verb.PresentVowel]),
 	}
@@ -187,6 +197,9 @@ func (verb Verb) conjugateNaqis() Table {
 	imperativeStem := compose(arabic.Alif, waslVowel, first, arabic.Sukun, middle)
 	if verb.DropsWaw {
 		imperativeStem = string(middle)
+	}
+	if verb.DropsHamza {
+		imperativeStem = string(first) // رَ، رَيَا، رَوْا
 	}
 	table.Imperative = imperativeCells(imperativeStem, naqisImperativeEndings[verb.PresentVowel])
 	table.Active = compose(first, arabic.Fatha, arabic.Alif, middle, arabic.Kasratan)

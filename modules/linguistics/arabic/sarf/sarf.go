@@ -63,6 +63,8 @@ type Verb struct {
 	// FirstLetterUnknown says the first root letter was taken into the ta of form 8 (اِتَّصَلَ، اِتَّخَذَ), so the
 	// headword does not show whether it was a waw, a ya, a ta or a hamza. It is conjugated alike either way.
 	FirstLetterUnknown bool
+	// DropsHamza says that the present of رَأَى loses its hamza: يَرَى، رَ، يُرَى, while its past keeps it (رَأَيْتُ).
+	DropsHamza bool
 }
 
 // isQuadriliteral reports whether the verb has a four-letter root.

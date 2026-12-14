@@ -42,7 +42,8 @@ func (verb Verb) checkAjwafDerived() error {
 	if !slices.Contains(ajwafDerivedForms, verb.Form) {
 		return ErrForm
 	}
-	if isWeakOrHamza(verb.firstLetter()) || isWeakOrHamza(verb.lastLetter()) {
+	// A hamza last is welcome (أَسَاءَ يُسِيءُ، أَضَاءَ).
+	if isWeakOrHamza(verb.firstLetter()) || isWeakRootLetter(verb.lastLetter()) {
 		return ErrWeak
 	}
 	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
@@ -62,7 +63,8 @@ func (verb Verb) checkNaqisDerived() error {
 	first, middle := verb.firstLetter(), verb.middleLetter()
 	firstKept := verb.keepsWeakLetter(0)
 	middleKept := middle == arabic.Waw
-	if (isWeakOrHamza(first) && !firstKept) || (isWeakOrHamza(middle) && !middleKept) || (firstKept && middleKept) {
+	// A hamza first or in the middle is welcome (تَأَدَّى، اِرْتَأَى).
+	if (isWeakRootLetter(first) && !firstKept) || (isWeakRootLetter(middle) && !middleKept) || (firstKept && middleKept) {
 		return ErrWeak
 	}
 	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {

@@ -85,6 +85,11 @@ func hamzaSeat(wordLetters []letter, index int) rune {
 	}
 	previousLetter := wordLetters[index-1]
 	previousVowel := previousLetter.vowelMark() // 0 after a sukun or a long vowel
+	// A hamza with the tanwin of kasra was in the middle of the word before its last weak letter dropped (مُرْتَئِي is
+	// مُرْتَئٍ), so it sits on a ya; after a long alif it stays on the line (رَاءٍ، جَاءٍ).
+	if wordLetters[index].hasMark(arabic.Kasratan) && !previousLetter.isLongVowel() {
+		return arabic.HamzaOnYa
+	}
 	if index == len(wordLetters)-1 {
 		// At the end of a word the vowel before decides.
 		switch previousVowel {
