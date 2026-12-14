@@ -108,12 +108,15 @@ export default function EntryCard({
     index = 0,
     searchTerm,
     examples,
+    relevance,
 }: {
     entry: Entry;
     index?: number;
     searchTerm?: string;
     /** The first phrases built on the word, shown under it. */
     examples?: Examples;
+    /** How near the entry is to the search, in percent. */
+    relevance?: number;
 }) {
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const [heartClicks, setHeartClicks] = useState(0);
@@ -122,6 +125,16 @@ export default function EntryCard({
         <article className="card entry" style={{ '--i': index } as CSSProperties}>
             {/* The headword and its other forms on one line, the forms smaller after it. */}
             <div className="entry-head" lang="ar" dir="rtl">
+                {relevance !== undefined && (
+                    <span
+                        className={`relevance ${relevance >= 90 ? 'high' : relevance >= 60 ? 'mid' : 'low'}`}
+                        lang="en"
+                        dir="ltr"
+                        title="How near this word is to your search"
+                    >
+                        {relevance}% match
+                    </span>
+                )}
                 <Link className="entry-arabic" href={`/word/${entry.slug}`}>
                     <Highlight text={entry.arabic} searchTerm={searchTerm} />
                 </Link>

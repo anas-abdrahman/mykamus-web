@@ -27,6 +27,8 @@ type Props = {
     results: Entry[];
     /** The first phrases of each word in the results, by its id. */
     examples: Record<number, Examples>;
+    /** How near each result is to the search, in percent, by its id. */
+    relevance: Record<number, number>;
     result_count: number;
     next_offset: number | null;
     alternatives: { code: Lang; label: string; count: number }[];
@@ -51,6 +53,7 @@ export default function Home({
     language,
     results,
     examples: firstExamples,
+    relevance: firstRelevance,
     result_count: resultCount,
     next_offset: firstNextOffset,
     alternatives,
@@ -62,6 +65,7 @@ export default function Home({
     const hasSearched = query !== '';
     const [shownEntries, setShownEntries] = useState(results);
     const [phraseExamples, setPhraseExamples] = useState(firstExamples);
+    const [relevance, setRelevance] = useState(firstRelevance);
     const [nextOffset, setNextOffset] = useState(firstNextOffset);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [isPinned, setIsPinned] = useState(false);
@@ -103,12 +107,14 @@ export default function Home({
                     response.json() as Promise<{
                         results: Entry[];
                         examples?: Record<number, Examples>;
+                        relevance?: Record<number, number>;
                         next_offset: number | null;
                     }>,
             )
             .then((page) => {
                 setShownEntries((current) => [...current, ...page.results]);
                 setPhraseExamples((current) => ({ ...current, ...page.examples }));
+                setRelevance((current) => ({ ...current, ...page.relevance }));
                 setNextOffset(page.next_offset);
             })
             .finally(() => setIsLoadingMore(false));
@@ -256,6 +262,7 @@ export default function Home({
                                 index={index % 30}
                                 searchTerm={query}
                                 examples={phraseExamples[entry.id]}
+                                relevance={relevance[entry.id]}
                             />
                         ))}
                         {nextOffset !== null && (

@@ -256,28 +256,14 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 		return []*Entry{}
 	}
 
-	type hit struct {
-		tier, length int
-		entry        *Entry
-	}
-	var hits []hit
+	var found []*Entry
 	for i := range d.entries {
 		entry := &d.entries[i]
-		haystack := entry.searchText(language)
-		if tier, ok := matchTier(haystack, needle, language); ok {
-			hits = append(hits, hit{tier, len(haystack), entry})
+		if _, ok := matchTier(entry.searchText(language), needle, language); ok {
+			found = append(found, entry)
 		}
 	}
-
-	slices.SortFunc(hits, func(a, b hit) int {
-		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
-	})
-
-	entries := make([]*Entry, len(hits))
-	for i, found := range hits {
-		entries[i] = found.entry
-	}
-	return entries
+	return d.byRelevance(found, query, language)
 }
 
 // rankArabic ranks the entries an Arabic search meets. An entry met only by its other forms and synonyms (شَوْكَة, which
@@ -313,14 +299,11 @@ func (d *Dictionary) rankArabic(query string) []*Entry {
 	case better:
 		hits = slices.DeleteFunc(hits, func(found hit) bool { return found.tier == insideWord })
 	}
-	slices.SortFunc(hits, func(a, b hit) int {
-		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
-	})
 	entries := make([]*Entry, len(hits))
 	for index, found := range hits {
 		entries[index] = found.entry
 	}
-	return entries
+	return d.byRelevance(entries, query, Arabic)
 }
 
 // matchTier ranks a match: 0 exact, 1 a whole meaning equals it, 2 starts with it, 3 a word starts with it, 4 contains it.

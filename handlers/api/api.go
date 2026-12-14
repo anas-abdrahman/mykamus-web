@@ -142,8 +142,11 @@ func Search(r *web.Request) *web.Response {
 		NextOffset *int                `json:"next_offset"`
 		Results    []word              `json:"results"`
 		Examples   map[int64]examples  `json:"examples,omitempty"`
-	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil}
+		// Relevance is, for a grouped search, how near each result is to the search, in percent.
+		Relevance map[int64]int `json:"relevance,omitempty"`
+	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil, nil}
 	if grouped {
+		answer.Relevance = s.words.Relevance(entries, query, language)
 		answer.Examples = map[int64]examples{}
 		for id, found := range s.words.ExamplesOf(entries, query, language, examplesShown) {
 			answer.Examples[id] = examples{found.Total, s.wordsOf(found.Items)}

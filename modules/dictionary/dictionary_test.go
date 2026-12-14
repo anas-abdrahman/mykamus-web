@@ -195,3 +195,21 @@ func TestSearchWithMarks(t *testing.T) {
 		t.Errorf("بأس without marks: %v", ids(got))
 	}
 }
+
+// A meaning that is the word searched is nearer than one that says more besides it, and a phrase is less near.
+func TestRelevance(t *testing.T) {
+	words := New([]Record{
+		record(1, "امن", models.Content{Arabic: "أَمْن", Malay: "Keamanan", English: "Security"}),
+		record(2, "امني", models.Content{Arabic: "أَمْنِيّ", Malay: "Berkaitan Dengan Keamanan", English: "Security"}),
+		record(3, "طيب الله ثراه", models.Content{Arabic: "طَيَّبَ اللهُ ثَرَاه", Malay: "Semoga Allah Memberi Keamanan"}),
+		record(4, "سلام", models.Content{Arabic: "سَلَام", Malay: "Salam, Keamanan", English: "Peace"}),
+	})
+	got, _ := words.Search("keamanan", Malay, 0, 10)
+	if !slices.Equal(ids(got), []int64{1, 4, 2, 3}) {
+		t.Errorf("order: %v", ids(got))
+	}
+	scores := words.Relevance(got, "keamanan", Malay)
+	if scores[1] != 100 || scores[4] >= 100 || scores[2] >= scores[4] || scores[3] >= scores[2] {
+		t.Errorf("scores: %v", scores)
+	}
+}

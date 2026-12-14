@@ -3029,3 +3029,28 @@ main.wide,
 .sense-index a:hover {
     color: var(--primary);
 }
+
+/* How near a result is to the search, at the far end of its headword line. */
+.relevance {
+    order: 99;
+    margin-inline-start: auto;
+    align-self: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font:
+        700 0.7rem/1.5 system-ui,
+        sans-serif;
+    white-space: nowrap;
+}
+.relevance.high {
+    background: #e3f4e8;
+    color: #1d7a3e;
+}
+.relevance.mid {
+    background: var(--chip);
+    color: var(--primary);
+}
+.relevance.low {
+    background: #eef1f5;
+    color: var(--muted);
+}
