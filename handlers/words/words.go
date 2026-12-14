@@ -56,13 +56,16 @@ func Tasrif(ctx context.Context, entry *dictionary.Entry) *sarf.Table {
 	if !services.From(ctx).Tasrif {
 		return nil
 	}
-	verb, err := sarf.Parse(entry.Arabic)
+	verb, verbText, err := sarf.ParsePhrase(entry.Arabic)
 	if err != nil {
 		return nil
 	}
 	table, err := sarf.Conjugate(verb)
 	if err != nil {
 		return nil
+	}
+	if verbText != entry.Arabic {
+		table.PhraseVerb = verbText
 	}
 	return &table
 }

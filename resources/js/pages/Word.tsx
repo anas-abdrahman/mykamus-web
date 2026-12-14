@@ -87,6 +87,7 @@ const forms = [
     'X',
     'I (four letters)',
     'II (four letters)',
+    'IV (four letters)',
 ];
 
 const kinds: Record<string, string> = {
@@ -140,6 +141,15 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
     return (
         <section className="card tasrif">
             <h2>Tasrif</h2>
+            {tasrif.phrase_verb && (
+                <p className="tasrif-about">
+                    Of the verb{' '}
+                    <span lang="ar" dir="rtl">
+                        {tasrif.phrase_verb}
+                    </span>{' '}
+                    in this phrase.
+                </p>
+            )}
             <p className="tasrif-about">
                 Form {forms[tasrif.form]} · {kinds[tasrif.kind] ?? tasrif.kind} · root{' '}
                 <span lang="ar">{tasrif.root}</span>
