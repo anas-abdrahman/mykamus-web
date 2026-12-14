@@ -3,10 +3,10 @@ package commands
 import (
 	"context"
 	"encoding/csv"
+	"flag"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,13 +23,20 @@ const PhrasesFolder = "storage/app/private/phrases"
 // MeasurePhrases tells the dictionary's words from its phrases and finds the words each phrase is built on, then says
 // how it went. It only reads the dictionary, unless --write is given: then it saves each entry's kind and the links of
 // the phrases, leaving alone what a person decided.
-type MeasurePhrases struct{}
+type MeasurePhrases struct {
+	write bool
+}
+
+// Flags declares --write.
+func (command *MeasurePhrases) Flags(flags *flag.FlagSet) {
+	flags.BoolVar(&command.write, "write", false, "save the kinds and the links to the database")
+}
 
 // Name is what you type to run the command.
-func (MeasurePhrases) Name() string { return "dictionary:phrases" }
+func (*MeasurePhrases) Name() string { return "dictionary:phrases" }
 
 // Description is shown by the list command.
-func (MeasurePhrases) Description() string {
+func (*MeasurePhrases) Description() string {
 	return "Measure how the dictionary's phrases link to their words; --write saves the kinds and links"
 }
 
@@ -40,7 +47,7 @@ type headwordRow struct {
 }
 
 // Run reads every headword and writes what it found as CSV files.
-func (MeasurePhrases) Run(ctx context.Context, terminal *console.Console) error {
+func (command *MeasurePhrases) Run(ctx context.Context, terminal *console.Console) error {
 	rows, err := db.Select[headwordRow](ctx, `SELECT f.entry_id AS id, f.text AS headword, coalesce(t.text, '') AS malay
 FROM lexicon.forms f
 JOIN lexicon.entries e ON e.id = f.entry_id AND NOT e.hidden
@@ -134,7 +141,7 @@ ORDER BY f.entry_id`)
 	for _, row := range unlinkedRows[:min(10, len(unlinkedRows))] {
 		terminal.Infof("  %s  (%s)", row[1], row[2])
 	}
-	if !slices.Contains(os.Args, "--write") {
+	if !command.write {
 		terminal.Successf("Wrote %s and %s. Nothing was written to the database (give --write to save).", linkedFile,
 			unlinkedFile)
 		return nil
