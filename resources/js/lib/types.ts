@@ -60,6 +60,8 @@ export type Tasrif = {
     notes: TasrifNote[];
     /** Set when the headword is a verb with its preposition or object: the words that are the verb. */
     phrase_verb?: string;
+    /** The tasrif istilahi: the words made from the verb, one after the other, as a student learns them. */
+    line?: { name: string; lead?: string; text: string }[];
     /** The headword is written in the passive; with active_unknown, only the passive is given. */
     majhul?: boolean;
     active_unknown?: boolean;

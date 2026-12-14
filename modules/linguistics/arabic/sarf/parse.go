@@ -354,6 +354,14 @@ func sameConjugation(first, second Table) bool {
 // different vowels is refused rather than guessed.
 func Parse(headword string) (Verb, error) {
 	parts := strings.Split(headword, " - ")
+	// A bare verb may be followed by its masdar, which no rule makes (فَرِحَ - يَفْرَحُ - فَرَحًا): it is kept as written.
+	masdar := ""
+	if len(parts) == 3 {
+		if masdar = HeadwordMasdar(headword); masdar == "" {
+			return Verb{}, ErrNotVerb
+		}
+		parts = parts[:2]
+	}
 	if len(parts) > 2 {
 		return Verb{}, ErrNotVerb
 	}
@@ -437,6 +445,9 @@ func Parse(headword string) (Verb, error) {
 		} else if !sameConjugation(chosenTable, table) {
 			return Verb{}, ErrAmbiguous
 		}
+	}
+	if chosen != nil && masdar != "" && chosen.Form == 1 {
+		chosen.Masdar = masdar
 	}
 	if chosen == nil {
 		return Verb{}, refusal

@@ -70,6 +70,8 @@ type Verb struct {
 	FirstLetterUnknown bool
 	// DropsHamza says that the present of رَأَى loses its hamza: يَرَى، رَ، يُرَى, while its past keeps it (رَأَيْتُ).
 	DropsHamza bool
+	// Masdar is the masdar of a bare verb as its entry writes it (فَرَح), without tanwin; no rule makes it.
+	Masdar string
 	// WrittenMajhul says the headword is the passive of this verb (أُغْمِيَ for أَغْمَى), as the dictionary writes it.
 	WrittenMajhul bool
 	// ActiveUnknown says only the passive is known: a bare verb written in the passive does not show its bab.
@@ -187,6 +189,9 @@ type Table struct {
 	ElativeFeminine string `json:"elative_feminine"`
 	// Notes say, in plain Malay, why the verb is conjugated as it is, with examples from this table.
 	Notes []Note `json:"notes"`
+
+	// Line is the tasrif istilahi, one word after the other.
+	Line []Part `json:"line,omitempty"`
 
 	// PhraseVerb is set when the headword is a verb with what goes with it (اِبْتَعَدَ (عن)، اِتَّسَعَ لِـ): the words
 	// read as the verb this table is of.
@@ -541,6 +546,10 @@ func Conjugate(verb Verb) (Table, error) {
 	}
 	verb.addNouns(&table)
 	table.Notes = verb.explain(table)
+	if verb.Masdar != "" && verb.Form == 1 {
+		table.Noun = arabic.Normal(verb.Masdar)
+	}
+	table.Line = table.Istilahi()
 	if verb.WrittenMajhul {
 		table.Majhul = true
 		table.Notes = append([]Note{verb.majhulEntryNote(table)}, table.Notes...)

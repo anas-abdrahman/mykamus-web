@@ -171,6 +171,21 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                 </p>
             )}
             <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
+            {tasrif.line && tasrif.line.length > 0 && (
+                <div className="tasrif-line" lang="ar" dir="rtl">
+                    <h3 lang="ms" dir="ltr">
+                        Tasrif istilahi
+                    </h3>
+                    <p>
+                        {tasrif.line.map((part) => (
+                            <span key={part.name} title={part.name}>
+                                {part.lead && <small>{part.lead} </small>}
+                                {part.text}{' '}
+                            </span>
+                        ))}
+                    </p>
+                </div>
+            )}
             {tasrif.past.length > 0 && (
                 <>
                     <div className="tasrif-scroll">
