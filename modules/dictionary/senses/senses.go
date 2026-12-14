@@ -33,13 +33,20 @@ type Entry struct {
 // the word, so it does not keep the entry apart.
 var fieldLabel = regexp.MustCompile(`\[[^\]]*\]`)
 
-// Key is what entries that are one word share: the headword as written, with its marks, without a field label, the
+// Key is what entries that are one word share: the headword as written (a verb without its present), with its marks,
+// without a field label, the
 // punctuation, or the case vowel at the end of a word (طَيَّبَ اللهُ ثَرَاهُ is طَيَّبَ اللهُ ثَرَاه). عِلْم and عَلَم are two
 // words; so are بند and بَنْد, as a spelling without marks could be either. A fatha at the end is kept: حَدَّ the verb is
 // not حَدّ the noun.
 func Key(entry Entry) string {
-	words := strings.FieldsFunc(fieldLabel.ReplaceAllString(entry.Headword, " "), func(character rune) bool {
-		return unicode.IsSpace(character) || strings.ContainsRune("!؟?.«»\"", character)
+	headword := entry.Headword
+	// A verb written with its present (كَتَبَ - يَكْتُبُ) is the verb written alone (كَتَبَ).
+	if past, _, found := strings.Cut(headword, " - "); found && !entry.Phrase {
+		headword = past
+	}
+	words := strings.FieldsFunc(fieldLabel.ReplaceAllString(headword, " "), func(character rune) bool {
+		// A question mark stays: أَلَمْ؟ asks, أَلَم is pain.
+		return unicode.IsSpace(character) || strings.ContainsRune("!.«»\"", character)
 	})
 	for index, word := range words {
 		words[index] = withoutCaseVowel(word)

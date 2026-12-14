@@ -76,8 +76,9 @@ func TestSlug(t *testing.T) {
 	}
 }
 
+// A suggestion starts with what was typed: "Perpustakaan, kedai buku" is found by bu, but is not suggested.
 func TestSuggest(t *testing.T) {
-	if got := sample().Suggest("bu", Malay, 5); !slices.Equal(got, []string{"Buku", "Perpustakaan"}) {
+	if got := sample().Suggest("bu", Malay, 5); !slices.Equal(got, []string{"Buku"}) {
 		t.Errorf("got %v", got)
 	}
 }
@@ -209,7 +210,8 @@ func TestRelevance(t *testing.T) {
 		t.Errorf("order: %v", ids(got))
 	}
 	scores := words.Relevance(got, "keamanan", Malay)
-	if scores[1] != 100 || scores[4] >= 100 || scores[2] >= scores[4] || scores[3] >= scores[2] {
+	if scores[1].Score != 100 || scores[4].Score >= 100 || scores[2].Score >= scores[4].Score ||
+		scores[3].Score >= scores[2].Score {
 		t.Errorf("scores: %v", scores)
 	}
 }

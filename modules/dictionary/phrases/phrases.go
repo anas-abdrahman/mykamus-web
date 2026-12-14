@@ -199,12 +199,41 @@ func isVerbHeadword(headword string, written string) bool {
 		len(letters) > 0 && slices.Equal(letters[len(letters)-1].marks, []rune{arabic.Shadda, arabic.Fatha})
 }
 
-// A word in more phrases than this share of them, and than fewestCommon, links nowhere: it is a particle, not the word
-// a phrase is about.
-const (
-	mostCommon   = 0.004
-	fewestCommon = 50
+// functionWords link nowhere: particles, prepositions, pronouns and words that stand for any (فلان، كذا، شيء). They are
+// named, not counted: a word used in many phrases may still be what they are about (ماء، علم، حرب، قانون).
+var functionWords = wordsOf(
+	[]rune{arabic.Fa, arabic.Ya}, []rune{arabic.Ain, arabic.Lam, arabic.AlifMaqsura},
+	[]rune{arabic.HamzaUnderAlif, arabic.Lam, arabic.AlifMaqsura}, []rune{arabic.Ain, arabic.Nun},
+	[]rune{arabic.Mim, arabic.Nun}, []rune{arabic.HamzaOnAlif, arabic.Waw}, []rune{arabic.Mim, arabic.Alif},
+	[]rune{arabic.Lam, arabic.Alif}, []rune{arabic.Lam, arabic.Mim}, []rune{arabic.Lam, arabic.Nun},
+	[]rune{arabic.HamzaOnAlif, arabic.Nun}, []rune{arabic.Qaf, arabic.Dal}, []rune{arabic.Tha, arabic.Mim},
+	[]rune{arabic.Hah, arabic.Ta, arabic.AlifMaqsura}, []rune{arabic.Mim, arabic.Ain},
+	[]rune{arabic.Ba, arabic.Ya, arabic.Nun}, []rune{arabic.Ain, arabic.Nun, arabic.Dal}, []rune{arabic.Kaf, arabic.Lam},
+	[]rune{arabic.Ba, arabic.Ain, arabic.Dad}, []rune{arabic.HamzaOnAlif, arabic.Ya}, []rune{arabic.Lam, arabic.Heh},
+	[]rune{arabic.Lam, arabic.Heh, arabic.Alif}, []rune{arabic.Lam, arabic.Heh, arabic.Mim},
+	[]rune{arabic.Ain, arabic.Lam, arabic.Ya, arabic.Heh}, []rune{arabic.Ain, arabic.Lam, arabic.Ya, arabic.Heh, arabic.Alif},
+	[]rune{arabic.Ba, arabic.Heh}, []rune{arabic.Ba, arabic.Heh, arabic.Alif}, []rune{arabic.Fa, arabic.Ya, arabic.Heh},
+	[]rune{arabic.Fa, arabic.Ya, arabic.Heh, arabic.Alif}, []rune{arabic.Mim, arabic.Nun, arabic.Heh},
+	[]rune{arabic.Mim, arabic.Nun, arabic.Heh, arabic.Alif}, []rune{arabic.Ain, arabic.Nun, arabic.Heh},
+	[]rune{arabic.Heh, arabic.Waw}, []rune{arabic.Heh, arabic.Ya}, []rune{arabic.Heh, arabic.Mim},
+	[]rune{arabic.Heh, arabic.Thal, arabic.Alif}, []rune{arabic.Heh, arabic.Thal, arabic.Heh},
+	[]rune{arabic.Thal, arabic.Lam, arabic.Kaf}, []rune{arabic.Ta, arabic.Lam, arabic.Kaf},
+	[]rune{arabic.Alif, arabic.Lam, arabic.Thal, arabic.Ya}, []rune{arabic.Alif, arabic.Lam, arabic.Ta, arabic.Ya},
+	[]rune{arabic.Alif, arabic.Lam, arabic.Kha}, []rune{arabic.Kaf, arabic.Thal, arabic.Alif},
+	[]rune{arabic.Fa, arabic.Lam, arabic.Alif, arabic.Nun}, []rune{arabic.Ghain, arabic.Ya, arabic.Ra},
+	[]rune{arabic.Shin, arabic.Ya, arabic.Hamza}, []rune{arabic.Ya, arabic.Alif},
+	[]rune{arabic.HamzaUnderAlif, arabic.Thal, arabic.Alif}, []rune{arabic.HamzaOnAlif, arabic.Mim, arabic.Alif},
+	[]rune{arabic.Alif, arabic.Lam, arabic.Lam, arabic.Heh},
 )
+
+// wordsOf writes words given letter by letter.
+func wordsOf(words ...[]rune) []string {
+	written := make([]string, len(words))
+	for index, word := range words {
+		written[index] = string(word)
+	}
+	return written
+}
 
 // NewLinker indexes the words of the dictionary, then counts in how many phrases each is, to leave the particles out.
 func NewLinker(entries []Entry) *Linker {
@@ -240,25 +269,8 @@ func NewLinker(entries []Entry) *Linker {
 			}
 		}
 	}
-	phraseCount, uses := 0, map[string]int{}
-	for _, entry := range entries {
-		written := words(entry.Headword)
-		if !slices.ContainsFunc(segments(entry.Headword), func(segment []string) bool { return len(segment) >= 2 }) {
-			continue
-		}
-		phraseCount++
-		seen := map[string]bool{}
-		for _, one := range written {
-			if candidate, known := linker.headwordKey(one); known && !seen[candidate] {
-				seen[candidate] = true
-				uses[candidate]++
-			}
-		}
-	}
-	for candidate, count := range uses {
-		if float64(count) > max(mostCommon*float64(phraseCount), fewestCommon) || len([]rune(candidate)) < 2 {
-			linker.common[candidate] = true
-		}
+	for _, particle := range functionWords {
+		linker.common[key(particle)] = true
 	}
 	return linker
 }
@@ -281,7 +293,7 @@ func (linker *Linker) Links(phrase Entry) []Link {
 	phraseMeaning := meaningWords(phrase.Meaning)
 	for position, written := range words(phrase.Headword) {
 		candidate, known := linker.headwordKey(written)
-		if !known || linker.common[candidate] {
+		if !known || linker.common[candidate] || len([]rune(candidate)) < 2 {
 			continue
 		}
 		agreeing := []word{}

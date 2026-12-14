@@ -7,7 +7,7 @@ import { withLayout } from '../components/Layout';
 import SearchCard from '../components/SearchCard';
 import WordOrigins from '../components/WordOrigins';
 import WordShowcase from '../components/WordShowcase';
-import { type Entry, type Examples, type Lang } from '../lib/types';
+import { type Entry, type Examples, type Lang, type Match } from '../lib/types';
 
 // Words that drift slowly behind the welcome screen: [text, left %, top %, seconds, Arabic?].
 const drifting: [string, number, number, number, boolean][] = [
@@ -28,7 +28,7 @@ type Props = {
     /** The first phrases of each word in the results, by its id. */
     examples: Record<number, Examples>;
     /** How near each result is to the search, in percent, by its id. */
-    relevance: Record<number, number>;
+    relevance: Record<number, Match>;
     result_count: number;
     next_offset: number | null;
     alternatives: { code: Lang; label: string; count: number }[];
@@ -107,7 +107,7 @@ export default function Home({
                     response.json() as Promise<{
                         results: Entry[];
                         examples?: Record<number, Examples>;
-                        relevance?: Record<number, number>;
+                        relevance?: Record<number, Match>;
                         next_offset: number | null;
                     }>,
             )

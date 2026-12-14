@@ -15,6 +15,9 @@ export type Entry = {
     sense?: number;
 };
 
+/** How near a result is to the search, in percent, and the sense of the word that is nearest. */
+export type Match = { score: number; sense?: number };
+
 /** One sense of a word the dictionary wrote as several entries. */
 export type Sense = {
     id: number;

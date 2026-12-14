@@ -143,7 +143,7 @@ func Search(r *web.Request) *web.Response {
 		Results    []word              `json:"results"`
 		Examples   map[int64]examples  `json:"examples,omitempty"`
 		// Relevance is, for a grouped search, how near each result is to the search, in percent.
-		Relevance map[int64]int `json:"relevance,omitempty"`
+		Relevance map[int64]dictionary.Match `json:"relevance,omitempty"`
 	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil, nil}
 	if grouped {
 		answer.Relevance = s.words.Relevance(entries, query, language)

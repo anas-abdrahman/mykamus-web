@@ -99,6 +99,9 @@ type Dictionary struct {
 	// each sense, and copyOf the entry kept in place of each hidden copy.
 	sensesOf       map[int64][]*Entry
 	mainOf, copyOf map[int64]int64
+
+	// meanings are the roots of the Malay and English meanings, and the entries that use each.
+	meanings map[Language]*meaningIndex
 }
 
 // New builds a dictionary from records ordered by id.
@@ -121,7 +124,9 @@ func New(records []Record) *Dictionary {
 			searchEnglish:  NormalizeLatin(content.English),
 		}
 	}
-	return &Dictionary{entries: entries}
+	words := &Dictionary{entries: entries}
+	words.buildMeaningIndexes()
+	return words
 }
 
 // Len is the number of entries.
@@ -171,9 +176,10 @@ func (d *Dictionary) Search(query string, language Language, offset, limit int) 
 }
 
 // Suggest returns distinct headwords for the autocomplete list.
+// A Malay or English suggestion starts with what was typed, as the reader is still typing it.
 func (d *Dictionary) Suggest(query string, language Language, limit int) []string {
 	ranked := d.rank(query, language)
-	ranked = ranked[:min(len(ranked), limit*6)]
+	typed := NormalizeLatin(query)
 
 	seen := map[string]bool{}
 	words := []string{}
@@ -181,6 +187,9 @@ func (d *Dictionary) Suggest(query string, language Language, limit int) []strin
 		word := entry.Text(language)
 		if language != Arabic {
 			word = firstMeaning(word)
+			if !strings.HasPrefix(NormalizeLatin(word), typed) {
+				continue
+			}
 		}
 		if key := strings.ToLower(word); word != "" && !seen[key] {
 			seen[key] = true
@@ -257,9 +266,17 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 	}
 
 	var found []*Entry
+	seen := map[*Entry]bool{}
 	for i := range d.entries {
 		entry := &d.entries[i]
 		if _, ok := matchTier(entry.searchText(language), needle, language); ok {
+			found = append(found, entry)
+			seen[entry] = true
+		}
+	}
+	// Words built on the same root: tulis finds "Menulis".
+	for _, entry := range d.byRoots(needle, language) {
+		if !seen[entry] {
 			found = append(found, entry)
 		}
 	}

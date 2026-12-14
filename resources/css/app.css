@@ -3055,3 +3055,10 @@ main.wide,
     background: #eef1f5;
     color: var(--muted);
 }
+/* The sense the search met, shown first on its card. */
+.entry-senses > li.met {
+    margin: 0 -8px;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--tint);
+}

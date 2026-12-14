@@ -4,7 +4,7 @@ import { type CSSProperties, Fragment, useState } from 'react';
 import { favorite, share } from '../lib/actions';
 import { NONE, useStored } from '../lib/storage';
 import { arabicParts } from '../lib/arabicMatch';
-import { ARABIC, type Entry, type Examples, type Sense } from '../lib/types';
+import { ARABIC, type Entry, type Examples, type Match, type Sense } from '../lib/types';
 import Icon from './Icon';
 import PhraseExamples from './PhraseExamples';
 
@@ -60,15 +60,30 @@ function Meanings({ entry, searchTerm }: { entry: Pick<Entry, 'malay' | 'english
 /** Senses shown on a card before the rest are left to the word's page. */
 const sensesShown = 3;
 
-/** The senses of a word the dictionary wrote as several entries, numbered. */
-function SenseList({ entry, senses, searchTerm }: { entry: Entry; senses: Sense[]; searchTerm?: string }) {
-    const shown = senses.slice(0, sensesShown);
+/**
+ * The senses of a word the dictionary wrote as several entries, numbered. The sense the search met is shown first,
+ * keeping its number, so the reader sees at once why the word was found.
+ */
+function SenseList({
+    entry,
+    senses,
+    searchTerm,
+    first,
+}: {
+    entry: Entry;
+    senses: Sense[];
+    searchTerm?: string;
+    /** The sense nearest the search. */
+    first?: number;
+}) {
+    const ordered = [...senses.filter((sense) => sense.id === first), ...senses.filter((sense) => sense.id !== first)];
+    const shown = ordered.slice(0, sensesShown);
 
     return (
         <>
             <ol className="entry-senses">
                 {shown.map((sense) => (
-                    <li key={sense.id}>
+                    <li key={sense.id} className={sense.id === first ? 'met' : undefined}>
                         <span className="sense-number">{sense.position}.</span>
                         <div className="sense-meanings">
                             {sense.malay && (
@@ -115,8 +130,8 @@ export default function EntryCard({
     searchTerm?: string;
     /** The first phrases built on the word, shown under it. */
     examples?: Examples;
-    /** How near the entry is to the search, in percent. */
-    relevance?: number;
+    /** How near the entry is to the search, and its nearest sense. */
+    relevance?: Match;
 }) {
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const [heartClicks, setHeartClicks] = useState(0);
@@ -127,12 +142,12 @@ export default function EntryCard({
             <div className="entry-head" lang="ar" dir="rtl">
                 {relevance !== undefined && (
                     <span
-                        className={`relevance ${relevance >= 90 ? 'high' : relevance >= 60 ? 'mid' : 'low'}`}
+                        className={`relevance ${relevance.score >= 90 ? 'high' : relevance.score >= 60 ? 'mid' : 'low'}`}
                         lang="en"
                         dir="ltr"
                         title="How near this word is to your search"
                     >
-                        {relevance}% match
+                        {relevance.score}% match
                     </span>
                 )}
                 <Link className="entry-arabic" href={`/word/${entry.slug}`}>
@@ -145,7 +160,7 @@ export default function EntryCard({
                 )}
             </div>
             {entry.senses && entry.senses.length > 1 ? (
-                <SenseList entry={entry} senses={entry.senses} searchTerm={searchTerm} />
+                <SenseList entry={entry} senses={entry.senses} searchTerm={searchTerm} first={relevance?.sense} />
             ) : (
                 <Meanings entry={entry} searchTerm={searchTerm} />
             )}

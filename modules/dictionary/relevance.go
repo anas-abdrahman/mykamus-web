@@ -38,13 +38,16 @@ func meaningWordsOf(meaning string) []string {
 }
 
 // wordNearness is how well a word of a meaning stands for a word searched: 1 the word itself, 0.8 the word with more
-// after it (keamanannya), 0.5 the word inside another (aman in keamanan).
-func wordNearness(word, searched string) float64 {
+// after it (keamanannya), 0.75 a word on the same root (menulis for tulis: the root is shared, but menyakitkan is not
+// kesakitan), 0.5 the word inside another.
+func (d *Dictionary) wordNearness(word, searched string, language Language) float64 {
 	switch {
 	case word == searched:
 		return 1
 	case strings.HasPrefix(word, searched):
 		return 0.8
+	case d.root(word, language) == d.root(searched, language):
+		return 0.75
 	case strings.Contains(word, searched):
 		return 0.5
 	}
@@ -53,7 +56,7 @@ func wordNearness(word, searched string) float64 {
 
 // meaningNearness is how near one meaning is to the words searched: how much of the search it holds, and how little
 // else it says.
-func meaningNearness(meaning string, searched []string) float64 {
+func (d *Dictionary) meaningNearness(meaning string, searched []string, language Language) float64 {
 	words := meaningWordsOf(meaning)
 	if len(words) == 0 || len(searched) == 0 {
 		return 0
@@ -62,7 +65,7 @@ func meaningNearness(meaning string, searched []string) float64 {
 	for _, one := range searched {
 		best := 0.0
 		for _, word := range words {
-			best = max(best, wordNearness(word, one))
+			best = max(best, d.wordNearness(word, one, language))
 		}
 		held += best
 	}
@@ -71,11 +74,19 @@ func meaningNearness(meaning string, searched []string) float64 {
 	return recall * (0.4 + 0.6*precision)
 }
 
-// The weights of a meaning's place and of a phrase.
+// The weights of a meaning's place and of a phrase: each meaning after the first in an entry weighs a little less,
+// down to a floor. A sense's place in its word does not count: the words with most senses are the most used, and the
+// card shows the sense that was met first.
 const (
-	laterMeaning = 0.92
-	phraseWeight = 0.9
+	laterMeaning      = 0.05
+	laterMeaningFloor = 0.75
+	phraseWeight      = 0.9
 )
+
+// placeWeight is the weight of the place-th thing, from 0, losing step each, down to floor.
+func placeWeight(place int, step, floor float64) float64 {
+	return max(floor, 1-step*float64(place))
+}
 
 // bracketedNote is a note in brackets after a meaning: a field (Syar, Bhs) or what it applies to. It says something of
 // the meaning, not the meaning, so it does not count.
@@ -83,7 +94,7 @@ var bracketedNote = regexp.MustCompile(`\([^)]*\)|\[[^\]]*\]`)
 
 // latinRelevance is how near an entry's meanings in one language are to a Malay or English search. The meanings are
 // split at commas and semicolons; a slash joins words of one meaning ("Pemandu Haji / Umrah").
-func latinRelevance(text, query string) float64 {
+func (d *Dictionary) latinRelevance(text, query string, language Language) float64 {
 	searched := meaningWordsOf(query)
 	if len(searched) == 0 {
 		searched = strings.Fields(query)
@@ -92,11 +103,8 @@ func latinRelevance(text, query string) float64 {
 	for index, meaning := range strings.FieldsFunc(bracketedNote.ReplaceAllString(text, " "), func(character rune) bool {
 		return character == ',' || character == ';'
 	}) {
-		nearness := meaningNearness(strings.TrimSpace(meaning), searched)
-		if index > 0 {
-			nearness *= laterMeaning
-		}
-		best = max(best, nearness)
+		nearness := d.meaningNearness(strings.TrimSpace(meaning), searched, language)
+		best = max(best, nearness*placeWeight(index, laterMeaning, laterMeaningFloor))
 	}
 	return best
 }
@@ -127,7 +135,7 @@ func (d *Dictionary) relevanceOf(entry *Entry, query string, language Language) 
 	case Arabic:
 		nearness = arabicRelevance(entry, newArabicNeedle(query))
 	default:
-		nearness = latinRelevance(entry.searchText(language), NormalizeLatin(query))
+		nearness = d.latinRelevance(entry.searchText(language), NormalizeLatin(query), language)
 		if entry.Phrase {
 			nearness *= phraseWeight
 		}
@@ -135,18 +143,27 @@ func (d *Dictionary) relevanceOf(entry *Entry, query string, language Language) 
 	return int(math.Round(nearness * 100))
 }
 
-// Relevance is how near each entry of a page of results is to the search, in percent. A word written as several
-// entries is as near as its nearest sense.
-func (d *Dictionary) Relevance(entries []*Entry, query string, language Language) map[int64]int {
-	scores := make(map[int64]int, len(entries))
+// Match is how near a result is to the search, in percent, and for a word written as several entries, the sense
+// that is nearest: the card shows it first.
+type Match struct {
+	Score int   `json:"score"`
+	Sense int64 `json:"sense,omitempty"`
+}
+
+// Relevance is how near each entry of a page of results is to the search. A word written as several entries is as
+// near as its nearest sense.
+func (d *Dictionary) Relevance(entries []*Entry, query string, language Language) map[int64]Match {
+	matches := make(map[int64]Match, len(entries))
 	for _, entry := range entries {
-		best := d.relevanceOf(entry, query, language)
+		best := Match{Score: d.relevanceOf(entry, query, language)}
 		for _, sense := range d.sensesOf[entry.ID] {
-			best = max(best, d.relevanceOf(sense, query, language))
+			if score := d.relevanceOf(sense, query, language); score > best.Score || best.Sense == 0 && score == best.Score {
+				best = Match{score, sense.ID}
+			}
 		}
-		scores[entry.ID] = best
+		matches[entry.ID] = best
 	}
-	return scores
+	return matches
 }
 
 // commonness is how much a word is used in the dictionary itself: the phrases built on it and the senses it has. Of
@@ -156,21 +173,21 @@ func (d *Dictionary) commonness(entry *Entry) int {
 	return len(d.phrasesOfWord(main)) + len(d.sensesOf[main.ID])
 }
 
-// byRelevance orders found entries by their relevance, then the more used word first, then the shorter text, then by
-// id.
+// byRelevance orders found entries by their relevance; of entries as near, a word's first sense before a later one
+// (كَتَبَ is first "write"; وَضَعَ is so only in its fourth sense), then the more used word, the shorter text, the id.
 func (d *Dictionary) byRelevance(entries []*Entry, query string, language Language) []*Entry {
 	type scored struct {
-		entry               *Entry
-		score, used, length int
+		entry                      *Entry
+		score, sense, used, length int
 	}
 	all := make([]scored, len(entries))
 	for index, entry := range entries {
-		all[index] = scored{entry, d.relevanceOf(entry, query, language), d.commonness(entry),
-			len(entry.searchText(language))}
+		all[index] = scored{entry, d.relevanceOf(entry, query, language), max(entry.SenseNumber, 1),
+			d.commonness(entry), len(entry.searchText(language))}
 	}
 	slices.SortStableFunc(all, func(a, b scored) int {
-		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(b.used, a.used), cmp.Compare(a.length, b.length),
-			cmp.Compare(a.entry.ID, b.entry.ID))
+		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.sense, b.sense), cmp.Compare(b.used, a.used),
+			cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
 	})
 	ordered := make([]*Entry, len(all))
 	for index, one := range all {

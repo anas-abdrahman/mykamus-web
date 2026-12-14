@@ -25,6 +25,10 @@ func TestGroups(t *testing.T) {
 		{ID: 70, Headword: "طَيَّبَ اللهُ ثَرَاه", Phrase: true, Malay: "Semoga Allah Memberi Keamanan", English: "May God Rest Him In Peace"},
 		{ID: 71, Headword: "طَيَّبَ اللهُ ثَرَاهُ", Phrase: true, Malay: "Semoga Allah Memberi Keamanan", English: "May God Rest Him In Peace!"},
 		{ID: 80, Headword: "حَدَّ", Malay: "Membatasi"},
+		{ID: 85, Headword: "أَلَم", Malay: "Kesakitan"},
+		{ID: 86, Headword: "أَلَمْ؟", Malay: "Tidakkah?"},
+		{ID: 90, Headword: "كَتَبَ", Malay: "Menulis"},
+		{ID: 91, Headword: "كَتَبَ - يَكْتُبُ", Malay: "Menulis, Mencatat, Menakdirkan"},
 		{ID: 81, Headword: "حَدّ", Malay: "Batas"},
 	}
 	groups := Groups(entries)
@@ -49,12 +53,15 @@ func TestGroups(t *testing.T) {
 	if got := byMain[70]; got.Copies[71] != 70 {
 		t.Errorf("case vowel: %+v", got)
 	}
-	for _, apart := range []int64{10, 11, 50, 51, 60, 61, 80, 81} {
+	for _, apart := range []int64{10, 11, 50, 51, 60, 61, 80, 81, 85, 86} {
 		if _, grouped := byMain[apart]; grouped {
 			t.Errorf("%d grouped", apart)
 		}
 	}
-	if len(groups) != 5 {
+	if got := byMain[90]; !slices.Equal(got.Senses, []int64{90, 91}) {
+		t.Errorf("a verb with its present: %+v", got)
+	}
+	if len(groups) != 6 {
 		t.Errorf("%d groups", len(groups))
 	}
 }
