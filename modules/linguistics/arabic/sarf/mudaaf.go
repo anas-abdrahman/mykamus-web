@@ -33,7 +33,8 @@ func (verb Verb) checkMudaaf() error {
 	if !slices.Contains(mudaafForms, verb.Form) {
 		return ErrForm
 	}
-	if isWeakRootLetter(verb.firstLetter()) || isWeakRootLetter(verb.middleLetter()) {
+	// Form 9 keeps a waw or ya in the middle as a consonant (اِبْيَضَّ، اِسْوَدَّ، اِحْوَلَّ); no other doubled verb does.
+	if isWeakRootLetter(verb.firstLetter()) || (isWeakRootLetter(verb.middleLetter()) && verb.Form != 9) {
 		return ErrWeak
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {

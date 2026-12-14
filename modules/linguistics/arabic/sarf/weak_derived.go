@@ -18,8 +18,9 @@ var ajwafDerivedForms = []int{4, 7, 8, 10}
 // Form 8 is left out: its ta takes the waw in (اِتَّصَلَ).
 var soundWeakFirstLetterForms = []int{2, 3, 4, 5, 6, 7, 10}
 
-// soundWeakMiddleLetterForms are the derived forms in which a waw or ya as the middle root letter keeps its place.
-var soundWeakMiddleLetterForms = []int{2, 3, 5, 6}
+// soundWeakMiddleLetterForms are the derived forms in which a waw or ya as the middle root letter keeps its place when it
+// is written as a consonant: قَوَّمَ، تَعَاوَنَ، and أَحْوَجَ، اِزْدَوَجَ، اِسْتَجْوَبَ (an alif there is ajwaf instead).
+var soundWeakMiddleLetterForms = []int{2, 3, 4, 5, 6, 8, 10}
 
 // keepsWeakLetter says whether a waw or ya at this place of the root is written as a consonant in this form.
 func (verb Verb) keepsWeakLetter(rootIndex int) bool {
@@ -32,7 +33,9 @@ func (verb Verb) keepsWeakLetter(rootIndex int) bool {
 		// In form 8 the waw or ya is taken into the ta (اِتَّصَلَ، اِتَّسَرَ), which assimilateFormEight writes.
 		return slices.Contains(soundWeakFirstLetterForms, verb.Form) || verb.Form == 8
 	case 1:
-		return slices.Contains(soundWeakMiddleLetterForms, verb.Form)
+		// عَوِرَ، حَوِلَ: a waw or ya with a vowel of its own after the first letter of a bare verb, with a kasra.
+		return slices.Contains(soundWeakMiddleLetterForms, verb.Form) ||
+			(verb.Form == 1 && verb.Kind == Sound && verb.PastVowel == arabic.Kasra)
 	}
 	return false
 }
@@ -264,8 +267,11 @@ func classifyDerived(verb Verb) Verb {
 	return verb
 }
 
-// looksLikeElative says a headword could be a noun of the pattern أَفْعَل with a weak last letter (أَعْلَى، أَدْنَى),
-// which is written exactly like a form 4 naqis verb.
+// looksLikeElative says a headword could be a noun of the pattern أَفْعَل with a weak last letter (أَعْلَى، أَدْنَى) or a
+// weak middle letter (أَطْيَب، أَطْوَل، أَنْوَر), which is written exactly like a form 4 verb.
 func looksLikeElative(verb Verb, presentText string) bool {
-	return verb.Form == 4 && verb.Kind == Naqis && strings.TrimSpace(presentText) == ""
+	if strings.TrimSpace(presentText) != "" || verb.Form != 4 {
+		return false
+	}
+	return verb.Kind == Naqis || (verb.Kind == Sound && arabic.IsWeak(verb.middleLetter()))
 }

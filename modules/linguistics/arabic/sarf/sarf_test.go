@@ -188,6 +188,7 @@ func TestRefusals(t *testing.T) {
 		"عَالَم":          ErrNotVerb, // a noun written like form 3
 		"اِسْتَبْرَق":     ErrNotVerb, // a noun written like form 10
 		"قَلَم":           ErrNoPresent,
+		"أَطْيَبَ":        ErrNeedsPresent, // the noun أَطْيَب is written like form 4 of a verb with a ya in the middle
 		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
 	} {
 		_, err := Parse(headword)

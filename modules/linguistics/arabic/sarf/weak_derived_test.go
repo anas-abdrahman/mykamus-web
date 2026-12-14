@@ -108,6 +108,17 @@ var weakDerivedGoldens = []golden{
 		headword: "اِسْتَوْضَحَ - يَسْتَوْضِحُ", form: 10, root: "و ض ح",
 		noun: "اِسْتِيضَاح",
 	},
+	// A waw or ya in the middle that is written as a consonant keeps its place; an alif there is ajwaf.
+	{
+		headword: "أَحْوَجَ - يُحْوِجُ", form: 4, root: "ح و ج",
+		present:    "يُحْوِجُ يُحْوِجَانِ يُحْوِجُونَ تُحْوِجُ تُحْوِجَانِ يُحْوِجْنَ تُحْوِجُ تُحْوِجَانِ تُحْوِجُونَ تُحْوِجِينَ تُحْوِجَانِ تُحْوِجْنَ أُحْوِجُ نُحْوِجُ",
+		imperative: "أَحْوِجْ أَحْوِجَا أَحْوِجُوا أَحْوِجِي أَحْوِجَا أَحْوِجْنَ",
+		active:     "مُحْوِج", passive: "مُحْوَج", noun: "إِحْوَاج",
+	},
+	{headword: "اِزْدَوَجَ - يَزْدَوِجُ", form: 8, root: "ز و ج", active: "مُزْدَوِج", passive: "مُزْدَوَج", noun: "اِزْدِوَاج"},
+	{headword: "اِعْتَوَرَ - يَعْتَوِرُ", form: 8, root: "ع و ر", active: "مُعْتَوِر", noun: "اِعْتِوَار"},
+	{headword: "اِسْتَجْوَبَ - يَسْتَجْوِبُ", form: 10, root: "ج و ب", active: "مُسْتَجْوِب", passive: "مُسْتَجْوَب", noun: "اِسْتِجْوَاب"},
+	{headword: "اِسْتَطْيَبَ - يَسْتَطْيِبُ", form: 10, root: "ط ي ب", active: "مُسْتَطْيِب", noun: "اِسْتِطْيَاب"},
 }
 
 func TestWeakDerivedVerbs(t *testing.T) {

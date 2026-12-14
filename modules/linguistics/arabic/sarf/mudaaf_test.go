@@ -66,6 +66,10 @@ var mudaafGoldens = []golden{
 		present: "يَؤُمُّ يَؤُمَّانِ يَؤُمُّونَ تَؤُمُّ تَؤُمَّانِ يَأْمُمْنَ تَؤُمُّ تَؤُمَّانِ تَؤُمُّونَ تَؤُمِّينَ تَؤُمَّانِ تَأْمُمْنَ أَؤُمُّ نَؤُمُّ",
 		active:  "آمّ",
 	},
+	// Form 9 keeps a waw or ya in the middle as a consonant.
+	{headword: "اِبْيَضَّ - يَبْيَضُّ", form: 9, root: "ب ي ض", active: "مُبْيَضّ", noun: "اِبْيِضَاض"},
+	{headword: "اِسْوَدَّ - يَسْوَدُّ", form: 9, root: "س و د", active: "مُسْوَدّ", noun: "اِسْوِدَاد"},
+	{headword: "اِحْوَلَّ - يَحْوَلُّ", form: 9, root: "ح و ل", active: "مُحْوَلّ", noun: "اِحْوِلَال"},
 }
 
 func TestDoubledVerbs(t *testing.T) {
