@@ -167,6 +167,15 @@ type Table struct {
 	// PassivePast and PassivePresent are the passive (majhul): كُتِبَ، يُكْتَبُ. Empty for form 7, which has none.
 	PassivePast    []Cell `json:"passive_past"`
 	PassivePresent []Cell `json:"passive_present"`
+	// Pattern is the verb weighed with ف ع ل (its wazan and bab): فَعَلَ - يَفْعُلُ.
+	Pattern string `json:"pattern"`
+	// Place is the noun of place and time (مَكْتَب), Instance the noun of once (ضَرْبَة), Manner the noun of manner
+	// (جِلْسَة), Elative and ElativeFeminine the noun of preference (أَكْبَر، كُبْرَى). Empty where no rule makes one.
+	Place           string `json:"place"`
+	Instance        string `json:"instance"`
+	Manner          string `json:"manner"`
+	Elative         string `json:"elative"`
+	ElativeFeminine string `json:"elative_feminine"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
 	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
 	// depends on a root letter the dictionary does not show.
@@ -490,8 +499,21 @@ func (verb Verb) conjugateSound() Table {
 	return table
 }
 
-// Conjugate writes the table of a verb, or says why it cannot.
+// Conjugate writes the table of a verb, with the nouns made from it, or says why it cannot.
 func Conjugate(verb Verb) (Table, error) {
+	table, err := conjugateTable(verb)
+	if err != nil {
+		return Table{}, err
+	}
+	if verb.Kind == "" {
+		verb.Kind = Sound
+	}
+	verb.addNouns(&table)
+	return table, nil
+}
+
+// conjugateTable writes the verb's own forms: its tenses, moods, imperative, participles and verbal noun.
+func conjugateTable(verb Verb) (Table, error) {
 	if verb.Kind == "" {
 		verb.Kind = Sound
 	}

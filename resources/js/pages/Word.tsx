@@ -65,7 +65,21 @@ function Meanings({ label, language, voice, senses, text }: MeaningProps) {
     );
 }
 
-const forms = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const forms = [
+    '',
+    'I',
+    'II',
+    'III',
+    'IV',
+    'V',
+    'VI',
+    'VII',
+    'VIII',
+    'IX',
+    'X',
+    'I (four letters)',
+    'II (four letters)',
+];
 
 const kinds: Record<string, string> = {
     salim: 'sound (sahih salim)',
@@ -85,6 +99,10 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
         ['Ism fa\u2018il', tasrif.active],
         ['Ism maf\u2018ul', tasrif.passive],
         ['Masdar', tasrif.noun],
+        ['Ism makan / zaman', tasrif.place],
+        ['Ism marrah', tasrif.instance],
+        ['Ism hay\u2019ah', tasrif.manner],
+        ['Ism tafdil', [tasrif.elative, tasrif.elative_feminine].filter(Boolean).join(' / ')],
     ].filter(([, text]) => text !== '');
 
     return (
@@ -94,6 +112,14 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                 Form {forms[tasrif.form]} · {kinds[tasrif.kind] ?? tasrif.kind} · root{' '}
                 <span lang="ar">{tasrif.root}</span>
             </p>
+            {tasrif.pattern && (
+                <p className="tasrif-about">
+                    Wazan:{' '}
+                    <span lang="ar" dir="rtl">
+                        {tasrif.pattern}
+                    </span>
+                </p>
+            )}
             <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
             <div className="tasrif-scroll">
                 <table lang="ar" dir="rtl">
@@ -177,8 +203,8 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                 ))}
             </dl>
             <p className="tasrif-about">
-                For a verb that takes no object, the ism maf\u2018ul is used only with a preposition, as in{' '}
-                <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
+                Ism tafdil is said only of a meaning that can be more or less. For a verb that takes no object, the ism
+                maf\u2018ul is used only with a preposition, as in <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
             </p>
         </section>
     );

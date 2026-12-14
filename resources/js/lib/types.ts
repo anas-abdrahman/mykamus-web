@@ -48,6 +48,12 @@ export type Tasrif = {
     prohibition: TasrifCell[];
     passive_past: TasrifCell[];
     passive_present: TasrifCell[];
+    pattern: string;
+    place: string;
+    instance: string;
+    manner: string;
+    elative: string;
+    elative_feminine: string;
     active: string;
     passive: string;
     noun: string;
