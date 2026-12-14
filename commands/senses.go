@@ -56,9 +56,7 @@ func (command *GroupSenses) Run(ctx context.Context, terminal *console.Console) 
 		WHERE t.entry_id = e.id AND t.language_code = 'en'), '') AS english,
 	(SELECT count(*) FROM knowledge.revisions r WHERE r.entry_id = e.id) AS revisions,
 	EXISTS (SELECT 1 FROM learning.deck_entries x WHERE x.entry_id = e.id)
-		OR EXISTS (SELECT 1 FROM social.bookmarks x WHERE x.entry_id = e.id)
 		OR EXISTS (SELECT 1 FROM progress.study_records x WHERE x.entry_id = e.id)
-		OR EXISTS (SELECT 1 FROM progress.review_states x WHERE x.entry_id = e.id)
 		OR EXISTS (SELECT 1 FROM community.corrections x WHERE x.entry_id = e.id)
 		OR EXISTS (SELECT 1 FROM community.locked_entries x WHERE x.entry_id = e.id)
 		OR EXISTS (SELECT 1 FROM lexicon.phrase_words x WHERE x.origin = 'person'

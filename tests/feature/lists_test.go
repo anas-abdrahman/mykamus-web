@@ -124,7 +124,7 @@ func TestListsNeedTheTermsAndGoWithTheAccount(t *testing.T) {
 	maker, owner := join(t, client, "pemilik")
 	code := makeList(t, client, maker, owner)
 	maker.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 1})
-	if err := access.Delete(client.Context(), owner, false); err != nil {
+	if err := access.Delete(client.Context(), owner); err != nil {
 		t.Fatal(err)
 	}
 	if total := rowCount(t, client, "SELECT count(*) AS total FROM learning.decks"); total != 0 {

@@ -82,7 +82,7 @@ func TestALearnerKeepsTheirPracticeInTheirAccount(t *testing.T) {
 		t.Errorf("a visitor got %d, want to be sent to sign in", response.Status)
 	}
 
-	if err := access.Delete(client.Context(), learnerID, false); err != nil {
+	if err := access.Delete(client.Context(), learnerID); err != nil {
 		t.Fatal(err)
 	}
 	if got := keptBox(t, client, learnerID); len(got) != 0 {

@@ -165,7 +165,7 @@ func TestMigrationMakesTeachersUsers(t *testing.T) {
 func TestTheLastAdminStays(t *testing.T) {
 	client := open(t)
 	user := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
-	if err := access.Delete(client.Context(), user.ID, false); err == nil {
+	if err := access.Delete(client.Context(), user.ID); err == nil {
 		t.Fatal("the last admin was deleted")
 	}
 }

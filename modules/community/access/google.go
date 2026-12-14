@@ -49,7 +49,7 @@ func SignInWithGoogle(ctx context.Context, person firebase.Person) (models.User,
 }
 
 // adopt hands an existing account to the owner of its e-mail address. Whoever set its password never proved that the
-// address was theirs, so the password and the keys stop working.
+// address was theirs, so the password stops working.
 func adopt(ctx context.Context, email string) (models.User, error) {
 	user, err := model.Query[models.User]().WhereEq("email", email).First(ctx)
 	if err != nil {
@@ -59,11 +59,9 @@ func adopt(ctx context.Context, email string) (models.User, error) {
 	if user.IsStaff() {
 		return user, community.Invalid{Field: "id_token", Message: "This e-mail belongs to a staff account. Sign in on the admin page."}
 	}
-	if _, err := db.Exec(ctx, "UPDATE identity.users SET password = ?, remember_token = NULL WHERE id = ?",
-		"!"+rand.Text(), user.ID); err != nil {
-		return user, err
-	}
-	return user, repository.Queries(ctx).EraseAccountKeys(ctx, user.ID)
+	_, err = db.Exec(ctx, "UPDATE identity.users SET password = ?, remember_token = NULL WHERE id = ?",
+		"!"+rand.Text(), user.ID)
+	return user, err
 }
 
 func welcome(ctx context.Context, person firebase.Person) (models.User, error) {

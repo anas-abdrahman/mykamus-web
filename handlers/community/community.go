@@ -300,7 +300,7 @@ func DeleteAccount(r *web.Request) *web.Response {
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}
-	if err := access.Delete(r, id, false); err != nil {
+	if err := access.Delete(r, id); err != nil {
 		return refuse(err)
 	}
 	inertia.ClearHistory(r)

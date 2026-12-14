@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
-	"app/database/queries"
 	"app/database/repository"
 	"app/models"
 	"app/modules/community"
@@ -22,10 +21,10 @@ func CheckPassword(ctx context.Context, userID int64, password string) (bool, er
 	return hash.Check(password, user.Password), nil
 }
 
-// Delete erases who an account was, and what was only its owner's: keys, sessions, profile, follows, bookmarks,
-// study records, recordings, drafts and private texts. What others rely on stays, under "Deleted account": public
-// questions and answers (unless everything is asked for), votes, reviews, reports and the audit log.
-func Delete(ctx context.Context, userID int64, everything bool) error {
+// Delete erases who an account was, and what was only its owner's: roles, word lists, study records, blocks, the
+// Google identity and sessions. What others rely on stays, under "Deleted account": decided suggestions, votes,
+// reports and the audit log. The last admin cannot be deleted.
+func Delete(ctx context.Context, userID int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		q := repository.Queries(ctx)
 		account, err := q.LockAccount(ctx, userID)
@@ -41,31 +40,8 @@ func Delete(ctx context.Context, userID int64, everything bool) error {
 				return community.Invalid{Field: "account", Message: "The last admin cannot be deleted."}
 			}
 		}
-
-		// Texts before the profile and the memberships, which decide nothing here but are erased below.
-		if err := q.EraseUnsharedContent(ctx, queries.EraseUnsharedContentParams{UserID: userID, Everything: everything}); err != nil {
-			return err
-		}
-		if everything {
-			if err := q.EraseProposalTexts(ctx, userID); err != nil {
-				return err
-			}
-		}
-		recordings, err := q.EraseRecordings(ctx, userID)
-		if err != nil {
-			return err
-		}
-		for _, asset := range recordings {
-			if err := q.DeleteAsset(ctx, asset); err != nil {
-				return err
-			}
-		}
 		for _, erase := range []func(context.Context, int64) error{
-			q.EraseEditHistory, q.HandOverGroups, q.EraseMemberships, q.EraseAccountKeys, q.EraseRoles,
-			q.ClearExpertise, q.EraseFollows, q.EraseBookmarks, q.EraseNotifications, q.EraseDecks, q.EraseStudy,
-			q.EraseLessonProgress, q.EraseReviewStates, q.EraseStudyDays, q.EraseActivities, q.EraseAchievements,
-			q.EraseStudyPlans, q.EraseTutoring, q.EraseQuizAttempts, q.EraseWriting, q.EraseListening,
-			q.EraseSpeakingAttempts, q.AnonymiseProfile, q.AnonymiseContributor, q.AnonymiseUser,
+			q.EraseRoles, q.EraseDecks, q.AnonymiseProfile, q.AnonymiseUser,
 		} {
 			if err := erase(ctx, userID); err != nil {
 				return err
@@ -95,6 +71,6 @@ status = CASE status WHEN 'pending' THEN 'rejected' ELSE status END WHERE author
 		if _, err := db.Table("sessions").Where("user_id", "=", userID).Delete(ctx); err != nil {
 			return err
 		}
-		return community.Audit(ctx, userID, "account.delete", "user", userID, map[string]any{"everything": everything})
+		return community.Audit(ctx, userID, "account.delete", "user", userID, nil)
 	})
 }
