@@ -15,8 +15,8 @@ import (
 
 	"app/database/queries"
 	"app/database/repository"
-	"app/dictionary"
 	"app/handlers/words"
+	"app/modules/dictionary"
 	"app/services"
 )
 

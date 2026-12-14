@@ -9,12 +9,12 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
-	rules "app/community"
-	"app/community/access"
-	"app/community/corrections"
 	"app/database/factories"
-	"app/dictionary"
 	"app/models"
+	rules "app/modules/community"
+	"app/modules/community/access"
+	"app/modules/community/corrections"
+	"app/modules/dictionary"
 	"app/tests"
 )
 

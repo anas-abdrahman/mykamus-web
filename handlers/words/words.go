@@ -13,10 +13,10 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/community/corrections"
-	"app/dictionary"
-	"app/dictionary/relations"
-	"app/linguistics/arabic/sarf"
+	"app/modules/community/corrections"
+	"app/modules/dictionary"
+	"app/modules/dictionary/relations"
+	"app/modules/linguistics/arabic/sarf"
 	"app/services"
 )
 

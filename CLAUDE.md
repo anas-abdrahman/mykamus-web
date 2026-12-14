@@ -6,22 +6,23 @@ The Arabic–Malay–English dictionary: website, public API and the admin where
 
 ## Layout
 
-The layout is Laravel for Go's own (see its directory structure doc): its standard packages stay at the root, and
-the application's own code is grouped by part of the product, two levels deep at most.
+Only Laravel for Go's standard packages are at the root (see its directory structure doc). All of the application's
+own code is in `modules`, one folder for each part of the product (the owner's decision, 2026-12-14). A new part of
+the product gets a folder there, never at the root.
 
 | Path | Holds |
 | --- | --- |
 | `routes` | Which address reaches which handler. Public pages have no session or cookies |
 | `handlers` | HTTP only, one package per resource with `Index`, `Show`, `Store`, `Update`, `Destroy` |
-| `policies` | Who may use a route; the rules themselves are also checked in `community` |
+| `policies` | Who may use a route; the rules themselves are also checked in `modules/community` |
 | `models`, `database` | Data and migrations. Never edit a migration that has been deployed. `database/repository` is the way to the sqlc queries |
-| `dictionary` | Reading and writing entries, search, import |
-| `dictionary/editorial` | The life of a change: draft, review, publish (business rules) |
-| `dictionary/relations`, `dictionary/ogimage` | Verified word relations; the share pictures |
-| `linguistics/<language>/…` | Language engines, one folder per language: `linguistics/arabic/sarf` now; nahu, i'rab, and Malay and English grammar later go beside it |
-| `learning/assessment`, `learning/progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
-| `community` | Accounts and roles, what members write, word lists, reference knowledge, moderation, notifications |
-| `integrations/claude`, `integrations/firebase` | Outside services: Claude suggestions for staff only; Google sign-in tokens |
+| `modules/dictionary` | Reading and writing entries, search, import |
+| `modules/dictionary/editorial` | The life of a change: draft, review, publish (business rules) |
+| `modules/dictionary/relations`, `modules/dictionary/ogimage` | Verified word relations; the share pictures |
+| `modules/linguistics/<language>/…` | Language engines, one folder per language: `modules/linguistics/arabic/sarf` now; nahu, i'rab, and Malay and English grammar later go beside it |
+| `modules/learning/assessment`, `modules/learning/progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
+| `modules/community` | Accounts and roles, what members write, word lists, reference knowledge, moderation, notifications |
+| `modules/integrations/claude`, `modules/integrations/firebase` | Outside services: Claude suggestions for staff only; Google sign-in tokens |
 | `resources/js` | Pages and components (public in English, admin and word lists in Malay) |
 
 Check before finishing: `gofmt -l .`, `go vet ./...`, `go test ./...`, `npm run check`, `npm run types:check`.

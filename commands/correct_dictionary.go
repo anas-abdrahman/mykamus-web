@@ -15,9 +15,9 @@ import (
 
 	"app/database/queries"
 	"app/database/repository"
-	"app/dictionary"
-	"app/dictionary/editorial"
 	"app/models"
+	"app/modules/dictionary"
+	"app/modules/dictionary/editorial"
 	"app/services"
 )
 

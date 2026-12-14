@@ -7,9 +7,9 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/community/access"
 	"app/database/factories"
 	"app/models"
+	"app/modules/community/access"
 )
 
 // listed is how many suggestions a browser sees on a tab of the community page.

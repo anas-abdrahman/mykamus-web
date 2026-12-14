@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community/content"
 )
 
 // Question is what a member asks.

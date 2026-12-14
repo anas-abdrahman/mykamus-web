@@ -5,9 +5,9 @@ import (
 	"github.com/google/uuid"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community"
+	"app/modules/community/content"
 )
 
 // Store likes a text.

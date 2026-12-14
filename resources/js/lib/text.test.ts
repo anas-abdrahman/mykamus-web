@@ -5,7 +5,7 @@ import { textFor } from './text';
 
 const root = new URL('../../../', import.meta.url);
 
-const goFiles = ['community', 'handlers'].flatMap((folder) =>
+const goFiles = ['modules/community', 'handlers'].flatMap((folder) =>
     readdirSync(new URL(`${folder}/`, root), { recursive: true, encoding: 'utf8' })
         .filter((name) => name.endsWith('.go'))
         .map((name) => readFileSync(new URL(`${folder}/${name}`, root), 'utf8')),

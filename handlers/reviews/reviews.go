@@ -6,8 +6,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/knowledge"
 	"app/handlers/api"
+	"app/modules/community/knowledge"
 )
 
 // Review says whether a row is right, and what it was checked against.

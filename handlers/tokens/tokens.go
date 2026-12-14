@@ -10,9 +10,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/access"
 	"app/handlers/api"
 	"app/models"
+	"app/modules/community/access"
 )
 
 // Login is the sign-in form.

@@ -6,8 +6,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community/content"
 )
 
 // Decision is the owner's answer about one person.

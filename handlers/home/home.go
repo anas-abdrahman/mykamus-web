@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/dictionary"
+	"app/modules/dictionary"
 	"app/services"
 )
 

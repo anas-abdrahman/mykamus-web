@@ -13,8 +13,8 @@ import (
 
 	"app/database/queries"
 	"app/database/repository"
-	"app/dictionary"
 	"app/models"
+	"app/modules/dictionary"
 	"app/services"
 )
 

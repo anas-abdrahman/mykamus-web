@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/web"
 
-	"app/dictionary"
+	"app/modules/dictionary"
 	"app/services"
 )
 

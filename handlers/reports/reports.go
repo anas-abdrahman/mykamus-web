@@ -7,9 +7,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/community/moderation"
 	"app/handlers/api"
+	"app/modules/community"
+	"app/modules/community/moderation"
 )
 
 // Report says what is wrong with a text.

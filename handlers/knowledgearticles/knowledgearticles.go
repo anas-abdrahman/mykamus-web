@@ -8,9 +8,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/community/knowledge"
 	"app/handlers/api"
+	"app/modules/community"
+	"app/modules/community/knowledge"
 	"app/policies"
 )
 

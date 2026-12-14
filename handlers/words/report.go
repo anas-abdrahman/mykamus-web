@@ -10,7 +10,7 @@ import (
 
 	"app/database/queries"
 	"app/database/repository"
-	"app/dictionary"
+	"app/modules/dictionary"
 	"app/services"
 )
 

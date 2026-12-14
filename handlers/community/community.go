@@ -14,14 +14,14 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	rules "app/community"
-	"app/community/access"
-	"app/community/corrections"
-	"app/community/moderation"
 	"app/handlers/accounts"
 	"app/handlers/api"
-	"app/integrations/firebase"
 	"app/models"
+	rules "app/modules/community"
+	"app/modules/community/access"
+	"app/modules/community/corrections"
+	"app/modules/community/moderation"
+	"app/modules/integrations/firebase"
 	"app/services"
 )
 

@@ -5,8 +5,8 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"app/community/moderation"
 	"app/handlers/api"
+	"app/modules/community/moderation"
 	"app/policies"
 )
 

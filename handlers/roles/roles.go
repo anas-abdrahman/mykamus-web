@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/access"
 	"app/handlers/api"
+	"app/modules/community/access"
 	"app/policies"
 )
 

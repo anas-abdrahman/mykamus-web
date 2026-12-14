@@ -9,10 +9,10 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/access"
 	"app/handlers/api"
-	"app/integrations/firebase"
 	"app/models"
+	"app/modules/community/access"
+	"app/modules/integrations/firebase"
 	"app/services"
 )
 

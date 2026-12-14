@@ -7,10 +7,10 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	rules "app/community"
-	"app/community/access"
-	"app/community/lists"
-	"app/dictionary"
+	rules "app/modules/community"
+	"app/modules/community/access"
+	"app/modules/community/lists"
+	"app/modules/dictionary"
 	"app/tests"
 )
 

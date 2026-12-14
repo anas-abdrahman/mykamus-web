@@ -14,10 +14,10 @@ import (
 	"app/database/factories"
 	"app/database/queries"
 	"app/database/repository"
-	"app/dictionary"
-	"app/learning/assessment"
-	"app/learning/progress"
 	"app/models"
+	"app/modules/dictionary"
+	"app/modules/learning/assessment"
+	"app/modules/learning/progress"
 )
 
 // world is a test's database with its queries and a learner.

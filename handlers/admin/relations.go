@@ -10,10 +10,10 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/dictionary"
-	"app/dictionary/relations"
 	"app/models"
+	"app/modules/community"
+	"app/modules/dictionary"
+	"app/modules/dictionary/relations"
 )
 
 // relation is one verified relation of the entry being looked at.

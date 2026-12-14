@@ -9,10 +9,10 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/community/access"
 	"app/database/factories"
 	sqlfiles "app/database/sql"
 	"app/models"
+	"app/modules/community/access"
 )
 
 // grant gives an account a group of permissions, as roles saved earlier are held.

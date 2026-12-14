@@ -10,11 +10,11 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	rules "app/community"
-	"app/community/corrections"
-	"app/community/lists"
-	"app/dictionary"
 	"app/models"
+	rules "app/modules/community"
+	"app/modules/community/corrections"
+	"app/modules/community/lists"
+	"app/modules/dictionary"
 	"app/services"
 )
 

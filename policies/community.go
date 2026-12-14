@@ -6,9 +6,9 @@ import (
 
 	"go.laravel.com/auth"
 
-	"app/community"
-	"app/community/access"
 	"app/models"
+	"app/modules/community"
+	"app/modules/community/access"
 )
 
 // ModerateContent allows working through reports, suspending accounts and reading the audit log.

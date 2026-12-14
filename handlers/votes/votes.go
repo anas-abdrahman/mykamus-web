@@ -7,9 +7,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community"
+	"app/modules/community/content"
 )
 
 // Vote is 1 for useful, -1 for not, 0 to take the vote back.

@@ -7,9 +7,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community"
+	"app/modules/community/content"
 )
 
 // Change is the new form of a text.

@@ -6,8 +6,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community/content"
 )
 
 // Reply is what is written under a text.

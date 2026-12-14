@@ -4,8 +4,8 @@ package follows
 import (
 	"go.laravel.com/web"
 
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community/content"
 )
 
 // Store follows a member.

@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/dictionary"
-	"app/linguistics/arabic/sarf"
+	"app/modules/dictionary"
+	"app/modules/linguistics/arabic/sarf"
 	"app/tests"
 )
 

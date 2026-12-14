@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/dictionary/editorial"
 	"app/models"
+	"app/modules/dictionary/editorial"
 )
 
 const tooLong = "Teks ini terlalu panjang."

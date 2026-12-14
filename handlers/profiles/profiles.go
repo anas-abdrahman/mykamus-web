@@ -6,8 +6,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community/content"
 )
 
 // Profile is what a member says about themselves.

@@ -8,10 +8,10 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
-	"app/dictionary"
-	"app/dictionary/ogimage"
-	"app/integrations/claude"
-	"app/integrations/firebase"
+	"app/modules/dictionary"
+	"app/modules/dictionary/ogimage"
+	"app/modules/integrations/claude"
+	"app/modules/integrations/firebase"
 )
 
 // Services is what the application builds once and shares.

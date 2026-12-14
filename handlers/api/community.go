@@ -8,9 +8,9 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/community"
-	"app/community/access"
 	"app/models"
+	"app/modules/community"
+	"app/modules/community/access"
 	"app/services"
 )
 

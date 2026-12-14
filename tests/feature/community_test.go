@@ -9,12 +9,12 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/community/access"
 	"app/database/factories"
 	"app/database/queries"
 	"app/database/repository"
-	"app/dictionary"
 	"app/models"
+	"app/modules/community/access"
+	"app/modules/dictionary"
 	"app/tests"
 )
 

@@ -4,8 +4,8 @@ package notifications
 import (
 	"go.laravel.com/web"
 
-	"app/community/content"
 	"app/handlers/api"
+	"app/modules/community/content"
 )
 
 // Index lists them with how many are unread.
