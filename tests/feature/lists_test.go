@@ -14,9 +14,9 @@ import (
 	"app/tests"
 )
 
-func makeList(t *testing.T, client *laraveltest.Client, teacher *laraveltest.Client, owner int64) string {
+func makeList(t *testing.T, client *laraveltest.Client, maker *laraveltest.Client, owner int64) string {
 	t.Helper()
-	teacher.PostJSON("/community/lists", map[string]any{"title": "Lesson one", "description": ""})
+	maker.PostJSON("/community/lists", map[string]any{"title": "Lesson one", "description": ""})
 	found, err := lists.Mine(client.Context(), owner)
 	if err != nil || len(found) != 1 {
 		t.Fatalf("lists: %v %v", found, err)
@@ -42,20 +42,20 @@ func rowCount(t *testing.T, client *laraveltest.Client, query string) int {
 	return found[0].Total
 }
 
-// A teacher fills a list, a class reads it from the link without an account, and nobody else can change it.
-func TestATeacherSharesAWordList(t *testing.T) {
+// A user fills a list, anyone reads it from the link without an account, and nobody else can change it.
+func TestAUserSharesAWordList(t *testing.T) {
 	client := openCommunity(t)
-	teacher, owner := join(t, client, "cikgu")
+	maker, owner := join(t, client, "pemilik")
 	other, _ := join(t, client, "orang")
-	code := makeList(t, client, teacher, owner)
+	code := makeList(t, client, maker, owner)
 
 	for _, entry := range []int64{2, 1, 2} {
-		teacher.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": entry})
+		maker.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": entry})
 	}
 	if got := wordsOn(t, client, code); len(got) != 2 || got[0] != 2 || got[1] != 1 {
 		t.Fatalf("words: %v", got)
 	}
-	response := teacher.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 999999})
+	response := maker.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 999999})
 	want(t, 404, response.Status, response.Body)
 
 	response = client.NewBrowser().Get("/list/" + code)
@@ -75,24 +75,24 @@ func TestATeacherSharesAWordList(t *testing.T) {
 		t.Fatalf("someone else changed the list: %v", got)
 	}
 
-	teacher.PostJSON("/community/lists/"+code+"/words/2/delete", nil)
+	maker.PostJSON("/community/lists/"+code+"/words/2/delete", nil)
 	if got := wordsOn(t, client, code); len(got) != 1 || got[0] != 1 {
 		t.Fatalf("words after removing: %v", got)
 	}
-	teacher.PostJSON("/community/lists/"+code+"/delete", nil)
+	maker.PostJSON("/community/lists/"+code+"/delete", nil)
 	response = client.NewBrowser().Get("/list/" + code)
 	want(t, 404, response.Status, response.Body)
 }
 
 func TestAReportedListIsRemovedByStaffOnly(t *testing.T) {
 	client := openCommunity(t)
-	teacher, owner := join(t, client, "cikgu")
-	code := makeList(t, client, teacher, owner)
+	maker, owner := join(t, client, "pemilik")
+	code := makeList(t, client, maker, owner)
 
 	response := client.NewBrowser().PostJSON("/list/"+code+"/report", map[string]any{"reason": "spam"})
 	want(t, 201, response.Status, response.Body)
 	// A report alone hides nothing, and the owner is not a moderator.
-	teacher.PostJSON("/community/lists/"+code+"/remove", nil)
+	maker.PostJSON("/community/lists/"+code+"/remove", nil)
 	response = client.NewBrowser().Get("/list/" + code)
 	want(t, 200, response.Status, response.Body)
 
@@ -121,9 +121,9 @@ func TestListsNeedTheTermsAndGoWithTheAccount(t *testing.T) {
 		t.Fatalf("a list was made before agreeing to the terms: %d", total)
 	}
 
-	teacher, owner := join(t, client, "cikgu")
-	code := makeList(t, client, teacher, owner)
-	teacher.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 1})
+	maker, owner := join(t, client, "pemilik")
+	code := makeList(t, client, maker, owner)
+	maker.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 1})
 	if err := access.Delete(client.Context(), owner, false); err != nil {
 		t.Fatal(err)
 	}
@@ -133,11 +133,11 @@ func TestListsNeedTheTermsAndGoWithTheAccount(t *testing.T) {
 }
 
 // openOnly is the site with the two switches set as given.
-func openOnly(t *testing.T, community, teacherLists string) *laraveltest.Client {
+func openOnly(t *testing.T, community, wordLists string) *laraveltest.Client {
 	t.Helper()
 	client := tests.New(t, laraveltest.Env(map[string]string{
 		"APP_URL": "https://kamus.test", "ANTHROPIC_API_KEY": "",
-		"COMMUNITY_ENABLED": community, "TEACHER_LISTS_ENABLED": teacherLists,
+		"COMMUNITY_ENABLED": community, "WORD_LISTS_ENABLED": wordLists,
 	}))
 	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
 		t.Fatal(err)
@@ -145,29 +145,29 @@ func openOnly(t *testing.T, community, teacherLists string) *laraveltest.Client 
 	return client
 }
 
-// Opening word lists for teachers must not open suggestions, votes or the community API.
-func TestTeacherListsOpenWithoutTheCommunity(t *testing.T) {
+// Opening word lists must not open suggestions, votes or the community API.
+func TestWordListsOpenWithoutTheCommunity(t *testing.T) {
 	client := openOnly(t, "false", "true")
-	teacher, owner := join(t, client, "cikgu")
-	code := makeList(t, client, teacher, owner)
-	teacher.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 1})
+	maker, owner := join(t, client, "pemilik")
+	code := makeList(t, client, maker, owner)
+	maker.PostJSON("/community/lists/"+code+"/words", map[string]any{"entry_id": 1})
 
 	for _, path := range []string{"/community/lists", "/community/lists/" + code, "/community/terms", "/list/" + code} {
-		response := teacher.Get(path)
+		response := maker.Get(path)
 		want(t, 200, response.Status, path)
 	}
 	response := client.NewBrowser().Get("/community/login")
 	want(t, 200, response.Status, response.Body)
 
 	for _, path := range []string{"/community", "/community/words/1/suggest", "/api/v1/community/questions"} {
-		response := teacher.Get(path)
+		response := maker.Get(path)
 		want(t, 404, response.Status, path)
 	}
 	for _, path := range []string{
 		"/community/words/1/suggest", "/community/words/1/lock", "/community/suggestions/1/vote",
 		"/community/suggestions/1/approve", "/community/suggestions/1/report", "/community/suspend",
 	} {
-		response := teacher.PostJSON(path, map[string]any{"arabic": "x", "agree": true})
+		response := maker.PostJSON(path, map[string]any{"arabic": "x", "agree": true})
 		want(t, 404, response.Status, path)
 	}
 	if total := rowCount(t, client, "SELECT count(*) AS total FROM community.corrections"); total != 0 {
@@ -180,7 +180,7 @@ func TestTeacherListsOpenWithoutTheCommunity(t *testing.T) {
 	}
 }
 
-func TestTheCommunityOpensWithoutTeacherLists(t *testing.T) {
+func TestTheCommunityOpensWithoutWordLists(t *testing.T) {
 	client := openOnly(t, "true", "false")
 	member, _ := join(t, client, "ahli")
 

@@ -241,7 +241,7 @@ func TestProgressIsKeptApartFromContent(t *testing.T) {
 func TestSpeakingWritingAndTutor(t *testing.T) {
 	client := open(t)
 	w := world{t: t, ctx: client.Context(), q: repository.Queries(client.Context()), learner: account(client, models.Learner)}
-	other, teacher := account(client, models.Learner), account(client, models.Teacher)
+	other, checker := account(client, models.Learner), account(client, models.Learner)
 	id := must[int64](t)
 
 	speaking := id(w.q.CreateSpeakingExercise(w.ctx, queries.CreateSpeakingExerciseParams{Kind: "pronunciation", LanguageCode: "ar", Prompt: "Sebut", ExpectedText: "كِتَاب", EntryID: repository.ID(1)}))
@@ -259,9 +259,9 @@ func TestSpeakingWritingAndTutor(t *testing.T) {
 	if history().VerifiedBy.Valid {
 		t.Error("an AI judgement starts out verified")
 	}
-	id(w.q.VerifySpeakingEvaluation(w.ctx, queries.VerifySpeakingEvaluationParams{ID: evaluation, VerifiedBy: repository.ID(teacher)}))
-	if history().VerifiedBy.Int64 != teacher {
-		t.Error("the teacher's confirmation is not kept")
+	id(w.q.VerifySpeakingEvaluation(w.ctx, queries.VerifySpeakingEvaluationParams{ID: evaluation, VerifiedBy: repository.ID(checker)}))
+	if history().VerifiedBy.Int64 != checker {
+		t.Error("the checker's confirmation is not kept")
 	}
 
 	writing := id(w.q.CreateWritingExercise(w.ctx, queries.CreateWritingExerciseParams{LanguageCode: "ar", Prompt: "Tulis tentang rumahmu"}))

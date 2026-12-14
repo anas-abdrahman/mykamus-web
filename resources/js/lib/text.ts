@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 
-// The words on the teacher and class pages, which are in Malay. The community pages still speak English; the server
+// The words on the account and word list pages, which are in Malay. The community pages still speak English; the server
 // says which with the "locale" prop. To add English elsewhere, pass "en" from there.
 
 export type Locale = 'ms' | 'en';
@@ -27,10 +27,10 @@ const ms = {
 
     lists: 'Senarai perkataan',
     listsIntro:
-        'Susun perkataan untuk satu pelajaran dan beri satu pautan kepada kelas. Pelajar boleh membaca dan berlatih tanpa akaun.',
+        'Susun perkataan untuk satu pelajaran dan kongsi satu pautan. Sesiapa yang ada pautan boleh membaca dan berlatih tanpa akaun.',
     newList: 'Nama senarai baharu',
-    newListHint: 'Contohnya: Tingkatan 1, pelajaran 3',
-    note: 'Nota untuk kelas (tidak wajib)',
+    newListHint: 'Contohnya: Perkataan di rumah',
+    note: 'Nota (tidak wajib)',
     makeList: 'Buat senarai',
     words: (n: number) => `${n} perkataan`,
     removedByStaff: ' · disekat oleh pentadbir',
@@ -47,7 +47,7 @@ const ms = {
     listRemoved: 'Pentadbir telah menyekat senarai ini. Pautannya tidak boleh dibuka.',
     linkCopied: 'Pautan disalin',
     copyByHand: 'Sila salin pautan secara manual',
-    copyLink: 'Salin pautan untuk kelas',
+    copyLink: 'Salin pautan',
     wordsOf: (n: number, most: number) => `${n} daripada ${most} perkataan`,
     renameOrDelete: 'Tukar nama atau padam senarai ini',
     name: 'Nama',
@@ -97,7 +97,7 @@ const ms = {
         copyright: 'Disalin daripada karya berhak cipta',
         other: 'Sebab lain',
     },
-    reportSent: 'Terima kasih. Guru akan menyemak senarai ini.',
+    reportSent: 'Terima kasih. Pentadbir akan menyemak senarai ini.',
     wait: 'Sila tunggu seminit dan cuba lagi.',
     offline: 'Anda nampaknya di luar talian. Cuba lagi kemudian.',
 

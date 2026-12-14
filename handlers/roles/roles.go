@@ -21,7 +21,7 @@ type Roles struct {
 // Rules says what the form must hold.
 func (f *Roles) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Roles, rule.Each(rule.In("teacher", "expert", "editor", "moderator"))),
+		rule.Field(&f.Roles, rule.Each(rule.In("expert", "editor", "moderator"))),
 		rule.Field(&f.Expertise, rule.Each(rule.In("general", "lexicon", "morphology", "grammar", "balaghah", "translation", "learning"))),
 	)
 }

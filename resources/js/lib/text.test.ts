@@ -20,7 +20,7 @@ test('every translated server message is one the server still sends', () => {
     }
 });
 
-test('teacher pages are in Malay unless the server says otherwise', () => {
+test('account pages are in Malay unless the server says otherwise', () => {
     expect(textFor(undefined).signIn).toBe('Log masuk');
     expect(textFor('en').signIn).toBe('Sign in');
 });

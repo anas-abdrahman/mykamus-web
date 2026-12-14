@@ -13,8 +13,8 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
 }
 
 export default function Privacy() {
-    const { community, teacherLists } = usePage().props as { community?: boolean; teacherLists?: boolean };
-    const accounts = community || teacherLists;
+    const { community, wordLists } = usePage().props as { community?: boolean; wordLists?: boolean };
+    const accounts = community || wordLists;
 
     return (
         <section className="page privacy">
@@ -90,9 +90,9 @@ export default function Privacy() {
             {accounts && (
                 <Part title="Accounts">
                     <p>
-                        An account is only needed to make word lists for a class, or to suggest corrections and vote.
-                        You sign in with Google, through Firebase Authentication. We keep your name, e-mail address and
-                        a user name made from your name, together with your suggestions, votes, word lists, reports, who
+                        An account is only needed to make word lists to share, or to suggest corrections and vote. You
+                        sign in with Google, through Firebase Authentication. We keep your name, e-mail address and a
+                        user name made from your name, together with your suggestions, votes, word lists, reports, who
                         you blocked and when you agreed to the terms of use.
                     </p>
                     <p>

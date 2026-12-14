@@ -59,7 +59,7 @@ export default function Frame({ children }: { children: React.ReactNode }) {
                     {staff && (
                         <>
                             <span className="text-sm font-medium">{staff.name}</span>
-                            <Badge variant="secondary">{staff.role === 'admin' ? 'Admin' : 'Guru'}</Badge>
+                            <Badge variant="secondary">Admin</Badge>
                             {staff.can_edit && (
                                 <Button asChild variant="outline" size="sm">
                                     <a href="/admin/export">

@@ -15,14 +15,14 @@ import (
 
 const leastPasswordLength = 10
 
-// CreateAdmin adds a member of staff. There is no sign-up page.
+// CreateAdmin adds an admin. There is no sign-up page.
 type CreateAdmin struct{}
 
 // Name is what you type to run the command.
 func (CreateAdmin) Name() string { return "admin:create" }
 
 // Description is shown by the list command.
-func (CreateAdmin) Description() string { return "Add an admin or a teacher" }
+func (CreateAdmin) Description() string { return "Add an admin" }
 
 // Run asks for the person's details.
 func (CreateAdmin) Run(ctx context.Context, c *console.Console) error {
@@ -31,10 +31,6 @@ func (CreateAdmin) Run(ctx context.Context, c *console.Console) error {
 		return err
 	}
 	email, err := c.Ask(ctx, "E-mail", console.Required())
-	if err != nil {
-		return err
-	}
-	role, err := c.Choice(ctx, "Role", []string{string(models.Admin), string(models.Teacher)})
 	if err != nil {
 		return err
 	}
@@ -53,12 +49,12 @@ func (CreateAdmin) Run(ctx context.Context, c *console.Console) error {
 	user := models.User{
 		Name:     name,
 		Email:    strings.ToLower(strings.TrimSpace(email)),
-		Role:     models.Role(role),
+		Role:     models.Admin,
 		Password: hashed,
 	}
 	if err := model.Create(ctx, &user); err != nil {
 		return err
 	}
-	c.Successf("Created %s %s.", role, user.Email)
+	c.Successf("Created admin %s.", user.Email)
 	return nil
 }

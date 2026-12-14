@@ -18,7 +18,7 @@ go run . dictionary:import    # about 79,000 words, a few seconds
 npm run dev                   # or the Dev button in EnvKit
 ```
 
-Staff accounts: `go run . admin:create`, then sign in at `/admin`. For a throwaway local admin and teacher, set
+Staff accounts: `go run . admin:create`, then sign in at `/admin`. For a throwaway local admin, set
 `SEED_ADMIN_PASSWORD` in `.env` and run `go run . db:seed`.
 
 ## Database

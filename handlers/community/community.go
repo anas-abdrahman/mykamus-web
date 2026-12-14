@@ -36,9 +36,9 @@ func Pages(r *web.Request, next web.Next) *web.Response {
 	return signedPage(r, next, "en")
 }
 
-// ListPages hides a teacher's pages while word lists are switched off. They are in Malay.
+// ListPages hides a user's word lists while they are switched off. These pages are in Malay.
 func ListPages(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).TeacherLists {
+	if !services.From(r).WordLists {
 		return web.Abort(http.StatusNotFound)
 	}
 	return signedPage(r, next, "ms")
@@ -48,7 +48,7 @@ func ListPages(r *web.Request, next web.Next) *web.Response {
 func AccountPages(r *web.Request, next web.Next) *web.Response {
 	open := services.From(r)
 	switch {
-	case open.TeacherLists:
+	case open.WordLists:
 		return signedPage(r, next, "ms")
 	case open.Community:
 		return signedPage(r, next, "en")
@@ -130,7 +130,7 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("community/Index", inertia.Props{
 		"items": items, "tab": status, "page": page, "more": len(items) == rules.PageSize,
-		"needed": corrections.ApproveAt, "blocked": blocked,
+		"supported": corrections.SupportedAt, "disputed": corrections.DisputedAt, "blocked": blocked,
 	})
 }
 
@@ -407,7 +407,7 @@ func Suggest(r *web.Request) *web.Response {
 	if err := corrections.Suggest(r, viewer, id, corrections.Change(form)); err != nil {
 		return refuse(err)
 	}
-	return web.Redirect("/community").With("status", "Thank you. Your suggestion is waiting for votes.")
+	return web.Redirect("/community").With("status", "Thank you. An admin will check your suggestion.")
 }
 
 // Ballot is one vote.

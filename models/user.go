@@ -8,13 +8,13 @@ import (
 	"go.laravel.com/auth"
 )
 
-// Role is what a member of staff may do.
+// Role is the kind of account: an admin or a user.
 type Role string
 
-// Admins change the dictionary. Teachers check the corrections admins write.
+// Admins run the dictionary. Everyone else is a user, stored as "learner". The old "teacher" kind counts as a user;
+// migration 024 renames what is left of it.
 const (
-	Admin   Role = "admin"
-	Teacher Role = "teacher"
+	Admin Role = "admin"
 	// Learner is someone who studies; learners never see the admin pages.
 	Learner Role = "learner"
 )
@@ -41,7 +41,7 @@ func (User) TableName() string {
 
 // IsStaff reports whether the user may see the admin pages.
 func (u User) IsStaff() bool {
-	return u.Role == Admin || u.Role == Teacher
+	return u.Role == Admin
 }
 
 // AuthIdentifier is the id kept in the session.
@@ -83,6 +83,6 @@ func EditDictionary() auth.Ability[User] {
 // ReviewDictionary allows confirming that a correction was checked.
 func ReviewDictionary() auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.Role == Admin || user.Role == Teacher)
+		return auth.Allow(user.CanEdit())
 	}
 }

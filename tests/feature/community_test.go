@@ -228,7 +228,7 @@ func TestPrivateAndUnlistedContentStaysPut(t *testing.T) {
 
 func TestPrivateGroupsAndBannedMembers(t *testing.T) {
 	w := openTown(t)
-	ali := w.member("ali").with("teacher")
+	ali := w.member("ali")
 	budi, mod := w.member("budi"), w.member("mod").with("moderator")
 	group := func(slug, visibility string) {
 		ali.post("/groups", map[string]any{
@@ -460,7 +460,7 @@ func TestLinguisticDataStartsUnverified(t *testing.T) {
 
 func TestDeletingAnAccount(t *testing.T) {
 	w := openTown(t)
-	ali, siti := w.member("ali").with("teacher"), w.member("siti")
+	ali, siti := w.member("ali"), w.member("siti")
 
 	public := ali.ask("Soalan yang orang lain guna", nil)
 	private := ali.ask("Nota peribadi", map[string]any{"visibility": "private"})

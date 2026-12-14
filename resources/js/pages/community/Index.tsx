@@ -35,7 +35,8 @@ type Props = {
     tab: string;
     page: number;
     more: boolean;
-    needed: number;
+    supported: number;
+    disputed: number;
     blocked: { handle: string }[];
 };
 
@@ -66,7 +67,13 @@ function send(url: string, data: Record<string, boolean | string> = {}) {
     router.post(url, data, { preserveScroll: true });
 }
 
-function Item({ item, needed, me }: { item: Suggestion; needed: number; me?: Me }) {
+type Flags = { supported: number; disputed: number };
+
+/** What the votes say, to help an admin choose what to check first. */
+const flag = (score: number, { supported, disputed }: Flags) =>
+    score >= supported ? ' · Widely supported' : score <= disputed ? ' · Disputed' : '';
+
+function Item({ item, flags, me }: { item: Suggestion; flags: Flags; me?: Me }) {
     const changed = fields.filter(([key]) => item.content[key] !== item.previous[key]);
     const shown = (key: keyof Content, value: string) =>
         value === '' ? '(empty)' : key === 'word_type' ? (wordTypes[value] ?? value) : value;
@@ -100,7 +107,8 @@ function Item({ item, needed, me }: { item: Suggestion; needed: number; me?: Me 
             <footer>
                 {item.status === 'pending' && (
                     <span className="score">
-                        {item.score} of {needed} points
+                        Votes: {item.score}
+                        {flag(item.score, flags)}
                     </span>
                 )}
                 {item.status === 'pending' && me && !item.mine && !item.locked && (
@@ -196,18 +204,18 @@ function Item({ item, needed, me }: { item: Suggestion; needed: number; me?: Me 
     );
 }
 
-export default function Index({ items, tab, page, more, needed, blocked }: Props) {
+export default function Index({ items, tab, page, more, supported, disputed, blocked }: Props) {
     const { me } = usePage().props as { me?: Me };
 
     return (
         <section className="page community">
             <CommunityHead title="Community" />
             <p className="intro">
-                Anyone can suggest a correction from a word’s page. When others agree enough ({needed} points), it
-                becomes part of the dictionary.
+                Anyone can suggest a correction from a word’s page. Votes help an admin choose what to check first; only
+                an admin changes the dictionary.
             </p>
             <p className="intro">
-                Teaching? <Link href="/community/lists">Make a word list for your class</Link>.
+                <Link href="/community/lists">Make a word list and share it</Link>.
             </p>
             <nav className="tabs">
                 {[...tabs, ...(me?.staff ? [['reported', 'Reported']] : [])].map(([value, label]) => (
@@ -222,7 +230,7 @@ export default function Index({ items, tab, page, more, needed, blocked }: Props
             </nav>
             {items.length === 0 && <p className="intro">Nothing here yet.</p>}
             {items.map((item) => (
-                <Item key={item.id} item={item} needed={needed} me={me} />
+                <Item key={item.id} item={item} flags={{ supported, disputed }} me={me} />
             ))}
             {blocked.length > 0 && (
                 <div className="intro blocked">

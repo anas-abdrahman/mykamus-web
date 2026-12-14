@@ -1,4 +1,4 @@
-// Package lists is how a teacher puts words together for a class and shares them by a link. Anyone with the link may
+// Package lists is how a user puts words together and shares them by a link. Anyone with the link may
 // read a list; only its owner changes it. Nothing is kept about who reads or practises.
 package lists
 

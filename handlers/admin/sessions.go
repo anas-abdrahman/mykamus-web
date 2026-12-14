@@ -53,7 +53,8 @@ func SignIn(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if user == nil {
+	// Only admins sign in here. Anyone else is told the same as for a wrong password.
+	if user == nil || !user.IsStaff() {
 		if err := rate.Hit(r, key, limit); err != nil {
 			return web.Fail(err)
 		}

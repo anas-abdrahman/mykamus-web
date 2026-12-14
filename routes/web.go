@@ -63,7 +63,7 @@ func Web(route *routing.Router, _ *config.Config) {
 }
 
 // members holds the pages that need an account. Suggestions and votes are closed until COMMUNITY_ENABLED is set,
-// word lists until TEACHER_LISTS_ENABLED is; the account pages open with either.
+// word lists until WORD_LISTS_ENABLED is; the account pages open with either.
 func members(route *routing.Router) {
 	group := func(gate web.MiddlewareFunc, title string) *routing.Router {
 		return route.Prefix("/community").Middleware(gate).WithHead(head.Head{Title: title, Robots: "noindex, follow"})
@@ -93,16 +93,16 @@ func members(route *routing.Router) {
 	area.Post("/suggestions/{id}/remove", community.Remove)
 	area.Post("/suspend", community.Suspend)
 
-	teachers := group(community.ListPages, "Senarai perkataan")
-	teachers.Get("/lists", community.Lists).WithHead(head.Head{Title: "Senarai perkataan"})
-	teachers.Post("/lists", community.CreateList).Middleware(middleware.ThrottlePerMinute(10))
-	teachers.Get("/lists/{code}", community.EditList).WithHead(head.Head{Title: "Senarai perkataan"})
-	teachers.Post("/lists/{code}", community.RenameList).Middleware(middleware.ThrottlePerMinute(30))
-	teachers.Post("/lists/{code}/words", community.AddToList).Middleware(middleware.ThrottlePerMinute(120))
-	teachers.Post("/lists/{code}/words/{id}/delete", community.DropFromList)
-	teachers.Post("/lists/{code}/delete", community.DeleteList)
-	teachers.Post("/lists/{code}/keep", community.KeepList)
-	teachers.Post("/lists/{code}/remove", community.RemoveList)
+	wordLists := group(community.ListPages, "Senarai perkataan")
+	wordLists.Get("/lists", community.Lists).WithHead(head.Head{Title: "Senarai perkataan"})
+	wordLists.Post("/lists", community.CreateList).Middleware(middleware.ThrottlePerMinute(10))
+	wordLists.Get("/lists/{code}", community.EditList).WithHead(head.Head{Title: "Senarai perkataan"})
+	wordLists.Post("/lists/{code}", community.RenameList).Middleware(middleware.ThrottlePerMinute(30))
+	wordLists.Post("/lists/{code}/words", community.AddToList).Middleware(middleware.ThrottlePerMinute(120))
+	wordLists.Post("/lists/{code}/words/{id}/delete", community.DropFromList)
+	wordLists.Post("/lists/{code}/delete", community.DeleteList)
+	wordLists.Post("/lists/{code}/keep", community.KeepList)
+	wordLists.Post("/lists/{code}/remove", community.RemoveList)
 }
 
 // staff is where the dictionary is corrected.

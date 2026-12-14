@@ -88,12 +88,12 @@ FROM (`+malayMeanings+`) a JOIN (`+malayMeanings+`) b ON a.text = b.text AND a.e
 	}
 }
 
-// The admin page records a relation; a teacher, who cannot edit the dictionary, cannot.
+// The admin page records a relation; a user cannot.
 func TestAdminAddsARelation(t *testing.T) {
 	client := open(t)
 	add := map[string]any{"type": "plural_of", "to": 2}
 
-	refused := staff(client, models.Teacher).PostJSON("/admin/entries/1/relations", add)
+	refused := staff(client, models.Learner).PostJSON("/admin/entries/1/relations", add)
 	want(t, 403, refused.Status, refused.Body)
 
 	saved := staff(client, models.Admin).PostJSON("/admin/entries/1/relations", add)

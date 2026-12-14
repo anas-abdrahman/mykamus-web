@@ -26,7 +26,7 @@ type Props = {
     words: Entry[];
 };
 
-// The class page is always in Malay.
+// A shared list is always in Malay.
 const text = textFor('ms');
 
 type Listening = {

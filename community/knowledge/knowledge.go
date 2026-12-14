@@ -17,6 +17,7 @@ import (
 	"app/community/notify"
 	"app/community/reputation"
 	"app/database/queries"
+	"app/models"
 	"app/repository"
 )
 
@@ -455,8 +456,21 @@ var reviews = map[string]review{
 	}},
 }
 
+// mayDecideRelation keeps what the public dictionary shows in an admin's hands: a verified relation is shown there, so
+// only an account of the admin kind may verify or reject one. Grants of permission groups do not count.
+func mayDecideRelation(ctx context.Context, viewerID int64) error {
+	accounts, err := db.Select[struct{ Role models.Role }](ctx, "SELECT role FROM identity.users WHERE id = ?", viewerID)
+	if err != nil {
+		return err
+	}
+	if len(accounts) == 1 && (models.User{Role: accounts[0].Role}).CanEdit() {
+		return nil
+	}
+	return community.ErrForbidden
+}
+
 // ReviewData marks a root, pattern, conjugation, rule, analysis, relation or example as verified or rejected,
-// optionally with the source it was checked against.
+// optionally with the source it was checked against. Relations also answer to mayDecideRelation.
 func ReviewData(ctx context.Context, viewer community.Viewer, kind string, id int64, status string, source *Source) error {
 	chosen, ok := reviews[kind]
 	if !ok {
@@ -466,6 +480,11 @@ func ReviewData(ctx context.Context, viewer community.Viewer, kind string, id in
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
+		if kind == "relation" {
+			if err := mayDecideRelation(ctx, viewer.ID); err != nil {
+				return err
+			}
+		}
 		var sourceID sql.NullInt64
 		if source != nil {
 			created, err := createSource(ctx, *source)

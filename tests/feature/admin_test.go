@@ -118,17 +118,18 @@ func TestHiddenEntryDisappears(t *testing.T) {
 
 func TestOnlyAdminWritesAndPublishes(t *testing.T) {
 	client := open(t)
-	admin, teacher := staff(client, models.Admin), staff(client, models.Teacher)
+	admin, user := staff(client, models.Admin), staff(client, models.Learner)
 
-	post(t, teacher, "/admin/entries/1/revision", correction("Satu"), 403)
-	post(t, teacher, "/admin/entries", correction("Satu"), 403)
+	post(t, user, "/admin/entries/1/revision", correction("Satu"), 403)
+	post(t, user, "/admin/entries", correction("Satu"), 403)
 	post(t, admin, "/admin/entries/1/revision", correction("Satu"), 302)
 	revision := onlyRevision(t, client)
 
-	post(t, teacher, step(revision, "publish"), nil, 403)
-	post(t, teacher, step(revision, "discard"), nil, 403)
-	want(t, 403, teacher.Get("/admin/export").Status, "")
-	post(t, teacher, step(revision, "review"), nil, 302)
+	for _, action := range []string{"review", "publish", "discard"} {
+		post(t, user, step(revision, action), nil, 403)
+	}
+	want(t, 403, user.Get("/admin/export").Status, "")
+	post(t, admin, step(revision, "review"), nil, 302)
 	if onlyRevision(t, client).ReviewerID == nil {
 		t.Error("the review is not recorded")
 	}

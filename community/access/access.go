@@ -120,9 +120,9 @@ func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
 	return community.Viewer{ID: userID, Permissions: permissions, Suspended: suspended}, nil
 }
 
-// Grantable are the roles that can be added to an account. Admin and teacher also open the admin pages only when
-// they are the account's main role, which this does not change.
-var Grantable = []string{"teacher", "expert", "editor", "moderator"}
+// Grantable are the groups of permissions that can be added to an account. They are not kinds of account and none of
+// them opens the admin pages.
+var Grantable = []string{"expert", "editor", "moderator"}
 
 // SetRoles gives the account exactly these extra roles and fields of expertise.
 func SetRoles(ctx context.Context, by community.Viewer, handle string, roles, expertise []string) error {

@@ -1,4 +1,4 @@
-export type Staff = { name: string; role: 'admin' | 'teacher'; can_edit: boolean };
+export type Staff = { name: string; role: 'admin'; can_edit: boolean };
 
 export type RevisionStatus = 'draft' | 'reviewed' | 'published';
 

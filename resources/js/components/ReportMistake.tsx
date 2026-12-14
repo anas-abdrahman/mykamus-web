@@ -78,7 +78,7 @@ export default function ReportMistake({ entryId }: { entryId: number }) {
                     Cancel
                 </button>
                 <button type="submit" className="send" disabled={sending}>
-                    {sending ? 'Sending…' : 'Send to teachers'}
+                    {sending ? 'Sending…' : 'Send to admin'}
                 </button>
             </div>
         </form>

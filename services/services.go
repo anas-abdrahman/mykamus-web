@@ -24,9 +24,9 @@ type Services struct {
 	Assistant *assistant.Assistant
 	// Community opens the community API; it stays closed until the site is ready for members.
 	Community bool
-	// TeacherLists opens the word lists teachers share with a class. It is separate from Community: opening it
+	// WordLists opens the word lists users share by a link. It is separate from Community: opening it
 	// does not open suggestions or votes.
-	TeacherLists bool
+	WordLists bool
 	// SignIn checks Google sign-ins and tells the sign-in page which Firebase project to use.
 	SignIn SignIn
 	// SeedPassword is the password of the local test staff; empty everywhere else.
@@ -62,7 +62,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Dictionary:   &dictionary.Published{},
 		Assistant:    assistant.New(env.String("ANTHROPIC_API_KEY", "")),
 		Community:    env.Bool("COMMUNITY_ENABLED", false),
-		TeacherLists: env.Bool("TEACHER_LISTS_ENABLED", false),
+		WordLists:    env.Bool("WORD_LISTS_ENABLED", false),
 		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
 		SignIn: SignIn{
 			ProjectID:  project,

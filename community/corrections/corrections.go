@@ -1,5 +1,6 @@
-// Package corrections is how members correct the dictionary together: one suggests a change, others vote, and enough
-// agreement publishes it. Every change keeps what was there before, so that it can be undone.
+// Package corrections is how members correct the dictionary together: one suggests a change, others vote to say what
+// to look at first, and an admin publishes or rejects it. Every change keeps what was there before, so that it can be
+// undone.
 package corrections
 
 import (
@@ -22,9 +23,10 @@ import (
 )
 
 const (
-	// ApproveAt and RejectAt are the scores (agreeing minus disagreeing) at which the votes decide.
-	ApproveAt = 5
-	RejectAt  = -3
+	// SupportedAt and DisputedAt are the scores (agreeing minus disagreeing) at which a suggestion is flagged for an
+	// admin. Votes only rank and flag: they never change a suggestion's status or the dictionary.
+	SupportedAt = 5
+	DisputedAt  = -3
 	// A member with this many approved suggestions is trusted, and their vote counts double.
 	trustedAfter = 5
 	// How many suggestions one member may have waiting.
@@ -99,8 +101,9 @@ FROM community.corrections c LEFT JOIN community.profiles p ON p.user_id = c.aut
 // Reported is the list of suggestions with open reports, which only staff ask for.
 const Reported = "reported"
 
-// List returns the suggestions of one state, newest first. A member does not see what is hidden, what they reported
-// or what people they blocked wrote; staff see everything, without the reasons being kept from them.
+// List returns the suggestions of one state, newest first; those still waiting are ordered by their votes. A member
+// does not see what is hidden, what they reported or what people they blocked wrote; staff see everything, without the
+// reasons being kept from them.
 func List(ctx context.Context, viewer community.Viewer, status string, page int) ([]Correction, error) {
 	staff := viewer.Can(community.Moderate)
 	where, args := "WHERE c.status = ?", []any{viewer.ID, status}
@@ -117,8 +120,12 @@ AND NOT EXISTS (SELECT 1 FROM community.blocks b WHERE b.blocker_id = ? AND b.bl
 		args = append(args, viewer.ID, viewer.ID)
 	}
 	args = append(args, community.PageSize, community.Skip(page))
+	order := " ORDER BY c.id DESC"
+	if status == Pending {
+		order = " ORDER BY score DESC, c.id DESC"
+	}
 
-	rows, err := db.Select[row](ctx, columns+where+" ORDER BY c.id DESC LIMIT ? OFFSET ?", args...)
+	rows, err := db.Select[row](ctx, columns+where+order+" LIMIT ? OFFSET ?", args...)
 	if err != nil {
 		return nil, fmt.Errorf("list suggestions: %w", err)
 	}
@@ -194,7 +201,7 @@ func (c Change) on(content models.Content) models.Content {
 
 var errLocked = community.Invalid{Field: "entry", Message: "This word is locked and takes no suggestions."}
 
-// Suggest keeps a member's correction for others to vote on. The dictionary does not change yet.
+// Suggest keeps a member's correction for others to vote on and an admin to decide. The dictionary does not change.
 func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change Change) error {
 	if err := MayTakePart(ctx, viewer); err != nil {
 		return err
@@ -250,7 +257,8 @@ func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change
 	})
 }
 
-// Vote records that a member agrees or disagrees, and decides the suggestion when the score is far enough either way.
+// Vote records that a member agrees or disagrees. It decides nothing: the score only orders and flags what waits for
+// an admin.
 func Vote(ctx context.Context, viewer community.Viewer, id int64, agree bool) error {
 	if err := MayTakePart(ctx, viewer); err != nil {
 		return err
@@ -289,17 +297,6 @@ ON CONFLICT (correction_id, user_id) DO UPDATE SET weight = excluded.weight, cre
 			return false, err
 		}
 
-		score, err := count(ctx,
-			"SELECT coalesce(sum(weight), 0) AS total FROM community.correction_votes WHERE correction_id = ?", id,
-			func(total int) int { return total })
-		switch {
-		case err != nil:
-			return false, err
-		case score >= ApproveAt:
-			return publish(ctx, suggestion, viewer.ID, nil)
-		case score <= RejectAt:
-			return false, settle(ctx, id, Rejected, nil)
-		}
 		return false, nil
 	})
 }

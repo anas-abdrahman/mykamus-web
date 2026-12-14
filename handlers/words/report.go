@@ -48,7 +48,7 @@ func Report(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	thanks := web.JSON(map[string]string{"message": "Thank you. A teacher will check this word."}).
+	thanks := web.JSON(map[string]string{"message": "Thank you. An admin will check this word."}).
 		WithStatus(http.StatusCreated)
 	if form.Website != "" {
 		return thanks

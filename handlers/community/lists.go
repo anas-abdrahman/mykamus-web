@@ -192,7 +192,7 @@ func onList(r *web.Request, act func(context.Context, rules.Viewer, string) erro
 
 // SharedList is what a class sees from the link: no account and no cookies.
 func SharedList(r *web.Request) *web.Response {
-	if !services.From(r).TeacherLists {
+	if !services.From(r).WordLists {
 		return web.Abort(http.StatusNotFound)
 	}
 	list, words, failed := read(r, r.PathValue("code"))
@@ -217,7 +217,7 @@ func (f *ListReport) Rules() validation.Rules {
 
 // ReportList sends a shared list to staff.
 func ReportList(r *web.Request) *web.Response {
-	if !services.From(r).TeacherLists {
+	if !services.From(r).WordLists {
 		return web.Abort(http.StatusNotFound)
 	}
 	form, err := r.Validate[ListReport]()
@@ -227,6 +227,6 @@ func ReportList(r *web.Request) *web.Response {
 	if err := lists.Report(r, r.PathValue("code"), form.Reason); err != nil {
 		return refuse(err)
 	}
-	return web.JSON(map[string]string{"message": "Thank you. A teacher will check this list."}).
+	return web.JSON(map[string]string{"message": "Thank you. An admin will check this list."}).
 		WithStatus(http.StatusCreated)
 }

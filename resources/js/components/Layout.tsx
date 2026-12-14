@@ -19,7 +19,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
     const textScale = useStored<number>('textScale', 1);
     const { canInstall, install } = useInstall();
     const page = usePage();
-    const { community, teacherLists } = page.props as { community?: boolean; teacherLists?: boolean };
+    const { community, wordLists } = page.props as { community?: boolean; wordLists?: boolean };
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -116,9 +116,9 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                                 <Icon name="check" /> Community
                             </Link>
                         )}
-                        {teacherLists && (
+                        {wordLists && (
                             <Link href="/community/lists" lang="ms">
-                                <Icon name="check" /> Senarai guru
+                                <Icon name="check" /> Senarai perkataan
                             </Link>
                         )}
                         <Link href="/developers">

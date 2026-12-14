@@ -21,7 +21,7 @@ import (
 func openCommunity(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	client := tests.New(t, laraveltest.Env(map[string]string{
-		"APP_URL": "https://kamus.test", "COMMUNITY_ENABLED": "true", "TEACHER_LISTS_ENABLED": "true", "ANTHROPIC_API_KEY": "",
+		"APP_URL": "https://kamus.test", "COMMUNITY_ENABLED": "true", "WORD_LISTS_ENABLED": "true", "ANTHROPIC_API_KEY": "",
 	}))
 	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
 		t.Fatal(err)
@@ -86,8 +86,20 @@ func vote(browser *laraveltest.Client, id int64, agree bool) *webtest.Response {
 	return browser.PostJSON(fmt.Sprintf("/community/suggestions/%d/vote", id), map[string]any{"agree": agree})
 }
 
-// Enough agreement publishes a suggestion, apps learn of it, and an admin can take it back.
-func TestTheCommunityCorrectsAWord(t *testing.T) {
+// crowd makes new members and has each of them vote the same way.
+func crowd(t *testing.T, client *laraveltest.Client, name string, size int, id int64, agree bool) {
+	t.Helper()
+	for voter := range size {
+		browser, _ := join(t, client, fmt.Sprintf("%s_%d", name, voter))
+		response := vote(browser, id, agree)
+		want(t, 200, response.Status, response.Body)
+	}
+}
+
+func adminOf(client *laraveltest.Client) *laraveltest.Client { return staff(client, models.Admin) }
+
+// However many agree, the suggestion only waits: the dictionary changes when an admin approves it.
+func TestVotesNeverPublish(t *testing.T) {
 	client := openCommunity(t)
 	before := malayOf(t, client, 1)
 	author, _ := join(t, client, "author_one")
@@ -96,51 +108,99 @@ func TestTheCommunityCorrectsAWord(t *testing.T) {
 	if id == 0 {
 		t.Fatal("the suggestion was not kept")
 	}
-	if malayOf(t, client, 1) != before {
-		t.Fatal("the dictionary changed before anyone agreed")
-	}
+	crowd(t, client, "for", 3*corrections.SupportedAt, id, true)
 
-	vote(author, id, true)
-	for voter := range corrections.ApproveAt {
-		if got := statusOf(t, client, id); got != corrections.Pending {
-			t.Fatalf("decided after %d votes: %s", voter, got)
-		}
-		browser, _ := join(t, client, fmt.Sprintf("voter_%d", voter))
-		vote(browser, id, true)
+	if got := statusOf(t, client, id); got != corrections.Pending {
+		t.Fatalf("votes decided it: %s", got)
 	}
+	if got := malayOf(t, client, 1); got != before {
+		t.Fatalf("votes changed the dictionary: %q", got)
+	}
+	contains(t, client.Get("/api/v1/changes?after=0").Body, `"results":[]`)
 
-	if got := statusOf(t, client, id); got != corrections.Approved {
-		t.Fatalf("status %s", got)
+	approved := adminOf(client).PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", id), map[string]any{})
+	want(t, 200, approved.Status, approved.Body)
+	if statusOf(t, client, id) != corrections.Approved || malayOf(t, client, 1) != "Makna baharu" {
+		t.Fatalf("not published by the admin: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
 	}
-	if got := malayOf(t, client, 1); got != "Makna baharu" {
-		t.Fatalf("the word reads %q", got)
-	}
-	changes := client.Get("/api/v1/changes?after=0")
-	contains(t, changes.Body, "Makna baharu")
+	contains(t, client.Get("/api/v1/changes?after=0").Body, "Makna baharu")
 
-	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
-	undone := client.NewBrowser().ActingAs(&admin).PostJSON(fmt.Sprintf("/community/suggestions/%d/undo", id), map[string]any{})
+	undone := adminOf(client).PostJSON(fmt.Sprintf("/community/suggestions/%d/undo", id), map[string]any{})
 	want(t, 200, undone.Status, undone.Body)
 	if statusOf(t, client, id) != corrections.Undone || malayOf(t, client, 1) != before {
 		t.Fatalf("not undone: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
 	}
 }
 
-func TestVotesAgainstRejectAndOnlyAdminsModerate(t *testing.T) {
+// A member whose vote counts double still publishes nothing.
+func TestTrustedVotesNeverPublish(t *testing.T) {
+	client := openCommunity(t)
+	before := malayOf(t, client, 1)
+	author, _ := join(t, client, "author_trusted")
+	id := suggest(t, client, author, 1, "Makna dipercayai")
+
+	for voter := range corrections.SupportedAt {
+		browser, userID := join(t, client, fmt.Sprintf("trusted_%d", voter))
+		for range 5 { // five approved suggestions make a member trusted
+			if _, err := db.Exec(client.Context(), `INSERT INTO community.corrections (entry_id, author_id, content, previous, status)
+				VALUES (2, ?, '{}', '{}', 'approved')`, userID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		vote(browser, id, true)
+	}
+
+	if statusOf(t, client, id) != corrections.Pending || malayOf(t, client, 1) != before {
+		t.Fatalf("trusted votes decided: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
+	}
+}
+
+// Permission to verify knowledge or moderate is not permission to publish into the dictionary.
+func TestOnlyAnAdminDecidesASuggestion(t *testing.T) {
 	client := openCommunity(t)
 	before := malayOf(t, client, 1)
 	author, _ := join(t, client, "author_two")
-	id := suggest(t, client, author, 1, "Salah sama sekali")
+	id := suggest(t, client, author, 1, "Makna lain")
+	approve := fmt.Sprintf("/community/suggestions/%d/approve", id)
 
-	refused := author.PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", id), map[string]any{})
+	refused := author.PostJSON(approve, map[string]any{})
 	want(t, 403, refused.Status, refused.Body)
 
-	for voter := range -corrections.RejectAt {
-		browser, _ := join(t, client, fmt.Sprintf("against_%d", voter))
-		vote(browser, id, false)
+	for _, group := range []string{"expert", "editor", "moderator", "teacher"} {
+		browser, userID := join(t, client, "holder_"+group)
+		grant(t, client, userID, group)
+		for _, action := range []string{"approve", "reject", "undo"} {
+			refused := browser.PostJSON(fmt.Sprintf("/community/suggestions/%d/%s", id, action), map[string]any{})
+			want(t, 403, refused.Status, refused.Body)
+		}
 	}
-	if statusOf(t, client, id) != corrections.Rejected || malayOf(t, client, 1) != before {
-		t.Fatalf("not rejected: %s", statusOf(t, client, id))
+	if statusOf(t, client, id) != corrections.Pending || malayOf(t, client, 1) != before {
+		t.Fatalf("decided without an admin: %s", statusOf(t, client, id))
+	}
+}
+
+// Votes against flag a suggestion; rejecting it is the admin's decision. The votes order what waits.
+func TestVotesOnlyRankWhatWaits(t *testing.T) {
+	client := openCommunity(t)
+	author, _ := join(t, client, "author_rank")
+	other, _ := join(t, client, "author_rank_two")
+	liked := suggest(t, client, author, 1, "Disokong")
+	disliked := suggest(t, client, other, 2, "Dibantah")
+	crowd(t, client, "liked", 1, liked, true)
+	crowd(t, client, "disliked", -corrections.DisputedAt+1, disliked, false)
+
+	if got := statusOf(t, client, disliked); got != corrections.Pending {
+		t.Fatalf("votes rejected it: %s", got)
+	}
+	items := list(props(t, client.NewBrowser().Get("/community").Body, "community/Index")["items"])
+	if len(items) != 2 || items[0].(map[string]any)["id"] != float64(liked) {
+		t.Fatalf("not ordered by votes: %v", items)
+	}
+
+	rejected := adminOf(client).PostJSON(fmt.Sprintf("/community/suggestions/%d/reject", disliked), map[string]any{})
+	want(t, 200, rejected.Status, rejected.Body)
+	if statusOf(t, client, disliked) != corrections.Rejected {
+		t.Fatal("the admin could not reject it")
 	}
 }
 
@@ -208,7 +268,7 @@ func TestTheThanksIsShownOnTheList(t *testing.T) {
 		"arabic": current.Arabic, "malay": "Makna lain", "english": current.English,
 	})
 	shown := props(t, sent.Body, "community/Index")
-	if shown["status"] != "Thank you. Your suggestion is waiting for votes." || shown["tab"] != "pending" {
+	if shown["status"] != "Thank you. An admin will check your suggestion." || shown["tab"] != "pending" {
 		t.Errorf("status %v, tab %v", shown["status"], shown["tab"])
 	}
 }
