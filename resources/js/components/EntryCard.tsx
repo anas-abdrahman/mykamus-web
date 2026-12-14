@@ -4,8 +4,9 @@ import { type CSSProperties, Fragment, useState } from 'react';
 import { favorite, share } from '../lib/actions';
 import { NONE, useStored } from '../lib/storage';
 import { arabicParts } from '../lib/arabicMatch';
-import { ARABIC, type Entry } from '../lib/types';
+import { ARABIC, type Entry, type Examples } from '../lib/types';
 import Icon from './Icon';
+import PhraseExamples from './PhraseExamples';
 
 function Highlight({ text, searchTerm }: { text: string; searchTerm?: string }) {
     if (!searchTerm) return <>{text}</>;
@@ -40,10 +41,13 @@ export default function EntryCard({
     entry,
     index = 0,
     searchTerm,
+    examples,
 }: {
     entry: Entry;
     index?: number;
     searchTerm?: string;
+    /** The first phrases built on the word, shown under it. */
+    examples?: Examples;
 }) {
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const [heartClicks, setHeartClicks] = useState(0);
@@ -79,6 +83,14 @@ export default function EntryCard({
                     </div>
                 )}
             </dl>
+            {examples && (
+                <PhraseExamples
+                    word={entry}
+                    phrases={examples.items}
+                    total={examples.total}
+                    more={`/word/${entry.slug}#contoh-ayat`}
+                />
+            )}
             <div className="acts">
                 <button
                     key={heartClicks}

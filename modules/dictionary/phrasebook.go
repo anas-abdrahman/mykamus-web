@@ -1,0 +1,102 @@
+package dictionary
+
+import (
+	"context"
+	"fmt"
+	"slices"
+
+	"go.laravel.com/db"
+)
+
+// A phrase (أَلْقَى تَحِيَّةً أو سَلَاماً) is an entry built on words of the dictionary (أَلْقَى، تَحِيَّة، سَلَام). The links
+// are made by package phrases and kept in lexicon.phrase_words; here they are held in memory, so a word can show its
+// phrases as examples and a search can list a phrase under its word rather than beside it.
+
+// phraseLink is one word a phrase is built on.
+type phraseLink struct {
+	PhraseEntryID int64
+	WordEntryID   int64
+}
+
+// readPhrases reads which entries are phrases and the words each is built on. A link a person rejected is left out.
+func readPhrases(ctx context.Context) (phraseIDs []int64, links []phraseLink, err error) {
+	rows, err := db.Select[struct{ ID int64 }](ctx, "SELECT id FROM lexicon.entries WHERE entry_kind = 'phrase' AND NOT hidden")
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the phrases: %w", err)
+	}
+	for _, row := range rows {
+		phraseIDs = append(phraseIDs, row.ID)
+	}
+	links, err = db.Select[phraseLink](ctx, `SELECT phrase_entry_id, word_entry_id FROM lexicon.phrase_words
+WHERE review_status <> 'rejected' ORDER BY phrase_entry_id, position`)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the words of the phrases: %w", err)
+	}
+	return phraseIDs, links, nil
+}
+
+// withPhrases marks the phrases and links each word to its phrases.
+func (d *Dictionary) withPhrases(phraseIDs []int64, links []phraseLink) {
+	d.phrasesOf = map[int64][]*Entry{}
+	d.wordsOf = map[int64][]*Entry{}
+	for _, id := range phraseIDs {
+		if entry := d.Find(id); entry != nil {
+			entry.Phrase = true
+		}
+	}
+	for _, link := range links {
+		phrase, word := d.Find(link.PhraseEntryID), d.Find(link.WordEntryID)
+		if phrase == nil || word == nil || !phrase.Phrase {
+			continue
+		}
+		d.phrasesOf[word.ID] = append(d.phrasesOf[word.ID], phrase)
+		d.wordsOf[phrase.ID] = append(d.wordsOf[phrase.ID], word)
+	}
+	// The shortest phrases first: they show a word's use most plainly.
+	for id := range d.phrasesOf {
+		slices.SortStableFunc(d.phrasesOf[id], func(a, b *Entry) int { return len(a.Arabic) - len(b.Arabic) })
+	}
+}
+
+// PhrasesOf are the phrases built on a word, shortest first.
+func (d *Dictionary) PhrasesOf(id int64) []*Entry { return d.phrasesOf[id] }
+
+// WordsOf are the words a phrase is built on, in the order they are written.
+func (d *Dictionary) WordsOf(id int64) []*Entry { return d.wordsOf[id] }
+
+// Grouped is a page of search results in which a phrase whose word was found too is not listed: it is shown under
+// that word instead. A phrase none of whose words was found is listed as before.
+func (d *Dictionary) Grouped(query string, language Language, offset, limit int) ([]*Entry, int) {
+	ranked := d.rank(query, language)
+	found := make(map[int64]bool, len(ranked))
+	for _, entry := range ranked {
+		found[entry.ID] = true
+	}
+	listed := make([]*Entry, 0, len(ranked))
+	for _, entry := range ranked {
+		if entry.Phrase && slices.ContainsFunc(d.wordsOf[entry.ID], func(word *Entry) bool { return found[word.ID] }) {
+			continue
+		}
+		listed = append(listed, entry)
+	}
+	start := min(max(offset, 0), len(listed))
+	end := start + min(max(limit, 0), len(listed)-start)
+	return listed[start:end], len(listed)
+}
+
+// Examples are some phrases of a word for a result card, and how many it has.
+type Examples struct {
+	Total int      `json:"total"`
+	Items []*Entry `json:"items"`
+}
+
+// ExamplesOf gives each word of a page of results its first phrases, at most shown each.
+func (d *Dictionary) ExamplesOf(entries []*Entry, shown int) map[int64]Examples {
+	examples := map[int64]Examples{}
+	for _, entry := range entries {
+		if phrases := d.phrasesOf[entry.ID]; len(phrases) > 0 {
+			examples[entry.ID] = Examples{Total: len(phrases), Items: phrases[:min(shown, len(phrases))]}
+		}
+	}
+	return examples
+}

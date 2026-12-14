@@ -17,6 +17,9 @@ import (
 
 const pageSize = 30
 
+// examplesShown is how many phrases a result card shows under its word.
+const examplesShown = 3
+
 // Alternative is another language in which a fruitless search does match.
 type alternative struct {
 	Code  dictionary.Language `json:"code"`
@@ -54,7 +57,7 @@ func Show(r *web.Request) *web.Response {
 	} else {
 		head.Merge(r, head.Head{Title: query, Robots: "noindex, follow"})
 
-		results, total = words.Search(query, language, 0, pageSize)
+		results, total = words.Grouped(query, language, 0, pageSize)
 		if total > pageSize {
 			next := pageSize
 			nextOffset = &next
@@ -69,6 +72,7 @@ func Show(r *web.Request) *web.Response {
 		"language":     language,
 		"query":        query,
 		"results":      results,
+		"examples":     words.ExamplesOf(results, examplesShown),
 		"result_count": total,
 		"next_offset":  nextOffset,
 		"alternatives": alternatives,

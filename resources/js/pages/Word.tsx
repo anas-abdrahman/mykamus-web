@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { arabicOf } from '../components/EntryCard';
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
+import PhraseExamples, { wordOf } from '../components/PhraseExamples';
 import ReportMistake from '../components/ReportMistake';
 import RootFamily, { type Family } from '../components/RootFamily';
 import TasrifCard from '../components/Tasrif';
@@ -74,9 +75,24 @@ type Props = {
     checked: boolean;
     tasrif: Tasrif | null;
     family: Family | null;
+    /** The phrases built on this word, and how many there are. */
+    phrases: Entry[];
+    phrase_total: number;
+    /** For a phrase, the words it is built on. */
+    built_on: Entry[] | null;
 };
 
-export default function Word({ entry, detail, related, checked, tasrif, family }: Props) {
+export default function Word({
+    entry,
+    detail,
+    related,
+    checked,
+    tasrif,
+    family,
+    phrases,
+    phrase_total: phraseTotal,
+    built_on: builtOn,
+}: Props) {
     const { community } = usePage().props as { community?: boolean };
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const textScale = useStored<number>('textScale', 1);
@@ -216,6 +232,31 @@ export default function Word({ entry, detail, related, checked, tasrif, family }
             )}
 
             {tasrif && <TasrifCard tasrif={tasrif} />}
+            {phrases.length > 0 && (
+                <section className="card examples-card" id="contoh-ayat">
+                    <PhraseExamples word={entry} phrases={phrases} total={phraseTotal} />
+                    {phraseTotal > phrases.length && (
+                        <p className="tasrif-hint" lang="ms">
+                            {phrases.length} daripada {phraseTotal} contoh ditunjukkan.
+                        </p>
+                    )}
+                </section>
+            )}
+            {builtOn && builtOn.length > 0 && (
+                <section className="card examples-card" lang="ms">
+                    <p className="phrase-examples-title">Frasa ini dibina atas perkataan</p>
+                    <div className="built-on">
+                        {builtOn.map((word) => (
+                            <Link key={word.id} href={`/word/${word.slug}`}>
+                                <span lang="ar" dir="rtl">
+                                    {wordOf(word.arabic)}
+                                </span>{' '}
+                                <small>{word.malay}</small>
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
             {family && <RootFamily family={family} current={entry.id} />}
 
             {related.length > 0 && (

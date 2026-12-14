@@ -46,6 +46,11 @@ func (p *Published) load(ctx context.Context) (*Dictionary, error) {
 	}
 
 	loaded := New(records)
+	phraseIDs, links, err := readPhrases(ctx)
+	if err != nil {
+		return nil, err
+	}
+	loaded.withPhrases(phraseIDs, links)
 	p.current.Store(loaded)
 	return loaded, nil
 }

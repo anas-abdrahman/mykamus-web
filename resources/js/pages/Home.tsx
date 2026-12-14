@@ -7,7 +7,7 @@ import { withLayout } from '../components/Layout';
 import SearchCard from '../components/SearchCard';
 import WordOrigins from '../components/WordOrigins';
 import WordShowcase from '../components/WordShowcase';
-import { type Entry, type Lang } from '../lib/types';
+import { type Entry, type Examples, type Lang } from '../lib/types';
 
 // Words that drift slowly behind the welcome screen: [text, left %, top %, seconds, Arabic?].
 const drifting: [string, number, number, number, boolean][] = [
@@ -25,6 +25,8 @@ type Props = {
     query: string;
     language: Lang;
     results: Entry[];
+    /** The first phrases of each word in the results, by its id. */
+    examples: Record<number, Examples>;
     result_count: number;
     next_offset: number | null;
     alternatives: { code: Lang; label: string; count: number }[];
@@ -48,6 +50,7 @@ export default function Home({
     query,
     language,
     results,
+    examples: firstExamples,
     result_count: resultCount,
     next_offset: firstNextOffset,
     alternatives,
@@ -58,6 +61,7 @@ export default function Home({
 }: Props) {
     const hasSearched = query !== '';
     const [shownEntries, setShownEntries] = useState(results);
+    const [phraseExamples, setPhraseExamples] = useState(firstExamples);
     const [nextOffset, setNextOffset] = useState(firstNextOffset);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [isPinned, setIsPinned] = useState(false);
@@ -79,8 +83,9 @@ export default function Home({
 
     useEffect(() => {
         setShownEntries(results);
+        setPhraseExamples(firstExamples);
         setNextOffset(firstNextOffset);
-    }, [results, firstNextOffset]);
+    }, [results, firstExamples, firstNextOffset]);
 
     useEffect(() => {
         if (hasSearched) sessionStorage.setItem('lastSearch', location.pathname + location.search);
@@ -91,11 +96,19 @@ export default function Home({
 
         setIsLoadingMore(true);
         void fetch(
-            `/api/v1/search?query=${encodeURIComponent(query)}&language=${language}&limit=30&offset=${nextOffset}`,
+            `/api/v1/search?query=${encodeURIComponent(query)}&language=${language}&limit=30&offset=${nextOffset}&group=1`,
         )
-            .then((response) => response.json() as Promise<{ results: Entry[]; next_offset: number | null }>)
+            .then(
+                (response) =>
+                    response.json() as Promise<{
+                        results: Entry[];
+                        examples?: Record<number, Examples>;
+                        next_offset: number | null;
+                    }>,
+            )
             .then((page) => {
                 setShownEntries((current) => [...current, ...page.results]);
+                setPhraseExamples((current) => ({ ...current, ...page.examples }));
                 setNextOffset(page.next_offset);
             })
             .finally(() => setIsLoadingMore(false));
@@ -237,7 +250,13 @@ export default function Home({
 
                     <div id="list">
                         {shownEntries.map((entry, index) => (
-                            <EntryCard key={entry.id} entry={entry} index={index % 30} searchTerm={query} />
+                            <EntryCard
+                                key={entry.id}
+                                entry={entry}
+                                index={index % 30}
+                                searchTerm={query}
+                                examples={phraseExamples[entry.id]}
+                            />
                         ))}
                         {nextOffset !== null && (
                             <button type="button" className="more" onClick={loadMore} disabled={isLoadingMore}>

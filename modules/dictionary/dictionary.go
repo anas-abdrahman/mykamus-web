@@ -37,6 +37,8 @@ type Entry struct {
 	Malay   string `json:"malay"`
 	English string `json:"english"`
 	Slug    string `json:"slug"`
+	// Phrase says the entry is a phrase built on words of the dictionary, not a word.
+	Phrase bool `json:"phrase,omitempty"`
 
 	record                                   Record
 	searchArabic, searchMalay, searchEnglish string
@@ -83,6 +85,9 @@ type Dictionary struct {
 	checking sync.Once
 	problems map[Problem][]*Entry
 	words    vocabulary
+
+	// The phrases built on each word, and the words of each phrase.
+	phrasesOf, wordsOf map[int64][]*Entry
 }
 
 // New builds a dictionary from records ordered by id.

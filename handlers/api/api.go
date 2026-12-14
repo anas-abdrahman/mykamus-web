@@ -120,14 +120,20 @@ func Search(r *web.Request) *web.Response {
 	offset64, _ := dictionary.Number(r.URL.Query().Get("offset"))
 	offset := int(min(offset64, 1_000_000))
 
+	// With group=1, a phrase whose word was found too is left out of the list, and each word brings its first phrases,
+	// as the web's results show them. Without it the list is as it always was, for the apps that read it.
+	grouped := r.URL.Query().Get("group") == "1"
 	entries, total := s.words.Search(query, language, offset, limit)
+	if grouped {
+		entries, total = s.words.Grouped(query, language, offset, limit)
+	}
 	var next *int
 	if offset+limit < total {
 		following := offset + limit
 		next = &following
 	}
 
-	return cached(fiveMinutes, struct {
+	answer := struct {
 		Query      string              `json:"query"`
 		Language   dictionary.Language `json:"language"`
 		Total      int                 `json:"total"`
@@ -135,7 +141,24 @@ func Search(r *web.Request) *web.Response {
 		Offset     int                 `json:"offset"`
 		NextOffset *int                `json:"next_offset"`
 		Results    []word              `json:"results"`
-	}{query, language, total, limit, offset, next, s.wordsOf(entries)})
+		Examples   map[int64]examples  `json:"examples,omitempty"`
+	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil}
+	if grouped {
+		answer.Examples = map[int64]examples{}
+		for id, found := range s.words.ExamplesOf(entries, examplesShown) {
+			answer.Examples[id] = examples{found.Total, s.wordsOf(found.Items)}
+		}
+	}
+	return cached(fiveMinutes, answer)
+}
+
+// examplesShown is how many phrases a grouped result brings under its word.
+const examplesShown = 3
+
+// examples are the first phrases of a word and how many it has.
+type examples struct {
+	Total int    `json:"total"`
+	Items []word `json:"items"`
 }
 
 // Word returns one entry by its id.

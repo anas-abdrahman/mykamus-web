@@ -1,12 +1,15 @@
 package feature_test
 
 import (
+	"fmt"
+	"net/url"
 	"testing"
 
 	"go.laravel.com/db"
 
 	"app/models"
 	"app/modules/dictionary/phrases"
+	"app/services"
 )
 
 // The rules sort entries into words and phrases and link each phrase to its words; what a person decided stays.
@@ -81,5 +84,59 @@ func TestPhrasesAreLinkedToTheirWords(t *testing.T) {
 	}
 	if kindOf(peace) != phrases.Phrase {
 		t.Errorf("a kind a person set was changed to %s", kindOf(peace))
+	}
+}
+
+// A phrase whose word is found too is shown under that word, not beside it, and each page links the two.
+func TestAPhraseIsShownUnderItsWord(t *testing.T) {
+	client := open(t)
+	admin := newAccount(client, models.Admin)
+	peace := publishWord(t, client, admin, "سَلَامٌ", "salam")
+	phrase := publishWord(t, client, admin, "إِلَى اليَمِين سَلَام!", "hormat kanan gerak")
+	ctx := client.Context()
+	entries, err := db.Select[struct {
+		ID       int64
+		Headword string
+	}](ctx, "SELECT entry_id AS id, text AS headword FROM lexicon.forms WHERE kind = 'headword'")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := make([]phrases.Entry, len(entries))
+	for index, row := range entries {
+		listed[index] = phrases.Entry{ID: row.ID, Headword: row.Headword}
+	}
+	if _, err := phrases.Save(ctx, listed); err != nil {
+		t.Fatal(err)
+	}
+	if err := services.From(ctx).Dictionary.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	page := client.Get("/?query=" + url.QueryEscape("سلام") + "&language=ar")
+	want(t, 200, page.Status, page.Body)
+	found := props(t, page.Body, "Home")
+	for _, result := range list(found["results"]) {
+		if int64(result.(map[string]any)["id"].(float64)) == phrase {
+			t.Error("the phrase is listed beside its word")
+		}
+	}
+	examples, _ := found["examples"].(map[string]any)[fmt.Sprint(peace)].(map[string]any)
+	if examples == nil || int64(list(examples["items"])[0].(map[string]any)["id"].(float64)) != phrase {
+		t.Errorf("the word's examples: %v", found["examples"])
+	}
+
+	word := props(t, client.Get("/word/"+slugOf(t, client, peace)).Body, "Word")
+	if len(list(word["phrases"])) != 1 {
+		t.Errorf("the word's page lists %v", word["phrases"])
+	}
+	built := props(t, client.Get("/word/"+slugOf(t, client, phrase)).Body, "Word")
+	if words := list(built["built_on"]); len(words) != 1 || int64(words[0].(map[string]any)["id"].(float64)) != peace {
+		t.Errorf("the phrase's page says it is built on %v", built["built_on"])
+	}
+
+	// The API groups only when asked, so the apps that read it see what they always saw.
+	plain := decode(t, client.Get("/api/v1/search?language=ar&query="+url.QueryEscape("سلام")).Body)
+	if plain["examples"] != nil || int(plain["total"].(float64)) < 2 {
+		t.Errorf("plain search: %v", plain)
 	}
 }

@@ -49,7 +49,20 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Word", inertia.Props{
 		"entry": entry, "detail": words.Detail(entry), "related": related, "checked": checked,
 		"tasrif": Tasrif(r, entry), "family": Family(r, words, entry),
+		"phrases": firstOf(words.PhrasesOf(entry.ID), mostPhrases), "phrase_total": len(words.PhrasesOf(entry.ID)),
+		"built_on": words.WordsOf(entry.ID),
 	})
+}
+
+// mostPhrases is the most phrases a word's page lists.
+const mostPhrases = 60
+
+// firstOf is at most the first count entries, never nil.
+func firstOf(entries []*dictionary.Entry, count int) []*dictionary.Entry {
+	if entries == nil {
+		return []*dictionary.Entry{}
+	}
+	return entries[:min(count, len(entries))]
 }
 
 // FormEntries lists the dictionary's headwords for the word forms index.

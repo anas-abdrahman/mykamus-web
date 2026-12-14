@@ -7,7 +7,12 @@ export type Entry = {
     malay: string;
     english: string;
     slug: string;
+    /** Set for a phrase built on words of the dictionary, not a word. */
+    phrase?: boolean;
 };
+
+/** Some phrases of a word, and how many it has. */
+export type Examples = { total: number; items: Entry[] };
 
 export const ARABIC = /[؀-ۿ]/;
 
