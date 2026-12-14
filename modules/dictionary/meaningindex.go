@@ -52,6 +52,10 @@ func (d *Dictionary) buildMeaningIndexes() {
 	}
 }
 
+// Root is the root of a Malay or English word as this dictionary's meanings show it (keamanan is aman), or the word
+// itself when no root is found.
+func (d *Dictionary) Root(word string, language Language) string { return d.root(word, language) }
+
 // root is a word's root in a language, or the word when the language has no index.
 func (d *Dictionary) root(word string, language Language) string {
 	if index := d.meanings[language]; index != nil {

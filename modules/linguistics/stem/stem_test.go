@@ -40,3 +40,29 @@ func TestEnglish(t *testing.T) {
 		}
 	}
 }
+
+// Words that only look built on a shorter word stay as they are, and Malay's rules for putting affixes together hold.
+func TestMalayRules(t *testing.T) {
+	counts := map[string]int{
+		// A root the meanings never use alone, shown by its family.
+		"merampas": 36, "perampas": 7, "perampasan": 3, "dirampas": 4, "rampasan": 5,
+		// Words that are no prefix and root.
+		"kepala": 179, "pala": 2, "perang": 128, "rang": 1, "berperang": 9, "peperangan": 8, "memerangi": 5,
+		"diperangi": 3, "perdana": 20, "dana": 15, "abadi": 24, "abad": 7, "teman": 60, "man": 25,
+		// meN-…-kan, never meN-…-an; meng- before a vowel, not men- before g.
+		"mengatakan": 30, "kata": 400, "katak": 5, "berkata": 10, "perkataan": 20,
+		"mengubah": 38, "ubah": 1, "kubah": 9, "gubah": 3, "berubah": 40, "perubahan": 30, "diubah": 10,
+		"menggubah": 4,
+		"tua":       100, "ketua": 80,
+	}
+	stemmer := Malay(counts).Prepare()
+	for word, want := range map[string]string{
+		"merampas": "rampas", "perampas": "rampas", "perampasan": "rampas", "kepala": "kepala", "perang": "perang",
+		"perdana": "perdana", "abadi": "abadi", "teman": "teman", "mengatakan": "kata", "mengubah": "ubah",
+		"perubahan": "ubah", "berubah": "ubah", "ketua": "tua",
+	} {
+		if got := stemmer.Stem(word); got != want {
+			t.Errorf("%s: %s, want %s", word, got, want)
+		}
+	}
+}

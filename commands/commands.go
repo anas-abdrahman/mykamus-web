@@ -13,4 +13,5 @@ var All = []laravel.Command{
 	&GroupSenses{},
 	&EvaluateSearch{},
 	&CarryData{},
+	&EvaluateStems{},
 }
