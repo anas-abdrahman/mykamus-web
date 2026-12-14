@@ -4,7 +4,9 @@
 //
 // What it covers:
 //   - sound and hamzated verbs of the bare triliteral (all six abwab) and of the derived forms II to VIII and X;
-//   - weak verbs of the bare triliteral: mithal (وَعَدَ), ajwaf (قَالَ، بَاعَ، خَافَ) and naqis (دَعَا، رَمَى، سَعَى، رَضِيَ).
+//   - weak verbs of the bare triliteral: mithal (وَعَدَ), ajwaf (قَالَ، بَاعَ، خَافَ) and naqis (دَعَا، رَمَى، سَعَى، رَضِيَ);
+//   - weak verbs of the derived forms: ajwaf in IV, VII, VIII and X (أَقَامَ، اِخْتَارَ), naqis in II to X (أَعْطَى،
+//     اِشْتَرَى), and a weak letter that keeps its place (قَوَّمَ، أَوْجَدَ).
 //
 // For each: the past, the present indicative and the imperative for every person, and the active and passive
 // participles; the verbal noun too for the derived forms, whose verbal nouns follow a rule.
@@ -189,9 +191,11 @@ func isWeakRootLetter(rootLetter rune) bool {
 	return rootLetter == unknownWeakLetter || arabic.IsWeak(rootLetter)
 }
 
-// assimilatingFirstLetters are the first root letters that change the ta of form 8 (اِصْطَبَرَ، اِتَّصَلَ، اِدَّعَى).
+// assimilatingFirstLetters are the first root letters that change the ta of form 8, or are taken into it:
+// اِصْطَبَرَ، اِدَّعَى، اِتَّصَلَ (from و ص ل).
 var assimilatingFirstLetters = []rune{
 	arabic.Ta, arabic.Tha, arabic.Dal, arabic.Thal, arabic.Zay, arabic.Sad, arabic.Dad, arabic.Tah, arabic.Zah, arabic.Hamza,
+	arabic.Waw, arabic.Ya,
 }
 
 // Check refuses what the rules do not yet cover.
@@ -199,22 +203,28 @@ func (verb Verb) Check() error {
 	if verb.Form < 1 || verb.Form > 10 || verb.Form == 9 {
 		return ErrForm
 	}
-	switch verb.Kind {
-	case Mithal:
+	switch {
+	case verb.Kind == Mithal:
 		return verb.checkMithal()
-	case Ajwaf:
+	case verb.Kind == Ajwaf && verb.Form == 1:
 		return verb.checkAjwaf()
-	case Naqis:
+	case verb.Kind == Ajwaf:
+		return verb.checkAjwafDerived()
+	case verb.Kind == Naqis && verb.Form == 1:
 		return verb.checkNaqis()
-	}
-	if slices.ContainsFunc(verb.Root[:], isWeakRootLetter) {
-		return ErrWeak
-	}
-	if verb.middleLetter() == verb.lastLetter() {
-		return ErrDoubled
+	case verb.Kind == Naqis:
+		return verb.checkNaqisDerived()
 	}
 	if verb.Form == 8 && slices.Contains(assimilatingFirstLetters, verb.firstLetter()) {
 		return ErrAssimilate
+	}
+	for rootIndex, rootLetter := range verb.Root {
+		if isWeakRootLetter(rootLetter) && !verb.keepsWeakLetter(rootIndex) {
+			return ErrWeak
+		}
+	}
+	if verb.middleLetter() == verb.lastLetter() {
+		return ErrDoubled
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
 		return ErrForm
@@ -397,11 +407,15 @@ func Conjugate(verb Verb) (Table, error) {
 		return Table{}, err
 	}
 	var table Table
-	switch verb.Kind {
-	case Ajwaf:
+	switch {
+	case verb.Kind == Ajwaf && verb.Form == 1:
 		table = verb.conjugateAjwaf()
-	case Naqis:
+	case verb.Kind == Ajwaf:
+		table = verb.conjugateAjwafDerived()
+	case verb.Kind == Naqis && verb.Form == 1:
 		table = verb.conjugateNaqis()
+	case verb.Kind == Naqis:
+		table = verb.conjugateNaqisDerived()
 	default:
 		table = verb.conjugateSound()
 	}

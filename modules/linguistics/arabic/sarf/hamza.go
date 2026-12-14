@@ -15,7 +15,7 @@ func spellWord(word string) string {
 		}
 	}
 	wordLetters = writeMadda(wordLetters)
-	wordLetters = writeWawWithSukun(wordLetters)
+	wordLetters = writeWeakLetterWithSukun(wordLetters)
 	return arabic.Normal(joinLetters(wordLetters))
 }
 
@@ -146,12 +146,14 @@ func writeMadda(wordLetters []letter) []letter {
 	return written
 }
 
-// writeWawWithSukun: a waw with sukun after a kasra is a ya (اِوْجَلْ is اِيجَلْ); after a damma it is a long waw
-// (اُوجُهْ).
-func writeWawWithSukun(wordLetters []letter) []letter {
+// writeWeakLetterWithSukun: a waw or ya with sukun becomes the long vowel of the vowel before it. After a kasra it is a
+// ya (اِوْجَلْ is اِيجَلْ، إِوْجَاد is إِيجَاد); after a damma it is a waw (يُوْجِدُ is يُوجِدُ، يُيْقِظُ is يُوقِظُ).
+func writeWeakLetterWithSukun(wordLetters []letter) []letter {
 	for index := 1; index < len(wordLetters); index++ {
 		current := wordLetters[index]
-		if current.character != arabic.Waw || len(current.marks) != 1 || !current.hasMark(arabic.Sukun) {
+		isWeakWithSukun := (current.character == arabic.Waw || current.character == arabic.Ya) &&
+			len(current.marks) == 1 && current.hasMark(arabic.Sukun)
+		if !isWeakWithSukun {
 			continue
 		}
 		switch wordLetters[index-1].vowelMark() {

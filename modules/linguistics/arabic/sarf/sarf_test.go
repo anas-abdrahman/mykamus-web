@@ -172,29 +172,32 @@ func checkGoldens(t *testing.T, goldens []golden) {
 // What the rules do not cover is refused, never guessed.
 func TestRefusals(t *testing.T) {
 	for headword, want := range map[string]error{
-		"وَقَى - يَقِي":          ErrWeak, // lafif: two weak letters
-		"رَوَى - يَرْوِي":        ErrWeak, // lafif
-		"أَتَى - يَأْتِي":        ErrWeak, // weak and hamzated
-		"جَاءَ - يَجِيءُ":        ErrWeak,
-		"أَقَامَ - يُقِيمُ":      ErrWeak, // weak derived forms are not conjugated yet
-		"اِتَّخَذَ":              ErrNotVerb,
-		"آمَنَ":                  ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
-		"مَدَّ - يَمُدُّ":        ErrNotVerb,   // doubled, written with a shadda
-		"شَدَدَ":                 ErrNoPresent,
-		"اِتَّصَلَ":              ErrNotVerb,   // assimilated form 8
-		"اِصْطَبَرَ":             ErrNotVerb,   // form 8 with ta changed to ṭa
-		"كَتَبَ":                 ErrNoPresent, // bab unknown
-		"كتب - يكتب":             ErrVowel,     // no vowels
-		"مَدْرَسَة":              ErrNotVerb,
-		"أَكْبَر":                ErrNotVerb, // a noun written like form 4
-		"أَحْمَدُ":               ErrNotVerb,
-		"كَرَّة":                 ErrNotVerb, // a noun: no verb ends in ta marbuta
-		"طَابَة":                 ErrNotVerb,
-		"عَالَم":                 ErrNotVerb, // a noun written like form 3
-		"اِسْتَبْرَق":            ErrNotVerb, // a noun written like form 10
-		"اِسْتَحَمَّ":            ErrVowel,   // doubled: the final shadda is not dropped
-		"قَلَم":                  ErrNoPresent,
-		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
+		"وَقَى - يَقِي":             ErrWeak, // lafif: two weak letters
+		"رَوَى - يَرْوِي":           ErrWeak, // lafif
+		"أَتَى - يَأْتِي":           ErrWeak, // weak and hamzated
+		"جَاءَ - يَجِيءُ":           ErrWeak,
+		"اِسْتَوْلَى - يَسْتَوْلِي": ErrWeak, // lafif: two weak letters
+		"أَحْيَا - يُحْيِي":         ErrWeak,
+		"أَعْلَى":                   ErrNeedsPresent, // also the noun "higher"
+		"أَدْنَى":                   ErrNeedsPresent,
+		"اِتَّخَذَ":                 ErrNotVerb,
+		"آمَنَ":                     ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
+		"مَدَّ - يَمُدُّ":           ErrNotVerb,   // doubled, written with a shadda
+		"شَدَدَ":                    ErrNoPresent,
+		"اِتَّصَلَ":                 ErrNotVerb,   // assimilated form 8
+		"اِصْطَبَرَ":                ErrNotVerb,   // form 8 with ta changed to ṭa
+		"كَتَبَ":                    ErrNoPresent, // bab unknown
+		"كتب - يكتب":                ErrVowel,     // no vowels
+		"مَدْرَسَة":                 ErrNotVerb,
+		"أَكْبَر":                   ErrNotVerb, // a noun written like form 4
+		"أَحْمَدُ":                  ErrNotVerb,
+		"كَرَّة":                    ErrNotVerb, // a noun: no verb ends in ta marbuta
+		"طَابَة":                    ErrNotVerb,
+		"عَالَم":                    ErrNotVerb, // a noun written like form 3
+		"اِسْتَبْرَق":               ErrNotVerb, // a noun written like form 10
+		"اِسْتَحَمَّ":               ErrVowel,   // doubled: the final shadda is not dropped
+		"قَلَم":                     ErrNoPresent,
+		"أَخْلَى الطَّرِيقَ لِـ":    ErrNotVerb,
 	} {
 		_, err := Parse(headword)
 		if !errors.Is(err, want) {
@@ -217,6 +220,12 @@ func TestWrittenVariantsOfTheSameVerb(t *testing.T) {
 		verb, err := Parse(headword)
 		if err != nil || verb.Form != 10 {
 			t.Errorf("%q: %+v %v", headword, verb, err)
+		}
+	}
+	// A fatha left out before a long alif is the same verb.
+	for _, headword := range []string{"اِجْتازَ", "اِخْتارَ - يَخْتارُ", "اِسْتَدْعى - يَسْتَدْعِي"} {
+		if _, err := Parse(headword); err != nil {
+			t.Errorf("%q: %v", headword, err)
 		}
 	}
 	// Long vowels written with a sukun are the same verb.

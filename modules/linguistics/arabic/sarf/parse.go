@@ -13,6 +13,8 @@ var (
 	ErrNotVerb = Refusal{"Bukan kata kerja yang dikenali."}
 	// ErrNoPresent says a bare triliteral verb came without its present, so its bab is not known.
 	ErrNoPresent = Refusal{"Bab tidak diketahui: entri perlu menulis fi'il mudari' (contoh: كَتَبَ - يَكْتُبُ)."}
+	// ErrNeedsPresent says the headword is written like a noun as well as a verb, so only its present can tell.
+	ErrNeedsPresent = Refusal{"Entri ini juga boleh dibaca sebagai kata nama (contoh: أَعْلَى): entri perlu menulis fi'il mudari'."}
 	// ErrAmbiguous says the headword reads as two verbs that are conjugated differently.
 	ErrAmbiguous = Refusal{"Entri ini boleh dibaca sebagai dua wazan: entri perlu menulis fi'il mudari'."}
 )
@@ -76,6 +78,14 @@ func comparisonKey(word string) string {
 			(letterBefore == arabic.Alif && vowelBefore == arabic.Fatha)
 		if characters[index] == arabic.Sukun && isLongVowel {
 			characters = append(characters[:index:index], characters[index+1:]...)
+			index--
+		}
+	}
+	// A fatha before a long alif may be left out, as it says nothing more: اِجْتازَ is اِجْتَازَ, اِسْتَبى is اِسْتَبَى.
+	for index := 1; index < len(characters); index++ {
+		isLongAlif := characters[index] == arabic.Alif || characters[index] == arabic.AlifMaqsura
+		if isLongAlif && characters[index-1] == arabic.Fatha {
+			characters = append(characters[:index-1:index-1], characters[index:]...)
 			index--
 		}
 	}
@@ -160,7 +170,9 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		return [3]rune{bareHamza(letterAt(first)), bareHamza(letterAt(middle)), bareHamza(letterAt(last))}
 	}
 	found := []Verb{}
-	addSoundVerb := func(form int, root [3]rune) { found = append(found, Verb{Form: form, Kind: Sound, Root: root}) }
+	addSoundVerb := func(form int, root [3]rune) {
+		found = append(found, classifyDerived(Verb{Form: form, Kind: Sound, Root: root}))
+	}
 	switch {
 	case letterCount == 3 && past[1].hasMark(arabic.Shadda):
 		addSoundVerb(2, rootFrom(0, 1, 2))
@@ -249,6 +261,10 @@ func Parse(headword string) (Verb, error) {
 	for _, verb := range found {
 		if verb.Form == 1 && presentText == "" {
 			refusal = ErrNoPresent
+			continue
+		}
+		if looksLikeElative(verb, presentText) {
+			refusal = ErrNeedsPresent
 			continue
 		}
 		table, err := Conjugate(verb)
