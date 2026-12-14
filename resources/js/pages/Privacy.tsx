@@ -90,20 +90,24 @@ export default function Privacy() {
             {accounts && (
                 <Part title="Accounts">
                     <p>
-                        An account is only needed to make word lists to share, or to suggest corrections and vote. You
-                        sign in with Google, through Firebase Authentication. We keep your name, e-mail address and a
-                        user name made from your name, together with your suggestions, votes, word lists, reports, who
-                        you blocked and when you agreed to the terms of use.
+                        An account is only needed to make word lists to share, to suggest corrections and vote, or to
+                        carry your practice to another device. You sign in with Google, through Firebase Authentication.
+                        We keep your name, e-mail address and a user name made from your name, together with your
+                        suggestions, votes, word lists, reports, who you blocked and when you agreed to the terms of
+                        use.
                     </p>
                     <p>
                         Others see your user name, not your e-mail address. We keep nothing about who opens or practises
                         a word list. Signing in uses cookies on the account pages. Your practice progress is kept in
-                        your browser only. If you choose to speak a quiz answer, your browser turns the speech into text
-                        with its own speech service (for example Google’s); we receive no recording.
+                        your browser. Only if you are signed in and press Sync on the Save progress page do we keep a
+                        copy of it with your account: for each word, how well you know it and when you last answered it.
+                        If you choose to speak a quiz answer, your browser turns the speech into text with its own
+                        speech service (for example Google’s); we receive no recording.
                     </p>
                     <p>
-                        You can delete your account on the page where you signed in. Your name and e-mail address are
-                        erased; corrections that became part of the dictionary stay, without your name.
+                        You can delete your account on the page where you signed in. Your name, e-mail address and
+                        synced practice are erased; corrections that became part of the dictionary stay, without your
+                        name.
                     </p>
                 </Part>
             )}

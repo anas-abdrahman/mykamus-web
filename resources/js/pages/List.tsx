@@ -14,6 +14,7 @@ import {
     olderWords,
     progressOf,
     record,
+    stamped,
     STUDY_KEY,
     today,
     type Proof,
@@ -323,8 +324,9 @@ function Practice({ lesson, older, onClose }: { lesson: Entry[]; older: Entry[];
 
     const keep = useCallback(
         (spelling: boolean, correct: boolean, proof: Proof) => {
-            if (id !== undefined)
-                write(STUDY_KEY, record(saved(), id, spelling ? 'spelling' : 'meaning', correct, proof));
+            if (id === undefined) return;
+            const skill = spelling ? 'spelling' : 'meaning';
+            write(STUDY_KEY, stamped(record(saved(), id, skill, correct, proof), id, skill));
         },
         [id],
     );

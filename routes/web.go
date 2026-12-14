@@ -103,6 +103,8 @@ func members(route *routing.Router) {
 	wordLists.Post("/lists/{code}/delete", community.DeleteList)
 	wordLists.Post("/lists/{code}/keep", community.KeepList)
 	wordLists.Post("/lists/{code}/remove", community.RemoveList)
+	wordLists.Get("/study", community.Study).WithHead(head.Head{Title: "Simpan kemajuan"})
+	wordLists.Post("/study", community.SyncStudy).Middleware(middleware.ThrottlePerMinute(10))
 }
 
 // staff is where the dictionary is corrected.

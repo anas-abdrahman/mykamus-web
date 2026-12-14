@@ -121,6 +121,11 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                                 <Icon name="check" /> Senarai perkataan
                             </Link>
                         )}
+                        {wordLists && (
+                            <Link href="/community/study" lang="ms">
+                                <Icon name="history" /> Simpan kemajuan
+                            </Link>
+                        )}
                         <Link href="/developers">
                             <Icon name="code" /> API for developers
                         </Link>

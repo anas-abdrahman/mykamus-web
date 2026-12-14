@@ -8,6 +8,7 @@ import {
     olderWords,
     progressOf,
     record,
+    stamped,
     today,
     type Proof,
     type Records,
@@ -113,4 +114,13 @@ test('a day follows the calendar of the student', () => {
     const late = new Date(2026, 11, 14, 23, 59);
     const next = new Date(2026, 11, 15, 0, 1);
     expect(today(next) - today(late)).toBe(1);
+});
+
+describe('stamped', () => {
+    test('notes when a word was answered, and leaves the rest as it was', () => {
+        const before = record({}, 1, 'meaning', true, 'recall', day);
+        const after = stamped(before, 1, 'meaning', 1234);
+        expect(after['1:meaning']).toEqual({ ...before['1:meaning'], at: 1234 });
+        expect(before['1:meaning'].at).toBeUndefined();
+    });
 });

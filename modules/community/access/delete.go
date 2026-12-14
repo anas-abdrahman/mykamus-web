@@ -85,6 +85,9 @@ status = CASE status WHEN 'pending' THEN 'rejected' ELSE status END WHERE author
 				return err
 			}
 		}
+		if _, err := db.Exec(ctx, "DELETE FROM progress.study_records WHERE user_id = ?", userID); err != nil {
+			return err
+		}
 		if _, err := db.Exec(ctx, "DELETE FROM community.identities WHERE user_id = ?", userID); err != nil {
 			return err
 		}

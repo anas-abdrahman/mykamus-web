@@ -19,6 +19,8 @@ export type Progress = {
     recalls: number;
     /** The last day that can no longer be counted: it was recalled, or got wrong, then. */
     counted: number;
+    /** When it was last answered, in milliseconds: of two copies of a record, the later one is kept. */
+    at?: number;
 };
 
 /** Saved by word and skill, such as "12:meaning". */
@@ -77,6 +79,12 @@ export const record = (
     proof: Proof,
     day = today(),
 ): Records => ({ ...records, [key(id, skill)]: answered(progressOf(records, id, skill), correct, proof, day) });
+
+/** The records with one word's answer noted as given now, so a sync keeps the newer copy. */
+export const stamped = (records: Records, id: number, skill: Skill, now = Date.now()): Records => ({
+    ...records,
+    [key(id, skill)]: { ...records[key(id, skill)], at: now },
+});
 
 /** A spoken answer proves recall only if it was the browser's first guess, and a sure one. */
 export const clearlyHeard = (guess: number, confidence: number | undefined) =>
