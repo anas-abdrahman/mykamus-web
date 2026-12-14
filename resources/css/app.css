@@ -3033,7 +3033,8 @@ main.wide,
 /* How near a result is to the search, at the far end of its headword line. */
 .relevance {
     order: 99;
-    margin-inline-start: auto;
+    /* The line runs right to left: the space taken on the badge's right puts it at the far left. */
+    margin-right: auto;
     align-self: center;
     padding: 2px 8px;
     border-radius: 999px;
