@@ -3,6 +3,7 @@ package dictionary
 import (
 	"cmp"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -76,15 +77,20 @@ const (
 	phraseWeight = 0.9
 )
 
-// latinRelevance is how near an entry's meanings in one language are to a Malay or English search.
+// bracketedNote is a note in brackets after a meaning: a field (Syar, Bhs) or what it applies to. It says something of
+// the meaning, not the meaning, so it does not count.
+var bracketedNote = regexp.MustCompile(`\([^)]*\)|\[[^\]]*\]`)
+
+// latinRelevance is how near an entry's meanings in one language are to a Malay or English search. The meanings are
+// split at commas and semicolons; a slash joins words of one meaning ("Pemandu Haji / Umrah").
 func latinRelevance(text, query string) float64 {
 	searched := meaningWordsOf(query)
 	if len(searched) == 0 {
 		searched = strings.Fields(query)
 	}
 	best := 0.0
-	for index, meaning := range strings.FieldsFunc(text, func(character rune) bool {
-		return character == ',' || character == ';' || character == '/'
+	for index, meaning := range strings.FieldsFunc(bracketedNote.ReplaceAllString(text, " "), func(character rune) bool {
+		return character == ',' || character == ';'
 	}) {
 		nearness := meaningNearness(strings.TrimSpace(meaning), searched)
 		if index > 0 {
@@ -143,19 +149,28 @@ func (d *Dictionary) Relevance(entries []*Entry, query string, language Language
 	return scores
 }
 
-// byRelevance orders found entries by their relevance, then the shorter text first, then by id.
+// commonness is how much a word is used in the dictionary itself: the phrases built on it and the senses it has. Of
+// two words that mean what was searched (كِتَاب and سِفْر for "buku"), the one more used is the more likely answer.
+func (d *Dictionary) commonness(entry *Entry) int {
+	main := d.MainOf(entry)
+	return len(d.phrasesOfWord(main)) + len(d.sensesOf[main.ID])
+}
+
+// byRelevance orders found entries by their relevance, then the more used word first, then the shorter text, then by
+// id.
 func (d *Dictionary) byRelevance(entries []*Entry, query string, language Language) []*Entry {
 	type scored struct {
-		entry  *Entry
-		score  int
-		length int
+		entry               *Entry
+		score, used, length int
 	}
 	all := make([]scored, len(entries))
 	for index, entry := range entries {
-		all[index] = scored{entry, d.relevanceOf(entry, query, language), len(entry.searchText(language))}
+		all[index] = scored{entry, d.relevanceOf(entry, query, language), d.commonness(entry),
+			len(entry.searchText(language))}
 	}
 	slices.SortStableFunc(all, func(a, b scored) int {
-		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
+		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(b.used, a.used), cmp.Compare(a.length, b.length),
+			cmp.Compare(a.entry.ID, b.entry.ID))
 	})
 	ordered := make([]*Entry, len(all))
 	for index, one := range all {

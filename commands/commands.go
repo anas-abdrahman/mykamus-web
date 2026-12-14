@@ -11,4 +11,5 @@ var All = []laravel.Command{
 	SuggestBab{},
 	&MeasurePhrases{},
 	&GroupSenses{},
+	&EvaluateSearch{},
 }
