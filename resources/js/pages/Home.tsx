@@ -199,7 +199,7 @@ export default function Home({
                                     <p className="try">Did you mean</p>
                                     <div className="alts">
                                         {suggestions.map((word) => (
-                                            <Link key={word} href="/" data={{ query: word, language }}>
+                                            <Link key={word} href="/" data={{ query: word, language }} preserveState>
                                                 {word}
                                             </Link>
                                         ))}
@@ -211,7 +211,12 @@ export default function Home({
                                     <p className="try">Found in another language</p>
                                     <div className="alts">
                                         {alternatives.map((item) => (
-                                            <Link key={item.code} href="/" data={{ query, language: item.code }}>
+                                            <Link
+                                                key={item.code}
+                                                href="/"
+                                                data={{ query, language: item.code }}
+                                                preserveState
+                                            >
                                                 {item.label} <b>{item.count}</b>
                                             </Link>
                                         ))}
