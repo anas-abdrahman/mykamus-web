@@ -16,6 +16,7 @@ import (
 	"app/community/corrections"
 	"app/dictionary"
 	"app/relations"
+	"app/sarf"
 	"app/services"
 )
 
@@ -46,7 +47,24 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("Word", inertia.Props{
 		"entry": entry, "detail": words.Detail(entry), "related": related, "checked": checked,
+		"tasrif": tasrifOf(r, entry),
 	})
+}
+
+// tasrifOf conjugates the word when it is a verb the rules cover and tasrif is switched on; otherwise nil.
+func tasrifOf(ctx context.Context, entry *dictionary.Entry) *sarf.Table {
+	if !services.From(ctx).Tasrif {
+		return nil
+	}
+	verb, err := sarf.Parse(entry.Arabic)
+	if err != nil {
+		return nil
+	}
+	table, err := sarf.Conjugate(verb)
+	if err != nil {
+		return nil
+	}
+	return &table
 }
 
 // RelatedWord is a word with a verified relation to another.

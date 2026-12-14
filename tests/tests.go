@@ -19,6 +19,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"BROADCAST_CONNECTION": "discard",
 			"COMMUNITY_ENABLED":    "false",
 			"WORD_LISTS_ENABLED":   "false",
+			"TASRIF_ENABLED":       "false",
 			"CACHE_STORE":          "memory",
 			"FEATURE_STORE":        "memory",
 			"INERTIA_SSR":          "false",

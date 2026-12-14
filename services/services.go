@@ -27,6 +27,9 @@ type Services struct {
 	// WordLists opens the word lists users share by a link. It is separate from Community: opening it
 	// does not open suggestions or votes.
 	WordLists bool
+	// Tasrif shows a verb's conjugation, made by the rules of package sarf, on its page. Off until a teacher has
+	// checked the rules.
+	Tasrif bool
 	// SignIn checks Google sign-ins and tells the sign-in page which Firebase project to use.
 	SignIn SignIn
 	// SeedPassword is the password of the local test staff; empty everywhere else.
@@ -63,6 +66,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Assistant:    assistant.New(env.String("ANTHROPIC_API_KEY", "")),
 		Community:    env.Bool("COMMUNITY_ENABLED", false),
 		WordLists:    env.Bool("WORD_LISTS_ENABLED", false),
+		Tasrif:       env.Bool("TASRIF_ENABLED", false),
 		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
 		SignIn: SignIn{
 			ProjectID:  project,

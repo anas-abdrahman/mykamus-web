@@ -2488,3 +2488,61 @@ main.wide,
 .countdown.ending {
     color: var(--mark);
 }
+
+/* Tasrif: a verb conjugated by rules. */
+.tasrif {
+    padding: 16px 18px;
+    margin-top: 14px;
+}
+.tasrif h2 {
+    margin: 0 4px 4px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.tasrif-about,
+.tasrif-unchecked {
+    margin: 0 4px 6px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+.tasrif-unchecked {
+    color: #8a5a00;
+}
+.tasrif-scroll {
+    overflow-x: auto;
+}
+.tasrif table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.15rem;
+}
+.tasrif th,
+.tasrif td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    white-space: nowrap;
+}
+.tasrif thead th,
+.tasrif tbody th {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+.tasrif-nouns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 12px 4px 0;
+}
+.tasrif-nouns dt {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.tasrif-nouns dd {
+    margin: 0;
+    font-size: 1.2rem;
+}

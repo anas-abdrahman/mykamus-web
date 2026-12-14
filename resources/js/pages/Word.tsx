@@ -7,7 +7,7 @@ import { withLayout } from '../components/Layout';
 import ReportMistake from '../components/ReportMistake';
 import { copy, favorite, share, speak } from '../lib/actions';
 import { NONE, read, useStored, write } from '../lib/storage';
-import { type Detail, type Entry, type Lang, type RelatedWord, wordTypes } from '../lib/types';
+import { type Detail, type Entry, type Lang, type RelatedWord, type Tasrif, wordTypes } from '../lib/types';
 
 const relationNames: Record<string, string> = {
     synonym: 'Synonym',
@@ -65,9 +65,67 @@ function Meanings({ label, language, voice, senses, text }: MeaningProps) {
     );
 }
 
-type Props = { entry: Entry; detail: Detail; related: RelatedWord[]; checked: boolean };
+const forms = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-export default function Word({ entry, detail, related, checked }: Props) {
+/** The conjugation of a verb. It is made by rules and says so until a teacher has checked them. */
+function Conjugation({ tasrif }: { tasrif: Tasrif }) {
+    const imperative = new Map(tasrif.imperative.map((cell) => [cell.person.key, cell.text]));
+    const nouns = [
+        ['Ism fa\u2018il', tasrif.active],
+        ['Ism maf\u2018ul', tasrif.passive],
+        ['Masdar', tasrif.noun],
+    ].filter(([, text]) => text !== '');
+
+    return (
+        <section className="card tasrif">
+            <h2>Tasrif</h2>
+            <p className="tasrif-about">
+                Form {forms[tasrif.form]} · root <span lang="ar">{tasrif.root}</span>
+            </p>
+            <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
+            <div className="tasrif-scroll">
+                <table lang="ar" dir="rtl">
+                    <thead>
+                        <tr>
+                            <th scope="col">الضمير</th>
+                            <th scope="col">الماضي</th>
+                            <th scope="col">المضارع</th>
+                            <th scope="col">الأمر</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {tasrif.past.map((cell, index) => (
+                            <tr key={cell.person.key}>
+                                <th scope="row">{cell.person.arabic}</th>
+                                <td>{cell.text}</td>
+                                <td>{tasrif.present[index]?.text}</td>
+                                <td>{imperative.get(cell.person.key) ?? ''}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <dl className="tasrif-nouns">
+                {nouns.map(([name, text]) => (
+                    <div key={name}>
+                        <dt>{name}</dt>
+                        <dd lang="ar" dir="rtl">
+                            {text}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="tasrif-about">
+                For a verb that takes no object, the ism maf\u2018ul is used only with a preposition, as in{' '}
+                <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
+            </p>
+        </section>
+    );
+}
+
+type Props = { entry: Entry; detail: Detail; related: RelatedWord[]; checked: boolean; tasrif: Tasrif | null };
+
+export default function Word({ entry, detail, related, checked, tasrif }: Props) {
     const { community } = usePage().props as { community?: boolean };
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const textScale = useStored<number>('textScale', 1);
@@ -205,6 +263,8 @@ export default function Word({ entry, detail, related, checked }: Props) {
                     ))}
                 </section>
             )}
+
+            {tasrif && <Conjugation tasrif={tasrif} />}
 
             {related.length > 0 && (
                 <section className="similar">

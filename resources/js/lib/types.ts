@@ -33,3 +33,16 @@ export const wordTypes: Record<string, string> = {
 
 /** A word a person has verified as related, and what it is to the word being looked at. */
 export type RelatedWord = { relation: string; word: Entry };
+
+/** A verb conjugated by the rules of sarf (package sarf on the server). */
+export type TasrifCell = { person: { key: string; arabic: string }; text: string };
+export type Tasrif = {
+    form: number;
+    root: string;
+    past: TasrifCell[];
+    present: TasrifCell[];
+    imperative: TasrifCell[];
+    active: string;
+    passive: string;
+    noun: string;
+};

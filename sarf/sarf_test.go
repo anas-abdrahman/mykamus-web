@@ -1,0 +1,206 @@
+package sarf
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+// golden is a verb as a sarf book writes it. Past and present list the fourteen persons in the order of Persons,
+// imperative the six of the second person. These are the cases an Arabic teacher should check first.
+type golden struct {
+	headword                  string
+	form                      int
+	root                      string
+	past, present, imperative string
+	active, passive, noun     string
+}
+
+var goldens = []golden{
+	{
+		headword: "كَتَبَ - يَكْتُبُ", form: 1, root: "ك ت ب",
+		past:       "كَتَبَ كَتَبَا كَتَبُوا كَتَبَتْ كَتَبَتَا كَتَبْنَ كَتَبْتَ كَتَبْتُمَا كَتَبْتُمْ كَتَبْتِ كَتَبْتُمَا كَتَبْتُنَّ كَتَبْتُ كَتَبْنَا",
+		present:    "يَكْتُبُ يَكْتُبَانِ يَكْتُبُونَ تَكْتُبُ تَكْتُبَانِ يَكْتُبْنَ تَكْتُبُ تَكْتُبَانِ تَكْتُبُونَ تَكْتُبِينَ تَكْتُبَانِ تَكْتُبْنَ أَكْتُبُ نَكْتُبُ",
+		imperative: "اُكْتُبْ اُكْتُبَا اُكْتُبُوا اُكْتُبِي اُكْتُبَا اُكْتُبْنَ",
+		active:     "كَاتِب", passive: "مَكْتُوب",
+	},
+	{
+		headword: "ضَرَبَ - يَضْرِبُ", form: 1, root: "ض ر ب",
+		past:       "ضَرَبَ ضَرَبَا ضَرَبُوا ضَرَبَتْ ضَرَبَتَا ضَرَبْنَ ضَرَبْتَ ضَرَبْتُمَا ضَرَبْتُمْ ضَرَبْتِ ضَرَبْتُمَا ضَرَبْتُنَّ ضَرَبْتُ ضَرَبْنَا",
+		present:    "يَضْرِبُ يَضْرِبَانِ يَضْرِبُونَ تَضْرِبُ تَضْرِبَانِ يَضْرِبْنَ تَضْرِبُ تَضْرِبَانِ تَضْرِبُونَ تَضْرِبِينَ تَضْرِبَانِ تَضْرِبْنَ أَضْرِبُ نَضْرِبُ",
+		imperative: "اِضْرِبْ اِضْرِبَا اِضْرِبُوا اِضْرِبِي اِضْرِبَا اِضْرِبْنَ",
+		active:     "ضَارِب", passive: "مَضْرُوب",
+	},
+	{
+		headword: "فَتَحَ - يَفْتَحُ", form: 1, root: "ف ت ح",
+		imperative: "اِفْتَحْ اِفْتَحَا اِفْتَحُوا اِفْتَحِي اِفْتَحَا اِفْتَحْنَ",
+		active:     "فَاتِح", passive: "مَفْتُوح",
+	},
+	{
+		headword: "عَلِمَ - يَعْلَمُ", form: 1, root: "ع ل م",
+		past:    "عَلِمَ عَلِمَا عَلِمُوا عَلِمَتْ عَلِمَتَا عَلِمْنَ عَلِمْتَ عَلِمْتُمَا عَلِمْتُمْ عَلِمْتِ عَلِمْتُمَا عَلِمْتُنَّ عَلِمْتُ عَلِمْنَا",
+		present: "يَعْلَمُ يَعْلَمَانِ يَعْلَمُونَ تَعْلَمُ تَعْلَمَانِ يَعْلَمْنَ تَعْلَمُ تَعْلَمَانِ تَعْلَمُونَ تَعْلَمِينَ تَعْلَمَانِ تَعْلَمْنَ أَعْلَمُ نَعْلَمُ",
+	},
+	{
+		headword: "حَسِبَ - يَحْسِبُ", form: 1, root: "ح س ب",
+		imperative: "اِحْسِبْ اِحْسِبَا اِحْسِبُوا اِحْسِبِي اِحْسِبَا اِحْسِبْنَ",
+	},
+	{
+		headword: "كَرُمَ - يَكْرُمُ", form: 1, root: "ك ر م",
+		past: "كَرُمَ كَرُمَا كَرُمُوا كَرُمَتْ كَرُمَتَا كَرُمْنَ كَرُمْتَ كَرُمْتُمَا كَرُمْتُمْ كَرُمْتِ كَرُمْتُمَا كَرُمْتُنَّ كَرُمْتُ كَرُمْنَا",
+	},
+	// The last root letter is the letter of the ending: written once, with a shadda.
+	{
+		headword: "سَكَنَ - يَسْكُنُ", form: 1, root: "س ك ن",
+		past:       "سَكَنَ سَكَنَا سَكَنُوا سَكَنَتْ سَكَنَتَا سَكَنَّ سَكَنْتَ سَكَنْتُمَا سَكَنْتُمْ سَكَنْتِ سَكَنْتُمَا سَكَنْتُنَّ سَكَنْتُ سَكَنَّا",
+		present:    "يَسْكُنُ يَسْكُنَانِ يَسْكُنُونَ تَسْكُنُ تَسْكُنَانِ يَسْكُنَّ تَسْكُنُ تَسْكُنَانِ تَسْكُنُونَ تَسْكُنِينَ تَسْكُنَانِ تَسْكُنَّ أَسْكُنُ نَسْكُنُ",
+		imperative: "اُسْكُنْ اُسْكُنَا اُسْكُنُوا اُسْكُنِي اُسْكُنَا اُسْكُنَّ",
+	},
+	{
+		headword: "سَكَتَ - يَسْكُتُ", form: 1, root: "س ك ت",
+		past: "سَكَتَ سَكَتَا سَكَتُوا سَكَتَتْ سَكَتَتَا سَكَتْنَ سَكَتَّ سَكَتُّمَا سَكَتُّمْ سَكَتِّ سَكَتُّمَا سَكَتُّنَّ سَكَتُّ سَكَتْنَا",
+	},
+	{
+		headword: "عَلَّمَ - يُعَلِّمُ", form: 2, root: "ع ل م",
+		past:       "عَلَّمَ عَلَّمَا عَلَّمُوا عَلَّمَتْ عَلَّمَتَا عَلَّمْنَ عَلَّمْتَ عَلَّمْتُمَا عَلَّمْتُمْ عَلَّمْتِ عَلَّمْتُمَا عَلَّمْتُنَّ عَلَّمْتُ عَلَّمْنَا",
+		present:    "يُعَلِّمُ يُعَلِّمَانِ يُعَلِّمُونَ تُعَلِّمُ تُعَلِّمَانِ يُعَلِّمْنَ تُعَلِّمُ تُعَلِّمَانِ تُعَلِّمُونَ تُعَلِّمِينَ تُعَلِّمَانِ تُعَلِّمْنَ أُعَلِّمُ نُعَلِّمُ",
+		imperative: "عَلِّمْ عَلِّمَا عَلِّمُوا عَلِّمِي عَلِّمَا عَلِّمْنَ",
+		active:     "مُعَلِّم", passive: "مُعَلَّم", noun: "تَعْلِيم",
+	},
+	{
+		headword: "قَاتَلَ - يُقَاتِلُ", form: 3, root: "ق ت ل",
+		imperative: "قَاتِلْ قَاتِلَا قَاتِلُوا قَاتِلِي قَاتِلَا قَاتِلْنَ",
+		active:     "مُقَاتِل", passive: "مُقَاتَل", noun: "مُقَاتَلَة",
+	},
+	{
+		headword: "أَخْرَجَ - يُخْرِجُ", form: 4, root: "خ ر ج",
+		present:    "يُخْرِجُ يُخْرِجَانِ يُخْرِجُونَ تُخْرِجُ تُخْرِجَانِ يُخْرِجْنَ تُخْرِجُ تُخْرِجَانِ تُخْرِجُونَ تُخْرِجِينَ تُخْرِجَانِ تُخْرِجْنَ أُخْرِجُ نُخْرِجُ",
+		imperative: "أَخْرِجْ أَخْرِجَا أَخْرِجُوا أَخْرِجِي أَخْرِجَا أَخْرِجْنَ",
+		active:     "مُخْرِج", passive: "مُخْرَج", noun: "إِخْرَاج",
+	},
+	{
+		headword: "تَعَلَّمَ - يَتَعَلَّمُ", form: 5, root: "ع ل م",
+		imperative: "تَعَلَّمْ تَعَلَّمَا تَعَلَّمُوا تَعَلَّمِي تَعَلَّمَا تَعَلَّمْنَ",
+		active:     "مُتَعَلِّم", passive: "مُتَعَلَّم", noun: "تَعَلُّم",
+	},
+	{
+		headword: "تَبَادَلَ - يَتَبَادَلُ", form: 6, root: "ب د ل",
+		active: "مُتَبَادِل", passive: "مُتَبَادَل", noun: "تَبَادُل",
+	},
+	{
+		headword: "اِنْكَسَرَ - يَنْكَسِرُ", form: 7, root: "ك س ر",
+		imperative: "اِنْكَسِرْ اِنْكَسِرَا اِنْكَسِرُوا اِنْكَسِرِي اِنْكَسِرَا اِنْكَسِرْنَ",
+		active:     "مُنْكَسِر", passive: "مُنْكَسَر", noun: "اِنْكِسَار",
+	},
+	{
+		headword: "اِجْتَمَعَ - يَجْتَمِعُ", form: 8, root: "ج م ع",
+		past:       "اِجْتَمَعَ اِجْتَمَعَا اِجْتَمَعُوا اِجْتَمَعَتْ اِجْتَمَعَتَا اِجْتَمَعْنَ اِجْتَمَعْتَ اِجْتَمَعْتُمَا اِجْتَمَعْتُمْ اِجْتَمَعْتِ اِجْتَمَعْتُمَا اِجْتَمَعْتُنَّ اِجْتَمَعْتُ اِجْتَمَعْنَا",
+		imperative: "اِجْتَمِعْ اِجْتَمِعَا اِجْتَمِعُوا اِجْتَمِعِي اِجْتَمِعَا اِجْتَمِعْنَ",
+		active:     "مُجْتَمِع", passive: "مُجْتَمَع", noun: "اِجْتِمَاع",
+	},
+	{
+		headword: "اِسْتَخْرَجَ", form: 10, root: "خ ر ج",
+		present:    "يَسْتَخْرِجُ يَسْتَخْرِجَانِ يَسْتَخْرِجُونَ تَسْتَخْرِجُ تَسْتَخْرِجَانِ يَسْتَخْرِجْنَ تَسْتَخْرِجُ تَسْتَخْرِجَانِ تَسْتَخْرِجُونَ تَسْتَخْرِجِينَ تَسْتَخْرِجَانِ تَسْتَخْرِجْنَ أَسْتَخْرِجُ نَسْتَخْرِجُ",
+		imperative: "اِسْتَخْرِجْ اِسْتَخْرِجَا اِسْتَخْرِجُوا اِسْتَخْرِجِي اِسْتَخْرِجَا اِسْتَخْرِجْنَ",
+		active:     "مُسْتَخْرِج", passive: "مُسْتَخْرَج", noun: "اِسْتِخْرَاج",
+	},
+}
+
+func texts(cells []Cell) string {
+	out := make([]string, len(cells))
+	for i, cell := range cells {
+		out[i] = cell.Text
+	}
+	return strings.Join(out, " ")
+}
+
+func same(t *testing.T, what, want, got string) {
+	t.Helper()
+	if want == "" {
+		return
+	}
+	wanted, gotten := strings.Fields(Normal(want)), strings.Fields(got)
+	if len(wanted) != len(gotten) {
+		t.Errorf("%s: %d forms, want %d: %s", what, len(gotten), len(wanted), got)
+		return
+	}
+	for i := range wanted {
+		if wanted[i] != gotten[i] {
+			t.Errorf("%s, form %d: %s, want %s", what, i+1, gotten[i], wanted[i])
+		}
+	}
+}
+
+func TestGoldenVerbs(t *testing.T) {
+	for _, g := range goldens {
+		verb, err := Parse(g.headword)
+		if err != nil {
+			t.Errorf("%s: %v", g.headword, err)
+			continue
+		}
+		table, err := Conjugate(verb)
+		if err != nil {
+			t.Errorf("%s: %v", g.headword, err)
+			continue
+		}
+		if table.Form != g.form || table.Root != g.root {
+			t.Errorf("%s: form %d root %s, want form %d root %s", g.headword, table.Form, table.Root, g.form, g.root)
+		}
+		same(t, g.headword+" past", g.past, texts(table.Past))
+		same(t, g.headword+" present", g.present, texts(table.Present))
+		same(t, g.headword+" imperative", g.imperative, texts(table.Imperative))
+		same(t, g.headword+" active participle", g.active, table.Active)
+		same(t, g.headword+" passive participle", g.passive, table.Passive)
+		same(t, g.headword+" verbal noun", g.noun, table.Noun)
+		if g.form == 1 && table.Noun != "" {
+			t.Errorf("%s: a verbal noun of form 1 was made by rule: %s", g.headword, table.Noun)
+		}
+	}
+}
+
+// What the rules do not cover is refused, never guessed.
+func TestRefusals(t *testing.T) {
+	for headword, want := range map[string]error{
+		"قَالَ - يَقُولُ":        ErrWeak,    // hollow
+		"وَجَدَ - يَجِدُ":        ErrWeak,    // the first letter is waw
+		"قَرَأَ - يَقْرَأُ":      ErrWeak,    // hamza
+		"مَدَّ - يَمُدُّ":        ErrNotVerb, // doubled, written with a shadda
+		"شَدَدَ":                 ErrNoPresent,
+		"اِتَّصَلَ":              ErrNotVerb,   // assimilated form 8
+		"اِصْطَبَرَ":             ErrNotVerb,   // form 8 with ta changed to ṭa
+		"كَتَبَ":                 ErrNoPresent, // bab unknown
+		"كتب - يكتب":             ErrVowel,     // no vowels
+		"مَدْرَسَة":              ErrNotVerb,
+		"أَكْبَر":                ErrNotVerb, // a noun written like form 4
+		"أَحْمَدُ":               ErrNotVerb,
+		"قَلَم":                  ErrNoPresent,
+		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
+	} {
+		_, err := Parse(headword)
+		if !errors.Is(err, want) {
+			t.Errorf("%s: %v, want %v", headword, err, want)
+		}
+	}
+	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{'ص', 'ب', 'ر'}}); !errors.Is(err, ErrAssimilate) {
+		t.Errorf("form 8 of ص ب ر: %v", err)
+	}
+	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{'م', 'د', 'د'}, Past: fatha, Present: damma}); !errors.Is(err, ErrDoubled) {
+		t.Errorf("doubled: %v", err)
+	}
+	if _, err := Conjugate(Verb{Form: 9, Root: [3]rune{'ح', 'م', 'ر'}}); !errors.Is(err, ErrForm) {
+		t.Errorf("form 9: %v", err)
+	}
+}
+
+func TestWrittenVariantsOfTheSameVerb(t *testing.T) {
+	for _, headword := range []string{"اِسْتَخْرَجَ", "إسْتَخْرَجَ", "اسْتَخْرَجَ", "اِسْتَخْرَجَ - يَسْتَخْرِجُ", "اِسْتَخْرَجَ - يَسْتَخْرِجُ"} {
+		verb, err := Parse(headword)
+		if err != nil || verb.Form != 10 {
+			t.Errorf("%q: %+v %v", headword, verb, err)
+		}
+	}
+	// A present that does not belong to the past is refused.
+	if _, err := Parse("عَلَّمَ - يَعْلَمُ"); err == nil {
+		t.Error("a mismatched present was accepted")
+	}
+}

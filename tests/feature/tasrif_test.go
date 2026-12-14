@@ -1,0 +1,85 @@
+package feature_test
+
+import (
+	"fmt"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+
+	"app/dictionary"
+	"app/sarf"
+	"app/tests"
+)
+
+// firstOf finds the first word whose headword the rules read as a verb, and the first they refuse.
+func firstOf(t *testing.T, client *laraveltest.Client) (verb, other string) {
+	t.Helper()
+	rows, err := db.Select[struct {
+		EntryID int64
+		Text    string
+	}](client.Context(), "SELECT entry_id, text FROM lexicon.forms WHERE kind = 'headword' ORDER BY entry_id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		_, err := sarf.Parse(row.Text)
+		if err == nil && verb == "" {
+			verb = slugOf(t, client, row.EntryID)
+		}
+		if err != nil && other == "" {
+			other = slugOf(t, client, row.EntryID)
+		}
+		if verb != "" && other != "" {
+			return verb, other
+		}
+	}
+	t.Fatal("the sample dictionary has no verb the rules read")
+	return "", ""
+}
+
+func slugOf(t *testing.T, client *laraveltest.Client, id int64) string {
+	t.Helper()
+	return decode(t, client.Get(fmt.Sprintf("/api/v1/words/%d", id)).Body)["slug"].(string)
+}
+
+func tasrifOn(t *testing.T, client *laraveltest.Client, slug string) map[string]any {
+	t.Helper()
+	page := client.Get("/word/" + slug)
+	want(t, 200, page.Status, page.Body)
+	found, _ := props(t, page.Body, "Word")["tasrif"].(map[string]any)
+	return found
+}
+
+func TestTasrifIsShownOnlyWhenSwitchedOn(t *testing.T) {
+	client := open(t)
+	verb, _ := firstOf(t, client)
+	if got := tasrifOn(t, client, verb); got != nil {
+		t.Errorf("tasrif shown while switched off: %v", got)
+	}
+}
+
+func TestTasrifOfAVerb(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"TASRIF_ENABLED": "true", "ANTHROPIC_API_KEY": ""}))
+	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
+		t.Fatal(err)
+	}
+	verb, other := firstOf(t, client)
+
+	table := tasrifOn(t, client, verb)
+	if table == nil {
+		t.Fatalf("no tasrif for %s", verb)
+	}
+	if past, present := list(table["past"]), list(table["present"]); len(past) != 14 || len(present) != 14 {
+		t.Errorf("%d past and %d present forms", len(past), len(present))
+	}
+	if imperative := list(table["imperative"]); len(imperative) != 6 {
+		t.Errorf("%d imperative forms", len(imperative))
+	}
+	if table["root"] == "" || table["active"] == "" {
+		t.Errorf("root or participle missing: %v", table)
+	}
+	if got := tasrifOn(t, client, other); got != nil {
+		t.Errorf("tasrif shown for %s, which is not a verb the rules read: %v", other, got)
+	}
+}
