@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"testing"
 
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 func TestAWordIsStoredAsTerms(t *testing.T) {

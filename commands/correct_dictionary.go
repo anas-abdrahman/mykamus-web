@@ -13,11 +13,11 @@ import (
 	"go.laravel.com/console"
 	"go.laravel.com/model"
 
-	"app/actions"
 	"app/database/queries"
+	"app/database/repository"
 	"app/dictionary"
+	"app/dictionary/editorial"
 	"app/models"
-	"app/repository"
 	"app/services"
 )
 
@@ -123,7 +123,7 @@ func correct(ctx context.Context, admin models.User, path string) (corrected, sk
 		return 0, 0, err
 	}
 
-	corrections := map[int64]actions.Correction{}
+	corrections := map[int64]editorial.Correction{}
 	for _, want := range fixes {
 		record, err := dictionary.Read(ctx, want.ID)
 		if err != nil {
@@ -137,13 +137,13 @@ func correct(ctx context.Context, admin models.User, path string) (corrected, sk
 		case content.Malay != want.Was:
 			skipped++
 		default:
-			corrections[want.ID] = actions.Correction{Content: after, Note: "Semakan data 14 Disember 2026"}
+			corrections[want.ID] = editorial.Correction{Content: after, Note: "Semakan data 14 Disember 2026"}
 		}
 	}
 	if len(corrections) == 0 {
 		return 0, skipped, nil
 	}
-	return len(corrections), skipped, actions.PublishAll(ctx, admin, corrections)
+	return len(corrections), skipped, editorial.PublishAll(ctx, admin, corrections)
 }
 
 // draftForReview saves one unpublished draft per question. An entry that already has a draft, or was asked about
@@ -174,7 +174,7 @@ func draftForReview(ctx context.Context, admin models.User) (int, error) {
 		}
 		note := pendingReview + ": " + want.Review + " (Disediakan oleh AI, belum disahkan.)"
 		content := change(record.Content(), nil, want.SuggestMalay, want.SuggestEnglish, nil)
-		if err := actions.SaveDraft(ctx, admin, want.ID, actions.Correction{Content: content, Note: note}); err != nil {
+		if err := editorial.SaveDraft(ctx, admin, want.ID, editorial.Correction{Content: content, Note: note}); err != nil {
 			return 0, fmt.Errorf("entry %d: %w", want.ID, err)
 		}
 		waiting++
@@ -194,7 +194,7 @@ func merge(ctx context.Context, admin models.User) (int, error) {
 		groups[key] = append(groups[key], entry.ID)
 	}
 
-	corrections := map[int64]actions.Correction{}
+	corrections := map[int64]editorial.Correction{}
 	hidden := 0
 	for _, ids := range groups {
 		slices.Sort(ids)
@@ -206,18 +206,18 @@ func merge(ctx context.Context, admin models.User) (int, error) {
 			}
 			same[i] = record.Content()
 		}
-		for i, content := range actions.Merge(same) {
+		for i, content := range editorial.Merge(same) {
 			if i == 0 && content.Form == same[0].Form && content.Plural == same[0].Plural &&
 				len(content.Examples) == len(same[0].Examples) {
 				continue
 			}
 			note := fmt.Sprintf("Entri berulang: digabungkan ke #%d", ids[0])
-			corrections[ids[i]] = actions.Correction{Content: dictionary.Tidy(content), Note: note}
+			corrections[ids[i]] = editorial.Correction{Content: dictionary.Tidy(content), Note: note}
 		}
 		hidden += len(ids) - 1
 	}
 	if len(corrections) == 0 {
 		return 0, nil
 	}
-	return hidden, actions.PublishAll(ctx, admin, corrections)
+	return hidden, editorial.PublishAll(ctx, admin, corrections)
 }

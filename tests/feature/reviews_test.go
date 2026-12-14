@@ -8,8 +8,8 @@ import (
 
 	"app/database/factories"
 	"app/dictionary"
+	"app/dictionary/relations"
 	"app/models"
-	"app/relations"
 )
 
 // reviewers are accounts that try to review: an admin, and users with and without a group that lets them vouch.

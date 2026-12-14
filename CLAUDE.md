@@ -6,21 +6,23 @@ The Arabic–Malay–English dictionary: website, public API and the admin where
 
 ## Layout
 
-The layout is Laravel for Go's own (see its directory structure doc): packages at the root, one for each kind of thing.
+The layout is Laravel for Go's own (see its directory structure doc): its standard packages stay at the root, and
+the application's own code is grouped by part of the product, two levels deep at most.
 
 | Path | Holds |
 | --- | --- |
 | `routes` | Which address reaches which handler. Public pages have no session or cookies |
 | `handlers` | HTTP only, one package per resource with `Index`, `Show`, `Store`, `Update`, `Destroy` |
 | `policies` | Who may use a route; the rules themselves are also checked in `community` |
-| `actions` | The life of a correction: draft, review, publish (business rules) |
+| `models`, `database` | Data and migrations. Never edit a migration that has been deployed. `database/repository` is the way to the sqlc queries |
 | `dictionary` | Reading and writing entries, search, import |
-| `assessment`, `progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
-| `community` | Accounts and roles, what members write, reference knowledge, moderation, notifications |
-| `assistant` | Asks Claude for suggestions, for staff only |
-| `ogimage` | The share pictures |
-| `models`, `database` | Data and migrations. Never edit a migration that has been deployed |
-| `resources/js` | Pages and components (public in English, admin in Malay) |
+| `dictionary/editorial` | The life of a change: draft, review, publish (business rules) |
+| `dictionary/relations`, `dictionary/ogimage` | Verified word relations; the share pictures |
+| `linguistics/<language>/…` | Language engines, one folder per language: `linguistics/arabic/sarf` now; nahu, i'rab, and Malay and English grammar later go beside it |
+| `learning/assessment`, `learning/progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
+| `community` | Accounts and roles, what members write, word lists, reference knowledge, moderation, notifications |
+| `integrations/claude`, `integrations/firebase` | Outside services: Claude suggestions for staff only; Google sign-in tokens |
+| `resources/js` | Pages and components (public in English, admin and word lists in Malay) |
 
 Check before finishing: `gofmt -l .`, `go vet ./...`, `go test ./...`, `npm run check`, `npm run types:check`.
 

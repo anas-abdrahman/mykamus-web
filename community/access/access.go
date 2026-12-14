@@ -18,8 +18,8 @@ import (
 
 	"app/community"
 	"app/database/queries"
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // tokenLife is how long a key works before its owner signs in again.

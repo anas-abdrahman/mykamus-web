@@ -7,7 +7,7 @@ import (
 
 	"app/community"
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Status and visibility of a piece of content. Deleted is by its author, Removed is by a moderator.

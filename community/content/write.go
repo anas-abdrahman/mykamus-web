@@ -11,7 +11,7 @@ import (
 	"app/community/notify"
 	"app/community/reputation"
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Kinds of content.

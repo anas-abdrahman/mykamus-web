@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // Export is every correction as one file, to keep a copy away from the server.

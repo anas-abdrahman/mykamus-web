@@ -8,8 +8,8 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // staff returns a browser signed in as a new member of staff.

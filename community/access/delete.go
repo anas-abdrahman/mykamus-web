@@ -9,8 +9,8 @@ import (
 
 	"app/community"
 	"app/database/queries"
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // CheckPassword confirms that the person asking is the owner of the account.

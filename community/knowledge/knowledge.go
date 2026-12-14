@@ -17,8 +17,8 @@ import (
 	"app/community/notify"
 	"app/community/reputation"
 	"app/database/queries"
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // mayVouch checks that the viewer is qualified in the field. Editors and admins are, in every field.

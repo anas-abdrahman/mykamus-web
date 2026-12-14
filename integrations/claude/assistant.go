@@ -1,6 +1,6 @@
-// Package assistant asks Claude to propose what a dictionary entry is missing. Nothing it says enters the
+// Package claude asks Claude to propose what a dictionary entry is missing. Nothing it says enters the
 // dictionary by itself: a member of staff reads the proposal and decides.
-package assistant
+package claude
 
 import (
 	"context"

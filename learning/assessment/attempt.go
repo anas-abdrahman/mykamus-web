@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Why an attempt cannot be submitted or marked.

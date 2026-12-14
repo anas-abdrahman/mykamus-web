@@ -13,12 +13,12 @@ import (
 
 	"go.laravel.com/db"
 
-	"app/actions"
 	"app/community"
 	"app/community/access"
+	"app/database/repository"
 	"app/dictionary"
+	"app/dictionary/editorial"
 	"app/models"
-	"app/repository"
 	"app/services"
 )
 
@@ -341,8 +341,8 @@ func Undo(ctx context.Context, staff models.User, id int64) error {
 			return false, community.Invalid{Field: "status", Message: "The word has changed again since. Edit it in the admin."}
 		}
 		note := fmt.Sprintf("Undo community suggestion %d", id)
-		if err := actions.PublishContent(ctx, staff, staff, suggestion.EntryID,
-			actions.Correction{Content: suggestion.Previous, Note: note}); err != nil {
+		if err := editorial.PublishContent(ctx, staff, staff, suggestion.EntryID,
+			editorial.Correction{Content: suggestion.Previous, Note: note}); err != nil {
 			return false, err
 		}
 		return true, settle(ctx, id, Undone, &staff.ID)
@@ -420,8 +420,8 @@ func publish(ctx context.Context, suggestion Correction, publisherID int64, deci
 	}
 	author, publisher := models.User{ID: suggestion.AuthorID}, models.User{ID: publisherID}
 	note := fmt.Sprintf("Community suggestion %d", suggestion.ID)
-	if err := actions.PublishContent(ctx, author, publisher, suggestion.EntryID,
-		actions.Correction{Content: suggestion.Content, Note: note}); err != nil {
+	if err := editorial.PublishContent(ctx, author, publisher, suggestion.EntryID,
+		editorial.Correction{Content: suggestion.Content, Note: note}); err != nil {
 		return false, err
 	}
 	return true, settle(ctx, suggestion.ID, Approved, decidedBy)

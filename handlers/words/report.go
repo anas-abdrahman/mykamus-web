@@ -9,8 +9,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/database/queries"
+	"app/database/repository"
 	"app/dictionary"
-	"app/repository"
 	"app/services"
 )
 

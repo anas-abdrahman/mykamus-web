@@ -13,7 +13,7 @@ import (
 	"app/community"
 	"app/community/content"
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Report tells the moderators about a text. Its words at this moment are kept with the report.

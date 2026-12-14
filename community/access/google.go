@@ -11,9 +11,9 @@ import (
 	"go.laravel.com/model"
 
 	"app/community"
-	"app/firebase"
+	"app/database/repository"
+	"app/integrations/firebase"
 	"app/models"
-	"app/repository"
 )
 
 // SignInWithGoogle returns our account for a verified Google sign-in, making a learner account the first time.

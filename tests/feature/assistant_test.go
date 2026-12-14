@@ -11,15 +11,15 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"app/assistant"
 	"app/database/queries"
+	"app/database/repository"
+	"app/integrations/claude"
 	"app/models"
-	"app/repository"
 	"app/services"
 )
 
-// claude stands in for the API: it keeps what was asked and answers with the reply given.
-func claude(t *testing.T, stopReason, reply string, asked *map[string]any) *assistant.Assistant {
+// fakeClaude stands in for the API: it keeps what was asked and answers with the reply given.
+func fakeClaude(t *testing.T, stopReason, reply string, asked *map[string]any) *claude.Assistant {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -28,37 +28,37 @@ func claude(t *testing.T, stopReason, reply string, asked *map[string]any) *assi
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"id": "msg_1", "type": "message", "role": "assistant", "model": assistant.Model,
+			"id": "msg_1", "type": "message", "role": "assistant", "model": claude.Model,
 			"stop_reason": stopReason,
 			"content":     []any{map[string]any{"type": "text", "text": reply}},
 			"usage":       map[string]any{"input_tokens": 100, "output_tokens": 50},
 		})
 	}))
 	t.Cleanup(server.Close)
-	return assistant.New("test-key", option.WithBaseURL(server.URL), option.WithMaxRetries(0))
+	return claude.New("test-key", option.WithBaseURL(server.URL), option.WithMaxRetries(0))
 }
 
 func TestAssistantReadsTheProposal(t *testing.T) {
 	var asked map[string]any
-	helper := claude(t, "end_turn", `{"malay":"buku","english":"book","word_type":"noun","root":"ك ت ب",`+
+	helper := fakeClaude(t, "end_turn", `{"malay":"buku","english":"book","word_type":"noun","root":"ك ت ب",`+
 		`"plural":"كُتُبٌ","examples":[],"notes":""}`, &asked)
 
-	answer, err := helper.Suggest(t.Context(), assistant.Word{Arabic: "كِتَابٌ"})
+	answer, err := helper.Suggest(t.Context(), claude.Word{Arabic: "كِتَابٌ"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if answer.Suggestion.Root != "ك ت ب" || answer.InputTokens != 100 || answer.OutputTokens != 50 {
 		t.Fatalf("read %+v", answer)
 	}
-	if asked["model"] != assistant.Model || asked["fallbacks"] != "default" || asked["output_config"] == nil {
+	if asked["model"] != claude.Model || asked["fallbacks"] != "default" || asked["output_config"] == nil {
 		t.Fatalf("asked %v", asked)
 	}
 }
 
 func TestAssistantRefusedOrCutOff(t *testing.T) {
-	for reason, want := range map[string]error{"refusal": assistant.ErrDeclined, "max_tokens": assistant.ErrIncomplete} {
+	for reason, want := range map[string]error{"refusal": claude.ErrDeclined, "max_tokens": claude.ErrIncomplete} {
 		var asked map[string]any
-		_, err := claude(t, reason, "", &asked).Suggest(t.Context(), assistant.Word{Arabic: "كِتَابٌ"})
+		_, err := fakeClaude(t, reason, "", &asked).Suggest(t.Context(), claude.Word{Arabic: "كِتَابٌ"})
 		if err != want {
 			t.Fatalf("%s: %v", reason, err)
 		}
@@ -71,8 +71,8 @@ func TestAssistantNamesWhatTheOwnerMustFix(t *testing.T) {
 		message string
 		want    error
 	}{
-		{400, "Your credit balance is too low to access the Anthropic API.", assistant.ErrNoCredit},
-		{401, "invalid x-api-key", assistant.ErrBadKey},
+		{400, "Your credit balance is too low to access the Anthropic API.", claude.ErrNoCredit},
+		{401, "invalid x-api-key", claude.ErrBadKey},
 	}
 	for _, c := range cases {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -82,8 +82,8 @@ func TestAssistantNamesWhatTheOwnerMustFix(t *testing.T) {
 				"type": "error", "error": map[string]any{"type": "invalid_request_error", "message": c.message},
 			})
 		}))
-		helper := assistant.New("test-key", option.WithBaseURL(server.URL), option.WithMaxRetries(0))
-		_, err := helper.Suggest(t.Context(), assistant.Word{Arabic: "كِتَابٌ"})
+		helper := claude.New("test-key", option.WithBaseURL(server.URL), option.WithMaxRetries(0))
+		_, err := helper.Suggest(t.Context(), claude.Word{Arabic: "كِتَابٌ"})
 		server.Close()
 		if !errors.Is(err, c.want) {
 			t.Fatalf("%d: %v", c.status, err)
@@ -92,7 +92,7 @@ func TestAssistantNamesWhatTheOwnerMustFix(t *testing.T) {
 }
 
 func TestAssistantWithoutAKey(t *testing.T) {
-	if assistant.New("").Enabled() {
+	if claude.New("").Enabled() {
 		t.Fatal("enabled without a key")
 	}
 }
@@ -106,7 +106,7 @@ func TestStaffAskTheAssistant(t *testing.T) {
 	post(t, admin, "/admin/assist", question, 404)
 
 	var asked map[string]any
-	services.From(client.Context()).Assistant = claude(t, "end_turn", `{"malay":"buku","english":"book",`+
+	services.From(client.Context()).Assistant = fakeClaude(t, "end_turn", `{"malay":"buku","english":"book",`+
 		`"word_type":"noun","root":"","plural":"","examples":[],"notes":""}`, &asked)
 
 	response := admin.Post("/admin/assist", question)

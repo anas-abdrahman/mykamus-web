@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Permissions, as access.permissions lists them.

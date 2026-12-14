@@ -11,8 +11,8 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // Seed is one line of the file a new database is filled from.

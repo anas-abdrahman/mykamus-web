@@ -11,13 +11,13 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/assessment"
 	"app/database/factories"
 	"app/database/queries"
+	"app/database/repository"
 	"app/dictionary"
+	"app/learning/assessment"
+	"app/learning/progress"
 	"app/models"
-	"app/progress"
-	"app/repository"
 )
 
 // world is a test's database with its queries and a learner.

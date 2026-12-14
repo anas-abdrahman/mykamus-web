@@ -6,7 +6,7 @@ import (
 	"regexp"
 
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Kinds of notification, as notifications.notifications allows them.

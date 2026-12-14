@@ -9,8 +9,8 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/factories"
+	"app/dictionary/relations"
 	"app/models"
-	"app/relations"
 )
 
 const malayMeanings = "SELECT entry_id, lower(text) AS text FROM translation.translations WHERE language_code = 'ms'"

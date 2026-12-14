@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Activity is one thing a learner finished. Kind is "lesson", "quiz", "speaking", "listening", "writing", "review" or

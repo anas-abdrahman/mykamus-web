@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"app/database/queries"
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 )
 
 // The script of each language's terms.

@@ -12,8 +12,8 @@ import (
 
 	"app/community"
 	"app/dictionary"
+	"app/dictionary/relations"
 	"app/models"
-	"app/relations"
 )
 
 // relation is one verified relation of the entry being looked at.

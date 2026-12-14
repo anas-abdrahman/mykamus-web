@@ -1,4 +1,4 @@
-package actions
+package editorial
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/queries"
+	"app/database/repository"
 	"app/models"
-	"app/repository"
 	"app/services"
 )
 

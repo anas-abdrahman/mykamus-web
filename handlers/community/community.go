@@ -18,9 +18,9 @@ import (
 	"app/community/access"
 	"app/community/corrections"
 	"app/community/moderation"
-	"app/firebase"
 	"app/handlers/accounts"
 	"app/handlers/api"
+	"app/integrations/firebase"
 	"app/models"
 	"app/services"
 )

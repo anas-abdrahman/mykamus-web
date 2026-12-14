@@ -12,9 +12,9 @@ import (
 	"app/community/access"
 	"app/database/factories"
 	"app/database/queries"
+	"app/database/repository"
 	"app/dictionary"
 	"app/models"
-	"app/repository"
 	"app/tests"
 )
 

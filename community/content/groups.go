@@ -8,7 +8,7 @@ import (
 	"app/community"
 	"app/community/notify"
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // NewGroup describes a community or class to start.

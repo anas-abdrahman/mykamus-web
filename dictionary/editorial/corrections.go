@@ -1,5 +1,5 @@
-// Package actions is the life of a change to the dictionary: written as a draft, reviewed, then published.
-package actions
+// Package editorial is the life of a change to the dictionary: written as a draft, reviewed, then published.
+package editorial
 
 import (
 	"context"
@@ -9,9 +9,9 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/queries"
+	"app/database/repository"
 	"app/dictionary"
 	"app/models"
-	"app/repository"
 	"app/services"
 )
 

@@ -9,8 +9,8 @@ import (
 
 	"app/community"
 	"app/database/queries"
+	"app/database/repository"
 	"app/dictionary"
-	"app/repository"
 )
 
 // Author is who wrote something, as others see it. It never holds an e-mail address.

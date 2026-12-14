@@ -11,10 +11,10 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/assistant"
 	"app/database/queries"
+	"app/database/repository"
+	"app/integrations/claude"
 	"app/models"
-	"app/repository"
 	"app/services"
 )
 
@@ -63,19 +63,19 @@ func Assist(r *web.Request) *web.Response {
 		return web.JSON(map[string]string{"error": "Had cadangan AI untuk hari ini sudah penuh."})
 	}
 
-	answer, err := helper.Suggest(r, assistant.Word{
+	answer, err := helper.Suggest(r, claude.Word{
 		Arabic: question.Arabic, Form: question.Form, Malay: question.Malay, English: question.English,
 	})
-	if errors.Is(err, assistant.ErrDeclined) {
+	if errors.Is(err, claude.ErrDeclined) {
 		return web.JSON(map[string]string{"error": "AI tidak dapat menjawab untuk perkataan ini."})
 	}
 	if err != nil {
 		slog.ErrorContext(r, "assistant failed", "error", err)
 		message := "AI tidak dapat dihubungi. Cuba sekali lagi."
 		switch {
-		case errors.Is(err, assistant.ErrNoCredit):
+		case errors.Is(err, claude.ErrNoCredit):
 			message = "Kredit API Claude tidak mencukupi. Tambah kredit di console.anthropic.com."
-		case errors.Is(err, assistant.ErrBadKey):
+		case errors.Is(err, claude.ErrBadKey):
 			message = "Kunci API Claude tidak diterima. Semak ANTHROPIC_API_KEY."
 		}
 		return web.JSON(map[string]string{"error": message})

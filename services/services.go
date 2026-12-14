@@ -8,10 +8,10 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
-	"app/assistant"
 	"app/dictionary"
-	"app/firebase"
-	"app/ogimage"
+	"app/dictionary/ogimage"
+	"app/integrations/claude"
+	"app/integrations/firebase"
 )
 
 // Services is what the application builds once and shares.
@@ -21,7 +21,7 @@ type Services struct {
 	Pictures func() (*ogimage.Drawer, error)
 	Umami    Umami
 	// Assistant proposes what an entry is missing, to staff only; switched off without a key.
-	Assistant *assistant.Assistant
+	Assistant *claude.Assistant
 	// Community opens the community API; it stays closed until the site is ready for members.
 	Community bool
 	// WordLists opens the word lists users share by a link. It is separate from Community: opening it
@@ -63,7 +63,7 @@ func New(env *config.Env, app *laravel.App) Services {
 
 	return Services{
 		Dictionary:   &dictionary.Published{},
-		Assistant:    assistant.New(env.String("ANTHROPIC_API_KEY", "")),
+		Assistant:    claude.New(env.String("ANTHROPIC_API_KEY", "")),
 		Community:    env.Bool("COMMUNITY_ENABLED", false),
 		WordLists:    env.Bool("WORD_LISTS_ENABLED", false),
 		Tasrif:       env.Bool("TASRIF_ENABLED", false),

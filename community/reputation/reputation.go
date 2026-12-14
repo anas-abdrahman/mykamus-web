@@ -6,7 +6,7 @@ import (
 
 	"app/community/notify"
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Kinds of event.

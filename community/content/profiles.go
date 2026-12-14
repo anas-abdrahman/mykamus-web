@@ -8,7 +8,7 @@ import (
 
 	"app/community"
 	"app/database/queries"
-	"app/repository"
+	"app/database/repository"
 )
 
 // Member is what anyone may know about a member.

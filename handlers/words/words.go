@@ -15,8 +15,8 @@ import (
 
 	"app/community/corrections"
 	"app/dictionary"
-	"app/relations"
-	"app/sarf"
+	"app/dictionary/relations"
+	"app/linguistics/arabic/sarf"
 	"app/services"
 )
 

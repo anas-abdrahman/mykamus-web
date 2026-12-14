@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/community/access"
-	"app/firebase"
 	"app/handlers/api"
+	"app/integrations/firebase"
 	"app/models"
 	"app/services"
 )
