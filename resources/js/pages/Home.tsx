@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import EntryCard from '../components/EntryCard';
 import Icon from '../components/Icon';
@@ -7,6 +7,7 @@ import { withLayout } from '../components/Layout';
 import SearchCard from '../components/SearchCard';
 import WordOrigins from '../components/WordOrigins';
 import WordShowcase from '../components/WordShowcase';
+import { descendingScores } from '../lib/relevance';
 import { type Entry, type Examples, type Lang, type Match, type Synonym } from '../lib/types';
 
 // Words that drift slowly behind the welcome screen: [text, left %, top %, seconds, Arabic?].
@@ -69,6 +70,15 @@ export default function Home({
     const [shownEntries, setShownEntries] = useState(results);
     const [phraseExamples, setPhraseExamples] = useState(firstExamples);
     const [relevance, setRelevance] = useState(firstRelevance);
+    // The percents fall in the order the cards are listed.
+    const shownRelevance = useMemo(
+        () =>
+            descendingScores(
+                shownEntries.map((entry) => entry.id),
+                relevance,
+            ),
+        [shownEntries, relevance],
+    );
     const [nextOffset, setNextOffset] = useState(firstNextOffset);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [isPinned, setIsPinned] = useState(false);
@@ -283,7 +293,7 @@ export default function Home({
                                 index={index % 30}
                                 searchTerm={query}
                                 examples={phraseExamples[entry.id]}
-                                relevance={relevance[entry.id]}
+                                relevance={shownRelevance[entry.id]}
                                 best={index === 0}
                             />
                         ))}
