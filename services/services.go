@@ -14,6 +14,7 @@ import (
 	"app/modules/integrations/firebase"
 	"app/modules/linguistics/arabic/babguess"
 	"app/modules/linguistics/arabic/tasrifcheck"
+	"app/modules/linguistics/arabic/wordforms"
 )
 
 // Services is what the application builds once and shares.
@@ -31,6 +32,8 @@ type Services struct {
 	WordLists bool
 	// BabReviews keeps the bab suggestions of the admin's review screen until the dictionary changes.
 	BabReviews *babguess.Cache
+	// WordForms keeps the index that finds the verb a written form comes from.
+	WordForms *wordforms.Cache
 	// TasrifProblems keeps the list of entries whose verb the rules refuse for how they are written.
 	TasrifProblems *tasrifcheck.Cache
 	// Tasrif shows a verb's conjugation, made by the rules of package sarf, on its page. Off until a teacher has
@@ -75,6 +78,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Tasrif:         env.Bool("TASRIF_ENABLED", false),
 		BabReviews:     &babguess.Cache{},
 		TasrifProblems: &tasrifcheck.Cache{},
+		WordForms:      &wordforms.Cache{},
 		SeedPassword:   env.String("SEED_ADMIN_PASSWORD", ""),
 		SignIn: SignIn{
 			ProjectID:  project,

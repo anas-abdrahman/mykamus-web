@@ -5,6 +5,7 @@ import EntryCard from '../components/EntryCard';
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
 import SearchCard from '../components/SearchCard';
+import WordOrigins from '../components/WordOrigins';
 import WordShowcase from '../components/WordShowcase';
 import { type Entry, type Lang } from '../lib/types';
 
@@ -30,6 +31,8 @@ type Props = {
     suggestions: string[];
     today: Entry | null;
     total: number;
+    /** Whether an Arabic search also shows the verb a written form comes from (tasrif is switched on). */
+    word_forms: boolean;
 };
 
 // Searches to try from the welcome screen: [word, language].
@@ -51,6 +54,7 @@ export default function Home({
     suggestions,
     today,
     total,
+    word_forms: wordForms,
 }: Props) {
     const hasSearched = query !== '';
     const [shownEntries, setShownEntries] = useState(results);
@@ -186,6 +190,7 @@ export default function Home({
 
             {hasSearched && (
                 <section className="results">
+                    {wordForms && language === 'ar' && <WordOrigins query={query} />}
                     {resultCount === 0 ? (
                         <div className="empty">
                             <div className="orb">

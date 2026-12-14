@@ -2,12 +2,14 @@ package feature_test
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/models"
 	"app/modules/dictionary"
 	"app/modules/linguistics/arabic/sarf"
 	"app/tests"
@@ -116,5 +118,30 @@ func TestTasrifOfAVerb(t *testing.T) {
 	}
 	if response := client.Get("/api/v1/words/999999999/tasrif"); response.Status != 404 {
 		t.Errorf("unknown word: %d", response.Status)
+	}
+}
+
+// A reader's form is answered with its verb, only while tasrif is switched on.
+func TestAWrittenFormIsFoundOnlyWhenSwitchedOn(t *testing.T) {
+	off := open(t)
+	if response := off.Get("/api/v1/forms?query=" + url.QueryEscape("يَكْتُبُونَ")); response.Status != 404 {
+		t.Errorf("forms while switched off: %d", response.Status)
+	}
+	client := tests.New(t, laraveltest.Env(map[string]string{"TASRIF_ENABLED": "true", "ANTHROPIC_API_KEY": ""}))
+	admin := newAccount(client, models.Admin)
+	id := publishWord(t, client, admin, "تَعَلَّمَ - يَتَعَلَّمُ", "belajar")
+
+	response := client.Get("/api/v1/forms?query=" + url.QueryEscape("تَعَلَّمْتُمْ"))
+	want(t, 200, response.Status, response.Body)
+	results := list(decode(t, response.Body)["results"])
+	if len(results) == 0 {
+		t.Fatalf("nothing found: %s", response.Body)
+	}
+	first := results[0].(map[string]any)
+	if int64(first["entry_id"].(float64)) != id || first["kind"] != "madi" || first["pronoun"] != "أَنْتُمْ" {
+		t.Errorf("found %v", first)
+	}
+	if response := client.Get("/api/v1/forms"); response.Status != 422 {
+		t.Errorf("no query: %d", response.Status)
 	}
 }

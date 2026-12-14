@@ -75,6 +75,7 @@ func Show(r *web.Request) *web.Response {
 		"suggestions":  suggestions,
 		"today":        today,
 		"total":        words.Len(),
+		"word_forms":   services.From(r).Tasrif,
 	})
 }
 

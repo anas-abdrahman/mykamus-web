@@ -2579,3 +2579,40 @@ main.wide,
     gap: 6px 18px;
     font-size: 1.2rem;
 }
+
+/* The verbs an Arabic word may come from, above the search results. */
+.origins {
+    margin-bottom: 16px;
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    li {
+        padding: 10px 0;
+        border-bottom: 1px solid rgb(0 0 0 / 8%);
+    }
+
+    li:last-child {
+        border-bottom: 0;
+    }
+
+    a {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        text-decoration: none;
+    }
+
+    .origins-verb {
+        font-size: 1.6rem;
+    }
+
+    p {
+        margin: 4px 0 0;
+    }
+}

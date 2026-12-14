@@ -47,6 +47,7 @@ func API(route *routing.Router, _ *config.Config) {
 
 	v1.Get("/search", api.Search)
 	v1.Get("/words", api.Words)
+	v1.Get("/forms", api.WordForms)
 	v1.Get("/words/{id}", api.Word)
 	v1.Get("/words/{id}/related", api.Related)
 	v1.Get("/words/{id}/tasrif", api.Tasrif)

@@ -17,6 +17,7 @@ import (
 	"app/database/repository"
 	"app/handlers/words"
 	"app/modules/dictionary"
+	"app/modules/linguistics/arabic/wordforms"
 	"app/services"
 )
 
@@ -168,6 +169,44 @@ func Tasrif(r *web.Request) *web.Response {
 		return failure(http.StatusNotFound, "No tasrif for this word")
 	}
 	return cached(oneHour, map[string]any{"word": s.wordOf(entry), "checked_by_teacher": false, "tasrif": table})
+}
+
+// mostWordForms is the most verbs one written form is answered with.
+const mostWordForms = 12
+
+// WordForms finds the verbs a written form comes from: تَعَلَّمْتُمْ is the past of تَعَلَّمَ for أَنْتُمْ. It answers 404 while
+// tasrif is switched off, as the tables it reads from are not checked by a teacher yet.
+func WordForms(r *web.Request) *web.Response {
+	if !services.From(r).Tasrif {
+		return failure(http.StatusNotFound, "Not Found")
+	}
+	s, failed := load(r)
+	if failed != nil {
+		return failed
+	}
+	query := strings.TrimSpace(r.URL.Query().Get("query"))
+	if query == "" || utf8.RuneCountInString(query) > 40 {
+		return failure(http.StatusUnprocessableEntity, "Write one Arabic word of at most 40 letters in query.")
+	}
+	index := services.From(r).WordForms.Index(s.words, func() []wordforms.Entry {
+		entries := make([]wordforms.Entry, 0, s.words.Len())
+		for position := range s.words.Len() {
+			entry := s.words.At(uint64(position))
+			entries = append(entries, wordforms.Entry{ID: entry.ID, Headword: entry.Arabic})
+		}
+		return entries
+	})
+	type result struct {
+		wordforms.Match
+		Word word `json:"word"`
+	}
+	results := []result{}
+	for _, match := range index.Find(query, mostWordForms) {
+		if entry := s.words.Find(match.EntryID); entry != nil {
+			results = append(results, result{match, s.wordOf(entry)})
+		}
+	}
+	return cached(oneHour, map[string]any{"query": query, "checked_by_teacher": false, "results": results})
 }
 
 // Related lists the words verified as synonym, feminine form, plural and so on of one word.

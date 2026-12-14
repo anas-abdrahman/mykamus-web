@@ -126,6 +126,59 @@
                 }
             }
         },
+        "/api/v1/forms": {
+            "get": {
+                "operationId": "findWordForms",
+                "summary": "Find the verb a written form comes from",
+                "description": "A reader who meets a form in a text (تَعَلَّمْتُمْ، وَيَسْتَغْفِرُونَهُ) gets the verbs that write it, with the tense and the pronoun. A leading و or ف, a س before a present and an object pronoun at the end are taken off when nothing is found with them. Written marks narrow the answer. Made by the rules of sarf and not yet checked by a teacher (checked_by_teacher is false). Answers 404 while tasrif is switched off. The first request after a change to the dictionary takes a few seconds.",
+                "tags": ["Dictionary"],
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "required": true,
+                        "description": "One Arabic word, at most 40 letters.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "تَعَلَّمْتُمْ"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "query": "تَعَلَّمْتُمْ",
+                                    "checked_by_teacher": false,
+                                    "results": [
+                                        {
+                                            "entry_id": 8000,
+                                            "form": "تَعَلَّمْتُمْ",
+                                            "kind": "madi",
+                                            "pronoun": "أَنْتُمْ",
+                                            "word": {
+                                                "id": 8000,
+                                                "arabic": "تَعَلَّمَ",
+                                                "form": "",
+                                                "malay": "Belajar",
+                                                "english": "To Learn",
+                                                "slug": "8000-belajar",
+                                                "url": "https://example.com/word/8000-belajar"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
         "/api/v1/words/{id}/tasrif": {
             "get": {
                 "operationId": "getTasrif",
