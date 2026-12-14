@@ -267,3 +267,20 @@ func TestArabicSynonyms(t *testing.T) {
 		t.Errorf("%+v", synonyms)
 	}
 }
+
+// A learner types the root; the dictionary gives a verb's meaning as its meN- form.
+func TestRootFindsItsVerb(t *testing.T) {
+	words := New([]Record{
+		record(1, "اشترى", models.Content{Arabic: "اِشْتَرَى", Malay: "Membeli"}),
+		record(2, "قوة شرائية", models.Content{Arabic: "قُوَّةٌ شِرَائِيَّة", Malay: "Kuasa beli"}),
+		record(3, "شراء", models.Content{Arabic: "شِرَاء", Malay: "Pembelian"}),
+		record(4, "تسوق", models.Content{Arabic: "تَسَوَّقَ", Malay: "Membeli-belah"}),
+		record(5, "بائع", models.Content{Arabic: "بَائِع", Malay: "Penjual"}),
+		record(6, "باع", models.Content{Arabic: "بَاعَ", Malay: "Menjual"}),
+		record(7, "بيع", models.Content{Arabic: "بَيْع", Malay: "Jualan, Beli"}),
+	})
+	got, _ := words.Search("beli", Malay, 0, 10)
+	if len(got) == 0 || got[0].ID != 1 {
+		t.Errorf("beli: %v", ids(got))
+	}
+}

@@ -45,6 +45,8 @@ func (d *Dictionary) wordNearness(word, searched string, language Language) floa
 	switch {
 	case word == searched:
 		return 1
+	case d.isVerbOf(word, searched, language):
+		return verbNearness
 	case strings.HasPrefix(word, searched):
 		return 0.7
 	case d.rootOf(word, searched, language):
@@ -229,11 +231,22 @@ func (d *Dictionary) exactness(entry *Entry, searched []string, language Languag
 	}
 	words := meaningWordsOf(bracketedNote.ReplaceAllString(entry.searchText(language), " "))
 	for _, one := range searched {
-		if !slices.Contains(words, one) {
+		if !slices.ContainsFunc(words, func(word string) bool { return word == one || d.isVerbOf(word, one, language) }) {
 			return 0
 		}
 	}
 	return 1
+}
+
+// verbNearness is how near the verb of a root is to the root searched: Malay dictionaries give a verb's meaning as
+// its meN- form (اِشْتَرَى is "Membeli"), while a learner types the root (beli).
+const verbNearness = 0.95
+
+// isVerbOf says whether a Malay word is the meN- verb of a root searched as it is: membeli of beli, menulis of tulis,
+// memahami of faham.
+func (d *Dictionary) isVerbOf(word, searched string, language Language) bool {
+	return language == Malay && strings.HasPrefix(word, "me") && len(word) > len(searched) &&
+		d.root(searched, language) == searched && d.root(word, language) == searched
 }
 
 // mostUsedBonus is how many points the most used word among the results adds when ordering, the others in proportion:
