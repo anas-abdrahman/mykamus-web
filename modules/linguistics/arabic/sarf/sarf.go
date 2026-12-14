@@ -165,7 +165,7 @@ type Cell struct {
 // Table is a verb conjugated.
 type Table struct {
 	Form int `json:"form"`
-	// Category names the form as sarf books do ("Thulathi mazid dua huruf"), and Bab the bab of a bare verb (نَصَرَ).
+	// Category names the form as sarf books do ("Thulathi mazid, two letters added"), and Bab the bab of a bare verb (نَصَرَ).
 	Category   string `json:"category"`
 	Bab        string `json:"bab,omitempty"`
 	Kind       string `json:"kind"`

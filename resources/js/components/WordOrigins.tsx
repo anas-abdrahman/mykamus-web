@@ -26,8 +26,8 @@ export default function WordOrigins({ query }: { query: string }) {
     if (found.length === 0) return null;
 
     return (
-        <section className="card origins" lang="ms">
-            <h2>Asal kata</h2>
+        <section className="card origins" lang="en">
+            <h2>Word origin</h2>
             <ul>
                 {found.map((one) => (
                     <li key={`${one.word.id}-${one.form}-${one.kind}-${one.pronoun ?? ''}`}>
@@ -38,24 +38,24 @@ export default function WordOrigins({ query }: { query: string }) {
                             <span>{one.word.malay}</span>
                         </Link>
                         <p>
-                            <span lang="ar">{one.form}</span> ialah {one.kind}
+                            <span lang="ar">{one.form}</span> is the {one.kind}
                             {one.pronoun && (
                                 <>
                                     {' '}
-                                    bagi <span lang="ar">{one.pronoun}</span>
+                                    for <span lang="ar">{one.pronoun}</span>
                                 </>
                             )}
                             {one.stripped && one.stripped.length > 0 && (
                                 <>
                                     {' '}
-                                    (selepas membuang <span lang="ar">{one.stripped.join(' ')}</span>)
+                                    (with <span lang="ar">{one.stripped.join(' ')}</span> taken off)
                                 </>
                             )}
                         </p>
                     </li>
                 ))}
             </ul>
-            <p className="tasrif-unchecked">Dibuat mengikut kaedah sarf. Belum disemak oleh guru.</p>
+            <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
         </section>
     );
 }

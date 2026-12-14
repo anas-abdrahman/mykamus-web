@@ -36,30 +36,29 @@ export default function Study({ records }: Props) {
     }
 
     return (
-        <section className="page community" lang="ms">
-            <CommunityHead title="Simpan kemajuan" back="/community/lists" />
+        <section className="page community" lang="en">
+            <CommunityHead title="Keep your progress" back="/community/lists" />
             <p className="intro">
-                Kemajuan latihan anda disimpan dalam pelayar ini. Jika anda mahu menyambungnya di telefon atau komputer
-                lain, selaraskan dengan akaun anda di sini, kemudian buka halaman ini di peranti lain dan selaraskan
-                sekali lagi.
+                Your practice is kept in this browser. To carry on from another phone or computer, sync it with your
+                account here, then open this page on the other device and sync once more.
             </p>
             <div className="card">
                 <p>
-                    Dalam pelayar ini: <b>{here}</b> rekod
+                    In this browser: <b>{here}</b> records
                     <br />
-                    Dalam akaun anda: <b>{kept}</b> rekod
+                    In your account: <b>{kept}</b> records
                 </p>
                 <button type="button" className="send" disabled={state === 'busy'} onClick={sync}>
-                    {state === 'busy' ? 'Sedang menyelaraskan…' : 'Selaraskan sekarang'}
+                    {state === 'busy' ? 'Syncing…' : 'Sync now'}
                 </button>
                 <p role="status">
-                    {state === 'done' && 'Siap. Pelayar ini dan akaun anda kini sama.'}
-                    {state === 'failed' && 'Tidak dapat diselaraskan. Cuba lagi sebentar lagi.'}
+                    {state === 'done' && 'Done. This browser and your account now match.'}
+                    {state === 'failed' && 'Could not sync. Please try again shortly.'}
                 </p>
             </div>
             <p className="intro">
-                Jika satu perkataan dijawab di dua tempat, jawapan yang terkini disimpan. Kami hanya menyimpan kemajuan
-                yang anda selaraskan, dan ia dipadam bersama akaun anda.
+                When a word was answered in two places, the latest answer is kept. We keep only the progress you sync,
+                and it is deleted together with your account.
             </p>
         </section>
     );

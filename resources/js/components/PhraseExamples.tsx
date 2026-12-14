@@ -43,8 +43,8 @@ export default function PhraseExamples({
     const bare = wordOf(word.arabic);
 
     return (
-        <div className="phrase-examples" lang="ms">
-            <p className="phrase-examples-title">Contoh ayat ({total})</p>
+        <div className="phrase-examples" lang="en">
+            <p className="phrase-examples-title">Example phrases ({total})</p>
             <ul>
                 {phrases.map((phrase) => (
                     <li key={phrase.id}>
@@ -59,7 +59,7 @@ export default function PhraseExamples({
             </ul>
             {more && total > phrases.length && (
                 <Link className="phrase-examples-more" href={more}>
-                    Lihat semua ({total}) ›
+                    See all ({total}) ›
                 </Link>
             )}
         </div>

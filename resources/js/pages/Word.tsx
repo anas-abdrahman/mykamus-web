@@ -236,15 +236,15 @@ export default function Word({
                 <section className="card examples-card" id="contoh-ayat">
                     <PhraseExamples word={entry} phrases={phrases} total={phraseTotal} />
                     {phraseTotal > phrases.length && (
-                        <p className="tasrif-hint" lang="ms">
-                            {phrases.length} daripada {phraseTotal} contoh ditunjukkan.
+                        <p className="tasrif-hint">
+                            {phrases.length} of {phraseTotal} phrases shown.
                         </p>
                     )}
                 </section>
             )}
             {builtOn && builtOn.length > 0 && (
-                <section className="card examples-card" lang="ms">
-                    <p className="phrase-examples-title">Frasa ini dibina atas perkataan</p>
+                <section className="card examples-card">
+                    <p className="phrase-examples-title">This phrase is built on</p>
                     <div className="built-on">
                         {builtOn.map((word) => (
                             <Link key={word.id} href={`/word/${word.slug}`}>

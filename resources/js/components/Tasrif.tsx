@@ -93,7 +93,7 @@ function DeclensionTable({ active, passive, root }: { active?: Declension; passi
 
     return (
         <>
-            <h3>Mufrad, muthanna dan jamak</h3>
+            <h3>Singular, dual and plural</h3>
             <div className="tasrif-scroll">
                 <table className="tasrif-declension">
                     <thead>
@@ -120,7 +120,9 @@ function DeclensionTable({ active, passive, root }: { active?: Declension; passi
                     </tbody>
                 </table>
             </div>
-            <p className="tasrif-hint">Jamak salim sahaja. Jamak taksir (seperti كُتَّاب) sama&lsquo;i; lihat kamus.</p>
+            <p className="tasrif-hint">
+                Sound plurals only. A broken plural (such as كُتَّاب) is heard, not ruled: see the dictionary.
+            </p>
         </>
     );
 }
@@ -191,7 +193,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
             body: () => (
                 <>
                     <p className="tasrif-hint">
-                        Majhul hanya bagi kata kerja yang menerima objek (fi&lsquo;il muta&lsquo;addi).
+                        Passive (majhul) only for a verb that takes an object (fi&lsquo;il muta&lsquo;addi).
                     </p>
                     <PersonTable
                         root={tasrif.root}
@@ -211,7 +213,8 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                 emphatic && (
                     <>
                         <p className="tasrif-hint">
-                            Selalunya selepas lam sumpah: لَيَفْعَلَنَّ. Nun ringan tiada bagi dua orang dan jamak perempuan.
+                            Usually after the lam of an oath: لَيَفْعَلَنَّ. The light nun is not used for the dual or the
+                            feminine plural.
                         </p>
                         <PersonTable
                             root={tasrif.root}
@@ -227,7 +230,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
         },
         {
             id: 'nama',
-            name: 'Kata Nama',
+            name: 'Nouns',
             show: true,
             body: () => (
                 <>
@@ -252,11 +255,13 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                         )}
                     </div>
                     {!tasrif.noun && hasActive && (
-                        <p className="tasrif-hint">Masdar thulathi sama&lsquo;i; lihat kamus.</p>
+                        <p className="tasrif-hint">
+                            The masdar of a bare verb is heard, not ruled: see the dictionary.
+                        </p>
                     )}
                     {(tasrif.elative || tasrif.wonder) && (
                         <p className="tasrif-hint">
-                            Ism tafdil dan ta&lsquo;ajjub hanya bagi makna yang boleh lebih atau kurang.
+                            Ism tafdil and ta&lsquo;ajjub only for a meaning that can be more or less.
                         </p>
                     )}
                     <DeclensionTable active={tasrif.active_forms} passive={tasrif.passive_forms} root={tasrif.root} />
@@ -265,7 +270,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
         },
         {
             id: 'kenapa',
-            name: 'Kenapa Begini?',
+            name: 'Why?',
             show: tasrif.notes.length > 0,
             body: () => <Notes notes={tasrif.notes} />,
         },
@@ -275,7 +280,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
     const current = shown.find((tab) => tab.id === open) ?? shown[0];
 
     return (
-        <section className="card tasrif" lang="ms">
+        <section className="card tasrif" lang="en">
             <header className="tasrif-head">
                 <h2>Tasrif</h2>
                 <div className="tasrif-chips">
@@ -291,20 +296,20 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                         </span>
                     )}
                     <span>
-                        Akar <b lang="ar">{tasrif.root}</b>
+                        Root <b lang="ar">{tasrif.root}</b>
                     </span>
                     <span>{kindNames[tasrif.kind] ?? tasrif.kind}</span>
                 </div>
                 {tasrif.phrase_verb && (
                     <p className="tasrif-hint">
-                        Tasrif bagi kata kerja <span lang="ar">{tasrif.phrase_verb}</span> dalam frasa ini.
+                        Tasrif of the verb <span lang="ar">{tasrif.phrase_verb}</span> in this phrase.
                     </p>
                 )}
                 {tasrif.majhul && (
                     <p className="tasrif-hint">
                         {tasrif.active_unknown
-                            ? 'Kamus menulis kata kerja ini dalam bentuk majhul. Babnya tidak diketahui, jadi hanya majhul dipaparkan.'
-                            : 'Kamus menulis kata kerja ini dalam bentuk majhul, kerana ia biasa dipakai begitu.'}
+                            ? 'The dictionary gives this verb in the passive (majhul). Its bab is not known, so only the passive is shown.'
+                            : 'The dictionary gives this verb in the passive (majhul), as it is mostly used so.'}
                     </p>
                 )}
             </header>
@@ -322,7 +327,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
 
             <LetterKey />
 
-            <nav className="tasrif-tabs" aria-label="Bahagian tasrif">
+            <nav className="tasrif-tabs" aria-label="Parts of the tasrif">
                 {shown.map((tab) => (
                     <button
                         key={tab.id}
@@ -336,7 +341,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
             </nav>
             <div className="tasrif-body">{current?.body()}</div>
 
-            <p className="tasrif-unchecked">Dijana mengikut kaedah sarf. Belum disemak oleh guru.</p>
+            <p className="tasrif-unchecked">Made by the rules of sarf. Not yet checked by a teacher.</p>
         </section>
     );
 }

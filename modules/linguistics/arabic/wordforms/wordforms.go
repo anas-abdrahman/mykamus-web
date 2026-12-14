@@ -168,7 +168,7 @@ func (index *Index) addNouns(entries []Entry) {
 				labels = append(labels, kindNames[at.kind])
 			}
 		}
-		label := strings.Join(labels, " atau ")
+		label := strings.Join(labels, " or ")
 		if len(roots) != 1 {
 			continue
 		}
@@ -226,9 +226,9 @@ func (index *Index) Family(entryID int64) (root string, members []Member) {
 	return root, index.members[root]
 }
 
-// verbLabel names a verb as sarf books do: "kata kerja thulathi mujarrad, bab نَصَرَ".
+// verbLabel names a verb as sarf books do: "verb, thulathi mujarrad, bab نَصَرَ".
 func verbLabel(table sarf.Table) string {
-	label := "kata kerja " + strings.ToLower(table.Category[:1]) + table.Category[1:]
+	label := "verb, " + strings.ToLower(table.Category[:1]) + table.Category[1:]
 	if table.Bab != "" {
 		label += ", bab " + table.Bab
 	}

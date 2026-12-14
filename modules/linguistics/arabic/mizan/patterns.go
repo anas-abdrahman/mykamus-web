@@ -160,9 +160,9 @@ func Keys(root []rune) []string {
 	return keys
 }
 
-// Label names the kinds of a pattern for a reader: "wazan فَعِيل, boleh jadi sifat musyabbahah atau sighah
+// Label names the kinds of a pattern for a reader: "pattern فَعِيل, possibly sifat musyabbahah or sighah
 // mubalaghah". The pattern is certain; the kind is not, as nouns that are not derived share these patterns too (كَبْل
 // is فَعْل but no masdar).
 func (pattern Pattern) Label() string {
-	return "wazan " + pattern.Text + ", boleh jadi " + strings.Join(pattern.Kinds, " atau ")
+	return "pattern " + pattern.Text + ", possibly " + strings.Join(pattern.Kinds, " or ")
 }

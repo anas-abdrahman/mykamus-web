@@ -74,7 +74,7 @@ export type Tasrif = {
     notes: TasrifNote[];
     /** Set when the headword is a verb with its preposition or object: the words that are the verb. */
     phrase_verb?: string;
-    /** The form named as sarf books do ("Thulathi mazid dua huruf"), and the bab of a bare verb (نَصَرَ). */
+    /** The form named as sarf books do ("Thulathi mazid, two letters added"), and the bab of a bare verb (نَصَرَ). */
     category: string;
     bab?: string;
     mimi_masdar?: string;

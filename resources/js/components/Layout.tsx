@@ -117,13 +117,13 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                             </Link>
                         )}
                         {wordLists && (
-                            <Link href="/community/lists" lang="ms">
-                                <Icon name="check" /> Senarai perkataan
+                            <Link href="/community/lists">
+                                <Icon name="check" /> Word lists
                             </Link>
                         )}
                         {wordLists && (
-                            <Link href="/community/study" lang="ms">
-                                <Icon name="history" /> Simpan kemajuan
+                            <Link href="/community/study">
+                                <Icon name="history" /> Keep your progress
                             </Link>
                         )}
                         <Link href="/developers">

@@ -11,11 +11,11 @@ func TestCategory(t *testing.T) {
 		"نَصَرَ - يَنْصُرُ":           {"Thulathi mujarrad", "نَصَرَ"},
 		"عَلِمَ - يَعْلَمُ":           {"Thulathi mujarrad", "عَلِمَ"},
 		"قَالَ - يَقُولُ":             {"Thulathi mujarrad", "نَصَرَ"},
-		"أَكْرَمَ - يُكْرِمُ":         {"Thulathi mazid satu huruf", ""},
-		"اِجْتَمَعَ - يَجْتَمِعُ":     {"Thulathi mazid dua huruf", ""},
-		"اِسْتَغْفَرَ - يَسْتَغْفِرُ": {"Thulathi mazid tiga huruf", ""},
+		"أَكْرَمَ - يُكْرِمُ":         {"Thulathi mazid, one letter added", ""},
+		"اِجْتَمَعَ - يَجْتَمِعُ":     {"Thulathi mazid, two letters added", ""},
+		"اِسْتَغْفَرَ - يَسْتَغْفِرُ": {"Thulathi mazid, three letters added", ""},
 		"دَحْرَجَ - يُدَحْرِجُ":       {"Ruba'i mujarrad", ""},
-		"اِطْمَأَنَّ - يَطْمَئِنُّ":   {"Ruba'i mazid dua huruf", ""},
+		"اِطْمَأَنَّ - يَطْمَئِنُّ":   {"Ruba'i mazid, two letters added", ""},
 	} {
 		verb, err := Parse(headword)
 		if err != nil {

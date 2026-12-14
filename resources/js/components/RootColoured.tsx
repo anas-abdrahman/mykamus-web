@@ -3,9 +3,9 @@ import { Fragment } from 'react';
 import { JOINER, joinsNext, rootRuns } from '../lib/rootLetters';
 
 const titles = {
-    root: 'Huruf asal',
-    added: 'Huruf tambahan',
-    changed: 'Huruf asal yang berubah (huruf illah)',
+    root: 'Root letter',
+    added: 'Added letter',
+    changed: 'Root letter that changed (weak letter)',
 };
 
 /** One word with its root letters in red and its added letters in green; one not of the root is shown plain. */
@@ -53,8 +53,8 @@ export default function RootColoured({ text, root }: { text: string; root?: stri
 export function LetterKey() {
     return (
         <p className="letter-key">
-            <span className="letter-root">Merah</span>: huruf asal · <span className="letter-added">Hijau</span>: huruf
-            tambahan · <span className="letter-changed">Bergaris</span>: huruf asal yang berubah
+            <span className="letter-root">Red</span>: root letters · <span className="letter-added">Green</span>: added
+            letters · <span className="letter-changed">Underlined</span>: a root letter that changed
         </p>
     );
 }

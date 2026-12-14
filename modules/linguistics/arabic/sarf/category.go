@@ -8,22 +8,22 @@ import "strings"
 // categoryNames name the forms as the books do.
 var categoryNames = map[int]string{
 	1:                          "Thulathi mujarrad",
-	2:                          "Thulathi mazid satu huruf",
-	3:                          "Thulathi mazid satu huruf",
-	4:                          "Thulathi mazid satu huruf",
-	5:                          "Thulathi mazid dua huruf",
-	6:                          "Thulathi mazid dua huruf",
-	7:                          "Thulathi mazid dua huruf",
-	8:                          "Thulathi mazid dua huruf",
-	9:                          "Thulathi mazid dua huruf",
-	10:                         "Thulathi mazid tiga huruf",
-	FormNineLengthened:         "Thulathi mazid tiga huruf",
+	2:                          "Thulathi mazid, one letter added",
+	3:                          "Thulathi mazid, one letter added",
+	4:                          "Thulathi mazid, one letter added",
+	5:                          "Thulathi mazid, two letters added",
+	6:                          "Thulathi mazid, two letters added",
+	7:                          "Thulathi mazid, two letters added",
+	8:                          "Thulathi mazid, two letters added",
+	9:                          "Thulathi mazid, two letters added",
+	10:                         "Thulathi mazid, three letters added",
+	FormNineLengthened:         "Thulathi mazid, three letters added",
 	FormQuadriliteral:          "Ruba'i mujarrad",
-	FormQuadriliteralReflexive: "Ruba'i mazid satu huruf",
-	FormQuadriliteralDoubled:   "Ruba'i mazid dua huruf",
+	FormQuadriliteralReflexive: "Ruba'i mazid, one letter added",
+	FormQuadriliteralDoubled:   "Ruba'i mazid, two letters added",
 }
 
-// Category names the verb's form as the books do: "Thulathi mazid dua huruf".
+// Category names the verb's form as the books do: "Thulathi mazid, two letters added".
 func Category(form int) string { return categoryNames[form] }
 
 // bab is the verb that names the bab of a bare verb of three letters (نَصَرَ، ضَرَبَ، فَتَحَ، عَلِمَ، حَسِبَ، كَرُمَ), or "".

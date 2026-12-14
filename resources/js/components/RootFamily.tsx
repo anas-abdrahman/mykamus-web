@@ -6,15 +6,15 @@ import RootColoured, { LetterKey } from './RootColoured';
 
 export type Family = { root: string; members: { label: string; mizan?: string; word: Entry }[]; total: number };
 
-/** Members shown before "Lihat semua". */
+/** Members shown before "See all". */
 const FIRST = 8;
 
 type Member = Family['members'][number];
 
 function Row({ member, current, root }: { member: Member; current: boolean; root: string }) {
-    // A heard pattern says "wazan X, boleh jadi …": the kind is a guess, so it is shown apart from the mizan.
-    const guess = member.label.includes('boleh jadi');
-    const kind = guess ? member.label.replace(/^wazan [^,]+, /, '') : member.label.replace(/^kata kerja /, '');
+    // A heard pattern says "pattern X, possibly …": the kind is a guess, so it is shown apart from the mizan.
+    const guess = member.label.includes('possibly');
+    const kind = guess ? member.label.replace(/^pattern [^,]+, /, '') : member.label.replace(/^verb, /, '');
 
     return (
         <li aria-current={current || undefined}>
@@ -39,18 +39,18 @@ function Row({ member, current, root }: { member: Member; current: boolean; root
 /** The dictionary words of one root: its verbs, then the nouns made from them. */
 export default function RootFamily({ family, current }: { family: Family; current: number }) {
     const [all, setAll] = useState(false);
-    const verbs = family.members.filter((member) => member.label.startsWith('kata kerja'));
-    const nouns = family.members.filter((member) => !member.label.startsWith('kata kerja'));
+    const verbs = family.members.filter((member) => member.label.startsWith('verb'));
+    const nouns = family.members.filter((member) => !member.label.startsWith('verb'));
     const shownNouns = all ? nouns : nouns.slice(0, FIRST);
 
     return (
-        <section className="card family" lang="ms">
+        <section className="card family" lang="en">
             <h2>
-                Keluarga akar <span lang="ar">{family.root}</span>
+                Word family of the root <span lang="ar">{family.root}</span>
             </h2>
             {verbs.length > 0 && (
                 <>
-                    <h3>Kata kerja</h3>
+                    <h3>Verbs</h3>
                     <ul>
                         {verbs.map((member) => (
                             <Row
@@ -65,7 +65,7 @@ export default function RootFamily({ family, current }: { family: Family; curren
             )}
             {nouns.length > 0 && (
                 <>
-                    <h3>Kata nama</h3>
+                    <h3>Nouns</h3>
                     <ul>
                         {shownNouns.map((member) => (
                             <Row
@@ -78,16 +78,16 @@ export default function RootFamily({ family, current }: { family: Family; curren
                     </ul>
                     {nouns.length > FIRST && (
                         <button type="button" className="family-more" onClick={() => setAll(!all)}>
-                            {all ? 'Tunjuk sedikit' : `Lihat semua (${nouns.length})`}
+                            {all ? 'Show fewer' : `See all (${nouns.length})`}
                         </button>
                     )}
                 </>
             )}
             <LetterKey />
             <p className="tasrif-hint">
-                Jenis bertanda &ldquo;boleh jadi&rdquo; diteka daripada wazan; wazannya pasti, jenisnya belum.
+                A kind marked &ldquo;possibly&rdquo; is read from the pattern: the pattern is certain, the kind is not.
             </p>
-            <p className="tasrif-unchecked">Dibaca mengikut kaedah sarf. Belum disemak oleh guru.</p>
+            <p className="tasrif-unchecked">Read by the rules of sarf. Not yet checked by a teacher.</p>
         </section>
     );
 }
