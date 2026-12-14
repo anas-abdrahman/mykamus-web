@@ -303,3 +303,51 @@ func Parse(headword string) (Verb, error) {
 	}
 	return *chosen, nil
 }
+
+// WritingKey is how two written pasts or presents are compared: equal keys are the same word, whatever optional marks
+// were written (see comparisonKey).
+func WritingKey(word string) string { return comparisonKey(word) }
+
+// ReadPast reads the past of a bare triliteral verb written alone (كَتَبَ، قَالَ، دَعَا، مَدَّ), as a dictionary does
+// when it leaves out the present. The verb has no bab yet: WithPresentVowel completes it.
+func ReadPast(pastText string) (Verb, error) {
+	pastText = strings.TrimSpace(pastText)
+	if pastText == "" || strings.ContainsAny(pastText, " ()،,-") {
+		return Verb{}, ErrNotVerb
+	}
+	past := splitFinalShadda(splitLetters(strings.ReplaceAll(pastText, string(arabic.AlifMadda), "أَا")))
+	if len(past) != 3 || past[1].hasMark(arabic.Shadda) {
+		return Verb{}, ErrNotVerb
+	}
+	lastLetter := past[2]
+	endsLikeAVerb := lastLetter.hasMark(arabic.Fatha) || lastLetter.character == arabic.Alif ||
+		lastLetter.character == arabic.AlifMaqsura
+	if !endsLikeAVerb || slices.ContainsFunc(past, func(written letter) bool { return written.character == arabic.TaMarbuta }) {
+		return Verb{}, ErrNotVerb
+	}
+	return readBareTriliteral(past, nil), nil
+}
+
+// WithPresentVowel gives a verb read by ReadPast the vowel of its present and conjugates it. It refuses the vowel when
+// the rules cannot write the verb so, or when the past they write is not pastText.
+func WithPresentVowel(verb Verb, presentVowel rune, pastText string) (Verb, Table, error) {
+	verb.PresentVowel = presentVowel
+	switch verb.Kind {
+	case Ajwaf:
+		verb.Root[1] = map[rune]rune{arabic.Damma: arabic.Waw, arabic.Kasra: arabic.Ya}[presentVowel]
+	case Mudaaf:
+		verb.PastVowel = pastVowelOfDoubled(presentVowel)
+	case Mithal:
+		// The waw drops in a present with kasra (وَعَدَ يَعِدُ) and in فَعَلَ يَفْعَلُ (وَضَعَ يَضَعُ); it stays in
+		// فَعِلَ يَفْعَلُ (وَجِلَ يَوْجَلُ) and with a damma (وَجُهَ يَوْجُهُ).
+		verb.DropsWaw = presentVowel == arabic.Kasra || (presentVowel == arabic.Fatha && verb.PastVowel == arabic.Fatha)
+	}
+	table, err := Conjugate(verb)
+	if err != nil {
+		return Verb{}, Table{}, err
+	}
+	if comparisonKey(table.Past[0].Text) != comparisonKey(pastText) {
+		return Verb{}, Table{}, ErrVowel
+	}
+	return verb, table, nil
+}

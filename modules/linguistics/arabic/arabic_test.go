@@ -26,3 +26,16 @@ func TestNormal(t *testing.T) {
 		t.Errorf("Normal(%q) = %q, want %q", typed, got, want)
 	}
 }
+
+func TestThroatLetters(t *testing.T) {
+	for _, character := range []rune{Hamza, HamzaOnAlif, Hah, Kha, Ain, Ghain, Heh} {
+		if !IsThroatLetter(character) {
+			t.Errorf("%c is a throat letter", character)
+		}
+	}
+	for _, character := range []rune{Kaf, Ta, Ba, Alif, Waw} {
+		if IsThroatLetter(character) {
+			t.Errorf("%c is not a throat letter", character)
+		}
+	}
+}

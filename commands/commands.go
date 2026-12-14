@@ -8,4 +8,5 @@ var All = []laravel.Command{
 	ImportDictionary{},
 	CreateAdmin{},
 	CorrectDictionary{},
+	SuggestBab{},
 }

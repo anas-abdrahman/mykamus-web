@@ -75,6 +75,14 @@ func IsHamza(character rune) bool {
 		character == HamzaOnYa
 }
 
+// IsThroatLetter reports whether the character is a letter of the throat (huruf halqi): a hamza on any seat, ha, kha,
+// ain, ghain or heh. A bare triliteral verb takes a fatha in both its past and its present (fataha yaftahu) only when
+// its middle or last root letter is one of these.
+func IsThroatLetter(character rune) bool {
+	return IsHamza(character) || character == Hah || character == Kha || character == Ain || character == Ghain ||
+		character == Heh
+}
+
 // IsWeak reports whether the character is a weak letter (harf 'illah): alif, waw, ya or alif maqsura.
 func IsWeak(character rune) bool {
 	return character == Alif || character == Waw || character == Ya || character == AlifMaqsura
