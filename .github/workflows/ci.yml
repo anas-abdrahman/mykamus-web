@@ -47,6 +47,9 @@ jobs:
             - name: Lint and format the frontend
               run: npm run check
 
+            - name: Test the frontend
+              run: npm test
+
             - name: Build assets
               run: npm run build:ssr
 
