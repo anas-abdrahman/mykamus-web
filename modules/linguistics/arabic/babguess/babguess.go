@@ -222,36 +222,39 @@ func Calibrate(examples []Example) float64 {
 	return best
 }
 
-// Suggest lists the possible presents of a verb read by sarf.ReadPast, most likely first. Each is conjugated by sarf;
-// one the rules cannot write is left out. A verb the rules leave one present gets it with certainty.
-func (model Model) Suggest(verb sarf.Verb, pastText string) []Suggestion {
-	allowed := []rune{}
-	written := map[rune]sarf.Verb{}
-	presents := map[rune]string{}
+// PossiblePresents are the presents the rules of sarf allow for a verb read by sarf.ReadPast, each conjugated, in a
+// fixed order and without probabilities. A choice made by a person is checked against these.
+func PossiblePresents(verb sarf.Verb, pastText string) []Suggestion {
+	possible := []Suggestion{}
 	for _, vowel := range possibleVowels(verb) {
 		completed, table, err := sarf.WithPresentVowel(verb, vowel, pastText)
 		if err != nil {
 			continue
 		}
-		allowed = append(allowed, vowel)
-		written[vowel], presents[vowel] = completed, table.Present[0].Text
+		possible = append(possible, Suggestion{Present: table.Present[0].Text, PresentVowel: vowel, Verb: completed})
 	}
-	if len(allowed) == 0 {
+	return possible
+}
+
+// Suggest lists the possible presents of a verb read by sarf.ReadPast, most likely first. Each is conjugated by sarf;
+// one the rules cannot write is left out. A verb the rules leave one present gets it with certainty.
+func (model Model) Suggest(verb sarf.Verb, pastText string) []Suggestion {
+	suggestions := PossiblePresents(verb, pastText)
+	if len(suggestions) == 0 {
 		return nil
 	}
-	reason := ByModel
-	probabilities := map[rune]float64{allowed[0]: 1}
-	if len(allowed) == 1 {
-		reason = ByRule
-	} else {
-		probabilities = model.probabilities(verb, allowed)
+	if len(suggestions) == 1 {
+		suggestions[0].Probability, suggestions[0].Reason = 1, ByRule
+		return suggestions
 	}
-	suggestions := make([]Suggestion, 0, len(allowed))
-	for _, vowel := range allowed {
-		suggestions = append(suggestions, Suggestion{
-			Present: presents[vowel], PresentVowel: vowel, Probability: probabilities[vowel], Reason: reason,
-			Verb: written[vowel],
-		})
+	allowed := make([]rune, len(suggestions))
+	for index, suggestion := range suggestions {
+		allowed[index] = suggestion.PresentVowel
+	}
+	probabilities := model.probabilities(verb, allowed)
+	for index := range suggestions {
+		suggestions[index].Probability = probabilities[suggestions[index].PresentVowel]
+		suggestions[index].Reason = ByModel
 	}
 	sort.SliceStable(suggestions, func(first, second int) bool {
 		return suggestions[first].Probability > suggestions[second].Probability

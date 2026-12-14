@@ -130,6 +130,8 @@ func staff(route *routing.Router) {
 	signedIn.Post("/revisions/{id}/discard", admin.Discard)
 	signedIn.Get("/export", admin.Export)
 	signedIn.Get("/check", admin.Quality)
+	signedIn.Get("/bab", admin.BabReview)
+	signedIn.Post("/bab/{id}", admin.ChooseBab)
 	signedIn.Get("/reports", admin.Reports)
 	signedIn.Post("/reports/{id}/resolve", admin.ResolveReport)
 }

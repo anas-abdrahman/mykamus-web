@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, CircleCheck, Download, Flag, ListChecks, LogOut, Search } from 'lucide-react';
+import { BookOpen, CircleCheck, Download, Flag, ListChecks, LogOut, Search, SpellCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,7 @@ const tabs = [
     { href: '/admin', label: 'Kamus', icon: Search, active: /^\/admin(\?|$|\/entries|\/new)/ },
     { href: '/admin/reports', label: 'Laporan', icon: Flag, active: /^\/admin\/reports/ },
     { href: '/admin/check', label: 'Semakan data', icon: ListChecks, active: /^\/admin\/check/ },
+    { href: '/admin/bab', label: 'Semakan bab', icon: SpellCheck, active: /^\/admin\/bab/ },
 ];
 
 /** A short confirmation after saving, publishing and the like. */
