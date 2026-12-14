@@ -13,7 +13,8 @@ import (
 var fieldLabel = regexp.MustCompile(`\[[^\]]*\]`)
 
 // arabicText is Arabic as a search compares it: without marks, tatweel or field labels, the hamza kept on its seat
-// (بأس is not باس), ta marbuta and alif maqsura folded as people type them.
+// (بأس is not باس), ta marbuta folded as people type it. Alif maqsura is kept, as an ending it is not the ya of the
+// nisba (سُلَامَى is not سلام with ي); it is folded when compared (as).
 func arabicText(text string) string {
 	folded := strings.Map(func(character rune) rune {
 		switch {
@@ -22,8 +23,6 @@ func arabicText(text string) string {
 			return -1
 		case character == 'ٱ':
 			return 'ا'
-		case character == 'ى':
-			return 'ي'
 		case character == 'ة':
 			return 'ه'
 		}
@@ -36,10 +35,13 @@ func arabicText(text string) string {
 // word with it or without (باس finds بأس too).
 const hamzaLetters = "أإآؤئء"
 
-// withoutHamza folds the hamza letters onto the letters people type for them.
+// withoutHamza folds the hamza letters onto the letters people type for them, and alif maqsura onto ya.
 func withoutHamza(text string) string {
-	return strings.NewReplacer("أ", "ا", "إ", "ا", "آ", "ا", "ؤ", "و", "ئ", "ي").Replace(text)
+	return strings.NewReplacer("أ", "ا", "إ", "ا", "آ", "ا", "ؤ", "و", "ئ", "ي", "ى", "ي").Replace(text)
 }
+
+// withoutMaqsura folds alif maqsura onto ya, as people type it.
+func withoutMaqsura(text string) string { return strings.ReplaceAll(text, "ى", "ي") }
 
 // arabicNeedle is a search as compared with entries, and whether it was typed with a hamza.
 type arabicNeedle struct {
@@ -52,7 +54,7 @@ func newArabicNeedle(query string) arabicNeedle {
 	if rest, found := strings.CutPrefix(text, "ال"); found && rest != "" {
 		text = rest
 	}
-	needle := arabicNeedle{text: text, withHamza: strings.ContainsAny(text, hamzaLetters)}
+	needle := arabicNeedle{text: withoutMaqsura(text), withHamza: strings.ContainsAny(text, hamzaLetters)}
 	if !needle.withHamza {
 		needle.text = withoutHamza(needle.text)
 	}
@@ -62,7 +64,7 @@ func newArabicNeedle(query string) arabicNeedle {
 // as is a word of an entry as the needle compares it.
 func (needle arabicNeedle) as(word string) string {
 	if needle.withHamza {
-		return word
+		return withoutMaqsura(word)
 	}
 	return withoutHamza(word)
 }
@@ -89,24 +91,57 @@ const (
 	insideWord = 8
 )
 
-// wordTier ranks how one word meets the search: 0 the word itself, 1 after the article, 2 a word that starts with it,
-// 3 after a joined letter.
+// endings are what tasrif and the attached pronouns add at the end of a word, as a search compares them (ة written ه):
+// the feminine and the plurals and dual (سلامة، معلمات، معلمون، معلمين، معلمان), the endings of the past (كتبت، كتبتم،
+// كتبوا، كتبنا), the nisba (عربي) and the pronouns (كتابه، كتابها، كتابهم، كتابك، كتابي). A word that goes on with
+// other letters (بأسره، بأسعار for بأس) is another word.
+var endings = []string{
+	"ه", "ات", "ون", "ين", "ان", "ي", "يه", "يات", "يون", "يين", "ا", "ت", "تا", "تم", "تما", "تن", "وا", "نا", "ن",
+	"ها", "هم", "هما", "هن", "ك", "كم", "كما", "كن", "ني",
+}
+
+// isEnding says whether letters are one ending, or two (معلماته: ات and ه).
+func isEnding(letters string) bool {
+	for _, first := range endings {
+		rest, found := strings.CutPrefix(letters, first)
+		if !found {
+			continue
+		}
+		if rest == "" || slices.Contains(endings, rest) {
+			return true
+		}
+	}
+	return false
+}
+
+// extends says whether a word is the search with endings of tasrif or pronouns added. The ending is read as written,
+// before alif maqsura is folded.
+func (needle arabicNeedle) extends(word string) bool {
+	letters, searched := []rune(word), []rune(needle.text)
+	if len(letters) <= len(searched) || needle.as(string(letters[:len(searched)])) != needle.text {
+		return false
+	}
+	return isEnding(string(letters[len(searched):]))
+}
+
+// wordTier ranks how one word meets the search: 0 the word itself, 1 after the article, 2 the word with endings added
+// (سلامة، كتبت), 3 after a joined letter.
 func (needle arabicNeedle) wordTier(word string) (int, bool) {
 	compared := needle.as(word)
 	if compared == needle.text {
 		return 0, true
 	}
-	afterArticle := ""
+	afterArticle, afterArticleWritten := "", ""
 	for _, article := range articles {
 		if rest, found := strings.CutPrefix(word, article); found && rest != "" {
-			afterArticle = needle.as(rest)
+			afterArticle, afterArticleWritten = needle.as(rest), rest
 			break
 		}
 	}
 	switch {
 	case afterArticle == needle.text:
 		return 1, true
-	case strings.HasPrefix(compared, needle.text), afterArticle != "" && strings.HasPrefix(afterArticle, needle.text):
+	case needle.extends(word), afterArticleWritten != "" && needle.extends(afterArticleWritten):
 		return 2, true
 	}
 	for _, letter := range joinedLetters {

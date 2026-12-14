@@ -115,6 +115,11 @@ func TestArabicMatch(t *testing.T) {
 		{"سَلَام", "", "سلام", 0, true},
 		{"السَّلَامُ عَلَيْكُم", "", "سلام", 1, true},
 		{"سَلَامَة", "", "سلام", 2, true},
+		{"كَتَبْتُمْ", "", "كتب", 2, true},
+		{"مُعَلِّمَاتِهِ", "", "معلم", 2, true},
+		{"بِأَسْرِهِ", "", "بأس", insideWord, true},
+		{"بَأْساء", "", "بأس", insideWord, true},
+		{"سُلَامَى", "", "سلام", insideWord, true},
 		{"وَسَلَام", "", "سلام", 3, true},
 		{"غُسْل [شريعة إسلامية]", "", "سلام", 0, false},
 		{"إِسْلَامِيّ", "", "سلام", insideWord, true},
@@ -185,7 +190,8 @@ func TestSearchWithMarks(t *testing.T) {
 	if got, _ := words.Search("قوة", Arabic, 0, 10); !slices.Equal(ids(got), []int64{7}) {
 		t.Errorf("by a form alone: %v", ids(got))
 	}
-	if got, _ := words.Search("بأس", Arabic, 0, 10); len(got) != 5 {
+	// بأسهم may be بأس with هم; بِأَسْرِهِ is not بأس with an ending.
+	if got, _ := words.Search("بأس", Arabic, 0, 10); !slices.Equal(ids(got), []int64{1, 3, 5, 6}) {
 		t.Errorf("بأس without marks: %v", ids(got))
 	}
 }
