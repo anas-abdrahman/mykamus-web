@@ -1379,7 +1379,6 @@ body:has(.welcome) {
     }
 }
 .searchcard:focus-within {
-    animation: none;
     box-shadow:
         0 0 0 4px rgba(18, 101, 200, 0.14),
         var(--shadow);
