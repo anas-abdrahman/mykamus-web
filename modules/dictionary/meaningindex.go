@@ -10,10 +10,12 @@ import (
 // The roots come from package stem, checked against the words this dictionary's own meanings use; each entry is
 // indexed by the roots of its meanings.
 
-// meaningIndex is, for one language, its stemmer and the entries whose meanings use each root.
+// meaningIndex is, for one language, its stemmer, the entries whose meanings use each root, and those that use each
+// word as it is.
 type meaningIndex struct {
 	stemmer *stem.Stemmer
 	byRoot  map[string][]int32
+	byWord  map[string][]int32
 }
 
 // buildMeaningIndexes counts the words of the meanings in each language, makes a stemmer from them, and indexes each
@@ -32,18 +34,21 @@ func (d *Dictionary) buildMeaningIndexes() {
 			stemmer = stem.English(counts)
 		}
 		stemmer.Prepare()
-		byRoot := map[string][]int32{}
+		byRoot, byWord := map[string][]int32{}, map[string][]int32{}
 		for index := range d.entries {
-			seen := map[string]bool{}
+			seenRoots, seenWords := map[string]bool{}, map[string]bool{}
 			for _, word := range meaningWordsOf(d.entries[index].searchText(language)) {
-				root := stemmer.Stem(word)
-				if !seen[root] {
-					seen[root] = true
+				if root := stemmer.Stem(word); !seenRoots[root] {
+					seenRoots[root] = true
 					byRoot[root] = append(byRoot[root], int32(index))
+				}
+				if !seenWords[word] {
+					seenWords[word] = true
+					byWord[word] = append(byWord[word], int32(index))
 				}
 			}
 		}
-		d.meanings[language] = &meaningIndex{stemmer, byRoot}
+		d.meanings[language] = &meaningIndex{stemmer, byRoot, byWord}
 	}
 }
 
@@ -55,7 +60,14 @@ func (d *Dictionary) root(word string, language Language) string {
 	return word
 }
 
-// byRoots are the entries whose meanings use the roots of every word searched.
+// rootOf says whether one word is the root of the other: tulis of menulis, sakit of kesakitan. Two words built on one
+// root with different affixes (kesakitan, penyakit) are not counted alike: the affixes change the meaning.
+func (d *Dictionary) rootOf(word, other string, language Language) bool {
+	return d.root(word, language) == other || d.root(other, language) == word
+}
+
+// byRoots are the entries whose meanings use, for every word searched, its root or, when the word searched is a root,
+// a word built on it: kesakitan finds "Sakit", tulis finds "Menulis".
 func (d *Dictionary) byRoots(query string, language Language) []*Entry {
 	index := d.meanings[language]
 	words := meaningWordsOf(query)
@@ -64,7 +76,11 @@ func (d *Dictionary) byRoots(query string, language Language) []*Entry {
 	}
 	var found []int32
 	for position, word := range words {
-		postings := index.byRoot[index.stemmer.Stem(word)]
+		root := index.stemmer.Stem(word)
+		postings := index.byWord[root]
+		if root == word {
+			postings = index.byRoot[root]
+		}
 		if position == 0 {
 			found = slices.Clone(postings)
 			continue

@@ -21,9 +21,12 @@ func TestPublicPages(t *testing.T) {
 	contains(t, home.Body, "SearchAction", "search_term_string", "/manifest.json",
 		">MyKamus — Arabic · Malay · English Dictionary</title>")
 
+	// The 26 entries that mean kitab, then those that mean a meaning given with it (buku).
 	page = props(t, client.Get("/?query=kitab&language=ms").Body, "Home")
-	if page["result_count"] != 26.0 || len(list(page["results"])) != 26 || len(list(page["alternatives"])) != 0 {
-		t.Errorf("kitab: %v results", page["result_count"])
+	count, _ := page["result_count"].(float64)
+	if count <= 26 || len(list(page["results"])) != min(int(count), 30) || len(list(page["alternatives"])) != 0 ||
+		len(list(page["similar"])) == 0 {
+		t.Errorf("kitab: %v results, similar %v", page["result_count"], page["similar"])
 	}
 	page = props(t, client.Get("/?query="+url.QueryEscape("كتاب")).Body, "Home")
 	if page["language"] != "ar" || len(list(page["results"])) == 0 {

@@ -215,3 +215,26 @@ func TestRelevance(t *testing.T) {
 		t.Errorf("scores: %v", scores)
 	}
 }
+
+// Meanings given together for the same words are near: keamanan and ketenteraman.
+func TestSynonyms(t *testing.T) {
+	words := New([]Record{
+		record(1, "امن", models.Content{Arabic: "أَمْن", Malay: "Keamanan, Ketenteraman"}),
+		record(2, "امان", models.Content{Arabic: "أَمَان", Malay: "Keamanan, Ketenteraman, Perlindungan"}),
+		record(3, "طمأنينة", models.Content{Arabic: "طُمَأْنِينَة", Malay: "Ketenteraman, Ketenangan"}),
+		record(4, "سكينة", models.Content{Arabic: "سَكِينَة", Malay: "Ketenteraman"}),
+		record(5, "كتاب", models.Content{Arabic: "كِتَاب", Malay: "Buku"}),
+	})
+	synonyms := words.Synonyms("keamanan", Malay)
+	if len(synonyms) != 1 || synonyms[0].Text != "ketenteraman" {
+		t.Fatalf("synonyms: %+v", synonyms)
+	}
+	// سَكِينَة and طُمَأْنِينَة mean ketenteraman, not keamanan: they come after the words that mean it.
+	got, _ := words.Grouped("keamanan", Malay, 0, 10)
+	if !slices.Equal(ids(got)[:2], []int64{1, 2}) || len(got) != 4 {
+		t.Errorf("found: %v", ids(got))
+	}
+	if score := words.Relevance(got, "keamanan", Malay)[4].Score; score <= 0 || score > 60 {
+		t.Errorf("by a synonym: %d", score)
+	}
+}

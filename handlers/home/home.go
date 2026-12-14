@@ -74,6 +74,7 @@ func Show(r *web.Request) *web.Response {
 		"results":      results,
 		"examples":     words.ExamplesOf(results, query, language, examplesShown),
 		"relevance":    words.Relevance(results, query, language),
+		"similar":      words.Synonyms(query, language),
 		"result_count": total,
 		"next_offset":  nextOffset,
 		"alternatives": alternatives,

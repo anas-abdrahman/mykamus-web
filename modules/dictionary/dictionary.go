@@ -102,6 +102,9 @@ type Dictionary struct {
 
 	// meanings are the roots of the Malay and English meanings, and the entries that use each.
 	meanings map[Language]*meaningIndex
+	// synonymGraphs are the meanings the dictionary gives together, built when first asked for.
+	synonymsOnce  sync.Once
+	synonymGraphs map[Language]*synonymGraph
 }
 
 // New builds a dictionary from records ordered by id.
@@ -278,6 +281,7 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 	for _, entry := range d.byRoots(needle, language) {
 		if !seen[entry] {
 			found = append(found, entry)
+			seen[entry] = true
 		}
 	}
 	return d.byRelevance(found, query, language)

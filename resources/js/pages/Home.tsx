@@ -7,7 +7,7 @@ import { withLayout } from '../components/Layout';
 import SearchCard from '../components/SearchCard';
 import WordOrigins from '../components/WordOrigins';
 import WordShowcase from '../components/WordShowcase';
-import { type Entry, type Examples, type Lang, type Match } from '../lib/types';
+import { type Entry, type Examples, type Lang, type Match, type Synonym } from '../lib/types';
 
 // Words that drift slowly behind the welcome screen: [text, left %, top %, seconds, Arabic?].
 const drifting: [string, number, number, number, boolean][] = [
@@ -29,6 +29,8 @@ type Props = {
     examples: Record<number, Examples>;
     /** How near each result is to the search, in percent, by its id. */
     relevance: Record<number, Match>;
+    /** Meanings the dictionary gives together with the one searched. */
+    similar: Synonym[] | null;
     result_count: number;
     next_offset: number | null;
     alternatives: { code: Lang; label: string; count: number }[];
@@ -54,6 +56,7 @@ export default function Home({
     results,
     examples: firstExamples,
     relevance: firstRelevance,
+    similar,
     result_count: resultCount,
     next_offset: firstNextOffset,
     alternatives,
@@ -252,6 +255,22 @@ export default function Home({
                         <p className="count">
                             {resultCount === 1 ? `1 result for “${query}”` : `${resultCount} results for “${query}”`}
                         </p>
+                    )}
+                    {similar && similar.length > 0 && (
+                        <nav className="similar" aria-label="Similar meanings">
+                            <span>Similar meanings</span>
+                            {similar.map((synonym) => (
+                                <Link
+                                    key={synonym.text}
+                                    className="chip"
+                                    href="/"
+                                    data={{ query: synonym.text, language }}
+                                    title={`Given together with “${query}” · ${Math.round(synonym.nearness * 100)}%`}
+                                >
+                                    {synonym.text}
+                                </Link>
+                            ))}
+                        </nav>
                     )}
 
                     <div id="list">

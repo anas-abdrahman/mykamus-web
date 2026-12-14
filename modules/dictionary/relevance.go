@@ -46,7 +46,7 @@ func (d *Dictionary) wordNearness(word, searched string, language Language) floa
 		return 1
 	case strings.HasPrefix(word, searched):
 		return 0.8
-	case d.root(word, language) == d.root(searched, language):
+	case d.rootOf(word, searched, language):
 		return 0.75
 	case strings.Contains(word, searched):
 		return 0.5
@@ -61,6 +61,8 @@ func (d *Dictionary) meaningNearness(meaning string, searched []string, language
 	if len(words) == 0 || len(searched) == 0 {
 		return 0
 	}
+	// How well the search is held, and how many words of the meaning are the search's rather than something else:
+	// "Menulis" is all about tulis, "Papan Tulis" only half.
 	held := 0.0
 	for _, one := range searched {
 		best := 0.0
@@ -69,8 +71,14 @@ func (d *Dictionary) meaningNearness(meaning string, searched []string, language
 		}
 		held += best
 	}
+	about := 0
+	for _, word := range words {
+		if slices.ContainsFunc(searched, func(one string) bool { return d.wordNearness(word, one, language) > 0 }) {
+			about++
+		}
+	}
 	recall := held / float64(len(searched))
-	precision := held / float64(max(len(words), len(searched)))
+	precision := float64(about) / float64(max(len(words), len(searched)))
 	return recall * (0.4 + 0.6*precision)
 }
 
@@ -154,8 +162,13 @@ type Match struct {
 // near as its nearest sense.
 func (d *Dictionary) Relevance(entries []*Entry, query string, language Language) map[int64]Match {
 	matches := make(map[int64]Match, len(entries))
+	// An entry found only by a synonym is as near as the synonym, at most synonymWeight.
+	_, bySynonym := d.bySynonyms(d.Synonyms(query, language), map[*Entry]bool{})
 	for _, entry := range entries {
 		best := Match{Score: d.relevanceOf(entry, query, language)}
+		if best.Score == 0 {
+			best.Score = int(math.Round(bySynonym[entry] * 100))
+		}
 		for _, sense := range d.sensesOf[entry.ID] {
 			if score := d.relevanceOf(sense, query, language); score > best.Score || best.Sense == 0 && score == best.Score {
 				best = Match{score, sense.ID}

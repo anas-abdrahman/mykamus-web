@@ -3062,3 +3062,25 @@ main.wide,
     border-radius: 10px;
     background: var(--tint);
 }
+
+/* Meanings the dictionary gives together with the one searched, above the results. */
+.similar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 4px 12px;
+
+    > span {
+        margin-right: 4px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .chip {
+        text-transform: capitalize;
+    }
+}

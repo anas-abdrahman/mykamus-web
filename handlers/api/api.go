@@ -144,8 +144,11 @@ func Search(r *web.Request) *web.Response {
 		Examples   map[int64]examples  `json:"examples,omitempty"`
 		// Relevance is, for a grouped search, how near each result is to the search, in percent.
 		Relevance map[int64]dictionary.Match `json:"relevance,omitempty"`
-	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil, nil}
+		// Similar are, for a grouped search, the meanings the dictionary gives together with the one searched.
+		Similar []dictionary.Synonym `json:"similar,omitempty"`
+	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil, nil, nil}
 	if grouped {
+		answer.Similar = s.words.Synonyms(query, language)
 		answer.Relevance = s.words.Relevance(entries, query, language)
 		answer.Examples = map[int64]examples{}
 		for id, found := range s.words.ExamplesOf(entries, query, language, examplesShown) {

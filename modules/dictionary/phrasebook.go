@@ -74,6 +74,13 @@ func (d *Dictionary) WordsOf(id int64) []*Entry { return d.wordsOf[id] }
 // listed once, as its main entry with its senses numbered.
 func (d *Dictionary) Grouped(query string, language Language, offset, limit int) ([]*Entry, int) {
 	ranked := d.rank(query, language)
+	// Then the words that mean a synonym of it (ketenteraman for keamanan), after all the words that mean it.
+	seen := make(map[*Entry]bool, len(ranked))
+	for _, entry := range ranked {
+		seen[entry] = true
+	}
+	nearBySynonym, _ := d.bySynonyms(d.Synonyms(query, language), seen)
+	ranked = append(ranked, nearBySynonym...)
 	found := make(map[int64]bool, len(ranked))
 	for _, entry := range ranked {
 		found[entry.ID] = true

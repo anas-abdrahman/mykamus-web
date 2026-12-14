@@ -18,6 +18,9 @@ export type Entry = {
 /** How near a result is to the search, in percent, and the sense of the word that is nearest. */
 export type Match = { score: number; sense?: number };
 
+/** A meaning the dictionary gives together with the one searched, and how near (0 to 1). */
+export type Synonym = { text: string; nearness: number };
+
 /** One sense of a word the dictionary wrote as several entries. */
 export type Sense = {
     id: number;
