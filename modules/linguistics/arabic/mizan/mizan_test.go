@@ -36,6 +36,9 @@ func TestRecognize(t *testing.T) {
 		{"كِتَابَة", "ك ت ب", "فِعَالَة"},
 		{"أَحْمَر", "ح م ر", "أَفْعَل"},
 		{"عِلْمٌ", "ع ل م", "فِعْل"},
+		{"شَهِيّ", "ش ه ي", "فَعِيل"},
+		{"غَنِيّ", "غ ن ي", "فَعِيل"},
+		{"عَدُوّ", "ع د و", "فَعُول"},
 	} {
 		found := false
 		for _, reading := range Recognize(example.word) {
@@ -45,6 +48,12 @@ func TestRecognize(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("%s: %+v, want %s on %s", example.word, Recognize(example.word), example.root, example.pattern)
+		}
+	}
+	// A doubled letter that is not weak is not a merged فَعِيل: مَرّ is no root ending in و or ي.
+	for _, reading := range Recognize("سَرِرّ") {
+		if reading.Pattern.Shape != "" {
+			t.Errorf("سَرِرّ read as %s", reading.Pattern.Text)
 		}
 	}
 	// A past verb is not a noun.

@@ -45,6 +45,14 @@ func TestFind(t *testing.T) {
 			t.Errorf("عَلَّمْتُ found عَلِمَ: %+v", match)
 		}
 	}
+	// A word written with marks no form carries is not one of them, though its letters are: شَهِيّ is not شَهَّى.
+	withShaha := Build(append(dictionary, Entry{9, "شَهَّى - يُشَهِّي"}))
+	if found := withShaha.Find("شَهِيّ", 10); len(found) != 0 {
+		t.Errorf("شَهِيّ: %+v", found)
+	}
+	if found := withShaha.Find("شهي", 10); len(found) == 0 {
+		t.Error("شهي without marks finds nothing")
+	}
 	for _, word := range []string{"", "قلم", "كتاب الله", "zzz"} {
 		if found := index.Find(word, 10); len(found) != 0 {
 			t.Errorf("%q: %+v", word, found)

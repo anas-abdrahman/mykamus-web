@@ -21,6 +21,17 @@ const (
 type Pattern struct {
 	Text  string
 	Kinds []string
+	// Shape is how the pattern is written when it differs from Text: a weak last root letter merges with the ya or
+	// waw of فَعِيل and فَعُول, so غَنِيّ is written فَعِلّ and عَدُوّ فَعُلّ. Such a root ends in و or ي.
+	Shape string
+}
+
+// shape is what a word is matched against.
+func (pattern Pattern) shape() string {
+	if pattern.Shape != "" {
+		return pattern.Shape
+	}
+	return pattern.Text
 }
 
 // write makes a pattern from its letters and marks.
@@ -35,30 +46,36 @@ const (
 
 // Patterns are the heard patterns read back, the longer first.
 var Patterns = []Pattern{
-	{write(fa, fatha, ain, sukun, lam, fatha, alif, nun), []string{SifatMusyabbahah}},              // فَعْلَان عَطْشَان
-	{write(fa, damma, ain, sukun, lam, fatha, alif, nun), []string{Masdar}},                        // فُعْلَان غُفْرَان
-	{write(fa, fatha, ain, fatha, lam, fatha, alif, nun), []string{Masdar}},                        // فَعَلَان غَلَيَان
-	{write(fa, kasra, ain, fatha, alif, lam, fatha, taMarbuta), []string{Masdar}},                  // فِعَالَة كِتَابَة
-	{write(fa, fatha, ain, fatha, alif, lam, fatha, taMarbuta), []string{Masdar}},                  // فَعَالَة فَصَاحَة
-	{write(fa, damma, ain, damma, waw, lam, fatha, taMarbuta), []string{Masdar}},                   // فُعُولَة سُهُولَة
-	{write(fa, fatha, ain, shadda, fatha, alif, lam, fatha, taMarbuta), []string{IsmAlat}},         // فَعَّالَة ثَلَّاجَة
-	{write(mim, kasra, fa, sukun, ain, fatha, lam, fatha, taMarbuta), []string{IsmAlat}},           // مِفْعَلَة مِكْنَسَة
-	{write(mim, kasra, fa, sukun, ain, fatha, alif, lam), []string{IsmAlat, Mubalaghah}},           // مِفْعَال مِفْتَاح
-	{write(fa, kasra, ain, shadda, kasra, ya, lam), []string{Mubalaghah}},                          // فِعِّيل صِدِّيق
-	{write(fa, fatha, ain, shadda, fatha, alif, lam), []string{Mubalaghah}},                        // فَعَّال كَذَّاب
-	{write(mim, kasra, fa, sukun, ain, fatha, lam), []string{IsmAlat}},                             // مِفْعَل مِبْرَد
-	{write(hamzaOnAlif, fatha, fa, sukun, ain, fatha, lam), []string{SifatMusyabbahah, IsmTafdil}}, // أَفْعَل أَحْمَر
-	{write(fa, fatha, ain, kasra, ya, lam), []string{SifatMusyabbahah, Mubalaghah}},                // فَعِيل كَرِيم
-	{write(fa, fatha, ain, damma, waw, lam), []string{Mubalaghah, Masdar}},                         // فَعُول شَكُور
-	{write(fa, damma, ain, damma, waw, lam), []string{Masdar}},                                     // فُعُول جُلُوس
-	{write(fa, kasra, ain, fatha, alif, lam), []string{Masdar}},                                    // فِعَال قِتَال
-	{write(fa, damma, ain, fatha, alif, lam), []string{SifatMusyabbahah}},                          // فُعَال شُجَاع
-	{write(fa, fatha, ain, fatha, alif, lam), []string{SifatMusyabbahah}},                          // فَعَال جَبَان
-	{write(fa, fatha, ain, kasra, lam), []string{SifatMusyabbahah, Mubalaghah}},                    // فَعِل فَرِح
-	{write(fa, fatha, ain, fatha, lam), []string{Masdar}},                                          // فَعَل طَلَب
-	{write(fa, damma, ain, sukun, lam), []string{Masdar}},                                          // فُعْل شُكْر
-	{write(fa, kasra, ain, sukun, lam), []string{Masdar}},                                          // فِعْل عِلْم
-	{write(fa, fatha, ain, sukun, lam), []string{Masdar, SifatMusyabbahah}},                        // فَعْل ضَرْب، سَهْل
+	{Text: write(fa, fatha, ain, sukun, lam, fatha, alif, nun), Kinds: []string{SifatMusyabbahah}},              // فَعْلَان عَطْشَان
+	{Text: write(fa, damma, ain, sukun, lam, fatha, alif, nun), Kinds: []string{Masdar}},                        // فُعْلَان غُفْرَان
+	{Text: write(fa, fatha, ain, fatha, lam, fatha, alif, nun), Kinds: []string{Masdar}},                        // فَعَلَان غَلَيَان
+	{Text: write(fa, kasra, ain, fatha, alif, lam, fatha, taMarbuta), Kinds: []string{Masdar}},                  // فِعَالَة كِتَابَة
+	{Text: write(fa, fatha, ain, fatha, alif, lam, fatha, taMarbuta), Kinds: []string{Masdar}},                  // فَعَالَة فَصَاحَة
+	{Text: write(fa, damma, ain, damma, waw, lam, fatha, taMarbuta), Kinds: []string{Masdar}},                   // فُعُولَة سُهُولَة
+	{Text: write(fa, fatha, ain, shadda, fatha, alif, lam, fatha, taMarbuta), Kinds: []string{IsmAlat}},         // فَعَّالَة ثَلَّاجَة
+	{Text: write(mim, kasra, fa, sukun, ain, fatha, lam, fatha, taMarbuta), Kinds: []string{IsmAlat}},           // مِفْعَلَة مِكْنَسَة
+	{Text: write(mim, kasra, fa, sukun, ain, fatha, alif, lam), Kinds: []string{IsmAlat, Mubalaghah}},           // مِفْعَال مِفْتَاح
+	{Text: write(fa, kasra, ain, shadda, kasra, ya, lam), Kinds: []string{Mubalaghah}},                          // فِعِّيل صِدِّيق
+	{Text: write(fa, fatha, ain, shadda, fatha, alif, lam), Kinds: []string{Mubalaghah}},                        // فَعَّال كَذَّاب
+	{Text: write(mim, kasra, fa, sukun, ain, fatha, lam), Kinds: []string{IsmAlat}},                             // مِفْعَل مِبْرَد
+	{Text: write(hamzaOnAlif, fatha, fa, sukun, ain, fatha, lam), Kinds: []string{SifatMusyabbahah, IsmTafdil}}, // أَفْعَل أَحْمَر
+	{Text: write(fa, fatha, ain, kasra, ya, lam), Kinds: []string{SifatMusyabbahah, Mubalaghah}},                // فَعِيل كَرِيم
+	// غَنِيّ، شَهِيّ: فَعِيل of a weak last letter, written فَعِلّ.
+	{Text: write(fa, fatha, ain, kasra, ya, lam), Kinds: []string{SifatMusyabbahah, Mubalaghah},
+		Shape: write(fa, fatha, ain, kasra, lam, shadda)},
+	// عَدُوّ: فَعُول of a weak last letter, written فَعُلّ.
+	{Text: write(fa, fatha, ain, damma, waw, lam), Kinds: []string{SifatMusyabbahah, Mubalaghah},
+		Shape: write(fa, fatha, ain, damma, lam, shadda)},
+	{Text: write(fa, fatha, ain, damma, waw, lam), Kinds: []string{Mubalaghah, Masdar}},      // فَعُول شَكُور
+	{Text: write(fa, damma, ain, damma, waw, lam), Kinds: []string{Masdar}},                  // فُعُول جُلُوس
+	{Text: write(fa, kasra, ain, fatha, alif, lam), Kinds: []string{Masdar}},                 // فِعَال قِتَال
+	{Text: write(fa, damma, ain, fatha, alif, lam), Kinds: []string{SifatMusyabbahah}},       // فُعَال شُجَاع
+	{Text: write(fa, fatha, ain, fatha, alif, lam), Kinds: []string{SifatMusyabbahah}},       // فَعَال جَبَان
+	{Text: write(fa, fatha, ain, kasra, lam), Kinds: []string{SifatMusyabbahah, Mubalaghah}}, // فَعِل فَرِح
+	{Text: write(fa, fatha, ain, fatha, lam), Kinds: []string{Masdar}},                       // فَعَل طَلَب
+	{Text: write(fa, damma, ain, sukun, lam), Kinds: []string{Masdar}},                       // فُعْل شُكْر
+	{Text: write(fa, kasra, ain, sukun, lam), Kinds: []string{Masdar}},                       // فِعْل عِلْم
+	{Text: write(fa, fatha, ain, sukun, lam), Kinds: []string{Masdar, SifatMusyabbahah}},     // فَعْل ضَرْب، سَهْل
 }
 
 // Reading is a word read as a heard pattern: its root, the pattern and the kinds it may be.
@@ -82,7 +99,11 @@ func Recognize(word string) []Reading {
 	}
 	readings := []Reading{}
 	for _, pattern := range Patterns {
-		if root, ok := fit(written, withoutCaseEnding(split(pattern.Text))); ok {
+		root, ok := fit(written, withoutCaseEnding(split(pattern.shape())))
+		if ok && pattern.Shape != "" && root[2] != arabic.Waw && root[2] != arabic.Ya {
+			ok = false
+		}
+		if ok {
 			readings = append(readings, Reading{root, pattern})
 		}
 	}

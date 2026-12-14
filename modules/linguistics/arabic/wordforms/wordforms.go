@@ -289,7 +289,7 @@ var objectPronouns = []string{"هما", "كما", "هم", "هن", "كم", "كن"
 
 // Find lists the verbs that write word as one of their forms. The word may carry a و or ف before it, a س before the
 // present, and an object pronoun after it; they are only taken off when nothing is found with them on. When the word
-// is written with marks, only forms that carry them are kept, unless none does.
+// is written with marks, only forms that carry them are kept.
 func (index *Index) Find(word string, most int) []Match {
 	word = arabic.Normal(strings.TrimSpace(word))
 	if key(word) == "" || strings.ContainsAny(word, " ") {
@@ -396,7 +396,9 @@ func (index *Index) matches(one reading, most int) []Match {
 			marked = append(marked, found)
 		}
 	}
-	if len(marked) > 0 {
+	// Marks the reader wrote are kept to: forms that do not carry them are not this word (شَهِيّ is not شَهَّى). Only a
+	// word written without marks is answered with every form of its letters.
+	if len(marked) > 0 || hasMarks(one.word) {
 		all = marked
 	}
 	matches, listed := []Match{}, map[int32]int{}
@@ -448,6 +450,16 @@ func carriesMarks(form, written string) bool {
 		}
 	}
 	return true
+}
+
+// hasMarks says whether a word carries any mark.
+func hasMarks(word string) bool {
+	for _, character := range word {
+		if arabic.IsMark(character) {
+			return true
+		}
+	}
+	return false
 }
 
 // marksOf lists the marks of each letter of a word.
