@@ -74,7 +74,7 @@ func Quality(r *web.Request) *web.Response {
 		results = append(results, result{entry.ID, entry.Arabic, entry.Malay, entry.English})
 	}
 
-	head.Merge(r, head.Head{Title: "Semakan data"})
+	head.Merge(r, head.Head{Title: "Data checks"})
 
 	return inertia.Render("admin/Quality", inertia.Props{
 		"problem":   problem,
@@ -111,7 +111,7 @@ func Reports(r *web.Request) *web.Response {
 		}
 	}
 
-	head.Merge(r, head.Head{Title: "Laporan pelawat"})
+	head.Merge(r, head.Head{Title: "Visitors' reports"})
 
 	return inertia.Render("admin/Reports", inertia.Props{"reports": lines})
 }
@@ -134,6 +134,6 @@ func ResolveReport(r *web.Request) *web.Response {
 	if changed == 0 {
 		return web.Abort(http.StatusNotFound)
 	}
-	inertia.Flash(r, "toast", "Laporan "+strconv.FormatInt(id, 10)+" ditanda selesai.")
+	inertia.Flash(r, "toast", "Report "+strconv.FormatInt(id, 10)+" marked done.")
 	return web.Back()
 }

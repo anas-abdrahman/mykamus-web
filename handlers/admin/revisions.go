@@ -15,7 +15,7 @@ import (
 	"app/modules/dictionary/editorial"
 )
 
-const tooLong = "Teks ini terlalu panjang."
+const tooLong = "This text is too long."
 
 // Words is the form of an entry.
 type Words struct {
@@ -34,14 +34,14 @@ type Words struct {
 // Rules says what the form must hold.
 func (f *Words) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Arabic, rule.Required.Message("Perkataan Arab diperlukan."), rule.Max(500).Message(tooLong)),
+		rule.Field(&f.Arabic, rule.Required.Message("The Arabic word is needed."), rule.Max(500).Message(tooLong)),
 		rule.Field(&f.Form, rule.Max(500).Message(tooLong)),
 		rule.Field(&f.Malay, rule.Max(1000).Message(tooLong)),
 		rule.Field(&f.English, rule.Max(1000).Message(tooLong)),
-		rule.Field(&f.WordType, rule.In("noun", "verb", "particle", "adjective", "phrase").Message("Jenis kata tidak dikenali.")),
+		rule.Field(&f.WordType, rule.In("noun", "verb", "particle", "adjective", "phrase").Message("Unknown word type.")),
 		rule.Field(&f.Root, rule.Max(50).Message(tooLong)),
 		rule.Field(&f.Plural, rule.Max(200).Message(tooLong)),
-		rule.Field(&f.Examples, rule.Max(10).Message("Sepuluh contoh sudah cukup.")),
+		rule.Field(&f.Examples, rule.Max(10).Message("Ten examples are enough.")),
 		rule.Field(&f.Note, rule.Max(500).Message(tooLong)),
 	)
 }
@@ -119,19 +119,19 @@ func SaveDraft(r *web.Request) *web.Response {
 func Review(r *web.Request) *web.Response {
 	return step(r, models.ReviewDictionary(), func(ctx context.Context, user models.User, id int64) error {
 		return editorial.Review(ctx, user, id)
-	}, "Draf ditanda sudah disemak.")
+	}, "Draft marked as checked.")
 }
 
 // Publish puts a correction in front of visitors and apps.
 func Publish(r *web.Request) *web.Response {
-	return step(r, models.EditDictionary(), editorial.Publish, "Pembetulan sudah terbit.")
+	return step(r, models.EditDictionary(), editorial.Publish, "Correction published.")
 }
 
 // Discard drops a draft.
 func Discard(r *web.Request) *web.Response {
 	return step(r, models.EditDictionary(), func(ctx context.Context, _ models.User, id int64) error {
 		return editorial.Discard(ctx, id)
-	}, "Draf dibuang.")
+	}, "Draft discarded.")
 }
 
 // step runs one action on the unpublished revision named in the address, and says so.

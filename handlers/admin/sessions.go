@@ -23,8 +23,8 @@ type Login struct {
 // Rules says what the form must hold.
 func (f *Login) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Email, rule.Required.Message("E-mel diperlukan.")),
-		rule.Field(&f.Password, rule.Required.Message("Kata laluan diperlukan.")),
+		rule.Field(&f.Email, rule.Required.Message("The e-mail address is needed.")),
+		rule.Field(&f.Password, rule.Required.Message("The password is needed.")),
 	)
 }
 
@@ -44,7 +44,7 @@ func SignIn(r *web.Request) *web.Response {
 	key := "login:" + form.Email + "|" + r.IP()
 	if _, err := rate.Check(r, key, limit); err != nil {
 		if _, tooMany := errors.AsType[*rate.TooManyAttemptsError](err); tooMany {
-			return web.Invalid("email", "Terlalu banyak percubaan. Cuba lagi sebentar lagi.")
+			return web.Invalid("email", "Too many tries. Please try again shortly.")
 		}
 		return web.Fail(err)
 	}
@@ -58,7 +58,7 @@ func SignIn(r *web.Request) *web.Response {
 		if err := rate.Hit(r, key, limit); err != nil {
 			return web.Fail(err)
 		}
-		return web.Invalid("email", "E-mel atau kata laluan salah.")
+		return web.Invalid("email", "Wrong e-mail address or password.")
 	}
 	if err := rate.Clear(r, key); err != nil {
 		return web.Fail(err)

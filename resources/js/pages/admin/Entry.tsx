@@ -52,14 +52,14 @@ export default function Entry({ id, entry, open, history, people, reports, sugge
                 <Button asChild variant="outline" size="sm">
                     <Link href="/admin">
                         <ArrowLeft />
-                        Senarai
+                        List
                     </Link>
                 </Button>
                 <span className="text-muted-foreground mr-auto text-sm">
-                    {id === null ? 'Perkataan baru' : `Entri #${id}`}
+                    {id === null ? 'New word' : `Entry #${id}`}
                 </span>
                 {open && <StatusBadge status={open.status} />}
-                {current?.hidden && <Badge variant="destructive">Disembunyikan</Badge>}
+                {current?.hidden && <Badge variant="destructive">Hidden</Badge>}
             </div>
 
             <Reports reports={reports} />
@@ -67,7 +67,7 @@ export default function Entry({ id, entry, open, history, people, reports, sugge
             {current && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Dalam kamus sekarang</CardTitle>
+                        <CardTitle>In the dictionary now</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <WordSummary words={current} />
@@ -82,7 +82,7 @@ export default function Entry({ id, entry, open, history, people, reports, sugge
                     key={id ?? 'new'}
                     id={id}
                     action={id === null ? '/admin/entries' : `/admin/entries/${id}/revision`}
-                    title={id === null ? 'Perkataan baru' : 'Pembetulan'}
+                    title={id === null ? 'New word' : 'Correction'}
                     start={open?.content ?? current ?? blank}
                     note={open?.note ?? ''}
                     original={original?.content ?? null}

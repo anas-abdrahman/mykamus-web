@@ -16,7 +16,7 @@ export default function Reports({ reports, linked = false }: { reports: Line[]; 
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Flag className="size-4" />
-                    Laporan pelawat ({reports.length})
+                    Visitors' reports ({reports.length})
                 </CardTitle>
             </CardHeader>
             <CardContent className="divide-y">
@@ -44,7 +44,7 @@ export default function Reports({ reports, linked = false }: { reports: Line[]; 
                             }
                         >
                             <Check />
-                            Selesai
+                            Done
                         </Button>
                     </div>
                 ))}

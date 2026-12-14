@@ -33,7 +33,7 @@ type Question struct {
 // Rules says what the question must hold.
 func (q *Question) Rules() validation.Rules {
 	return validation.For(q,
-		rule.Field(&q.Arabic, rule.Required.Message("Isi perkataan Arab dahulu."), rule.Max(500).Message(tooLong)),
+		rule.Field(&q.Arabic, rule.Required.Message("Fill in the Arabic word first."), rule.Max(500).Message(tooLong)),
 		rule.Field(&q.Form, rule.Max(500).Message(tooLong)),
 		rule.Field(&q.Malay, rule.Max(1000).Message(tooLong)),
 		rule.Field(&q.English, rule.Max(1000).Message(tooLong)),
@@ -60,23 +60,23 @@ func Assist(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if recent >= mostSuggestions {
-		return web.JSON(map[string]string{"error": "Had cadangan AI untuk hari ini sudah penuh."})
+		return web.JSON(map[string]string{"error": "Today's limit of AI suggestions is reached."})
 	}
 
 	answer, err := helper.Suggest(r, claude.Word{
 		Arabic: question.Arabic, Form: question.Form, Malay: question.Malay, English: question.English,
 	})
 	if errors.Is(err, claude.ErrDeclined) {
-		return web.JSON(map[string]string{"error": "AI tidak dapat menjawab untuk perkataan ini."})
+		return web.JSON(map[string]string{"error": "The AI could not answer for this word."})
 	}
 	if err != nil {
 		slog.ErrorContext(r, "assistant failed", "error", err)
-		message := "AI tidak dapat dihubungi. Cuba sekali lagi."
+		message := "The AI could not be reached. Please try again."
 		switch {
 		case errors.Is(err, claude.ErrNoCredit):
-			message = "Kredit API Claude tidak mencukupi. Tambah kredit di console.anthropic.com."
+			message = "The Claude API credit has run out. Add credit at console.anthropic.com."
 		case errors.Is(err, claude.ErrBadKey):
-			message = "Kunci API Claude tidak diterima. Semak ANTHROPIC_API_KEY."
+			message = "The Claude API key was not accepted. Check ANTHROPIC_API_KEY."
 		}
 		return web.JSON(map[string]string{"error": message})
 	}

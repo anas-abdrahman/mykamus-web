@@ -86,17 +86,17 @@ func Add(ctx context.Context, staff models.User, from, to int64, typeCode string
 		return community.ErrForbidden
 	}
 	if _, known := kinds[typeCode]; !known {
-		return community.Invalid{Field: "type", Message: "Jenis hubungan tidak dikenali."}
+		return community.Invalid{Field: "type", Message: "Unknown kind of relation."}
 	}
 	if from == to {
-		return community.Invalid{Field: "to", Message: "Perkataan tidak boleh berhubung dengan dirinya."}
+		return community.Invalid{Field: "to", Message: "A word cannot be related to itself."}
 	}
 	found, err := db.Select[struct{ ID int64 }](ctx, "SELECT id FROM lexicon.entries WHERE id = ?", to)
 	if err != nil {
 		return err
 	}
 	if len(found) == 0 {
-		return community.Invalid{Field: "to", Message: "Tiada perkataan dengan nombor itu."}
+		return community.Invalid{Field: "to", Message: "No word has that number."}
 	}
 	_, err = db.Exec(ctx, `INSERT INTO semantics.relations
     (from_entry_id, to_entry_id, type_code, origin, review_status, verified_by, verified_at)

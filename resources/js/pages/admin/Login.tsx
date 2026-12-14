@@ -14,7 +14,7 @@ export default function Login() {
         <Frame>
             <Card className="mx-auto w-full max-w-sm">
                 <CardHeader>
-                    <CardTitle>Log masuk</CardTitle>
+                    <CardTitle>Sign in</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <form
@@ -25,7 +25,7 @@ export default function Login() {
                         }}
                     >
                         <div className="grid gap-2">
-                            <Label htmlFor="email">E-mel</Label>
+                            <Label htmlFor="email">E-mail</Label>
                             <Input
                                 id="email"
                                 type="email"
@@ -36,7 +36,7 @@ export default function Login() {
                             />
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Kata laluan</Label>
+                            <Label htmlFor="password">Password</Label>
                             <Input
                                 id="password"
                                 type="password"
@@ -51,7 +51,7 @@ export default function Login() {
                                 <AlertDescription>{form.errors.email}</AlertDescription>
                             </Alert>
                         )}
-                        <Button disabled={form.processing}>Masuk</Button>
+                        <Button disabled={form.processing}>Sign in</Button>
                     </form>
                 </CardContent>
             </Card>

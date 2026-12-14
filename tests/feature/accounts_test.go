@@ -75,7 +75,7 @@ func TestOnlyAdminsSignInToTheAdminPages(t *testing.T) {
 	visitor := client.NewBrowser()
 
 	refused := visitor.From("/admin/login").Post("/admin/login", url.Values{"email": {user.Email}, "password": {"password"}})
-	contains(t, refused.Body, "E-mel atau kata laluan salah.")
+	contains(t, refused.Body, "Wrong e-mail address or password.")
 	visitor.WithoutRedirects().Get("/admin").AssertRedirect("/admin/login")
 }
 

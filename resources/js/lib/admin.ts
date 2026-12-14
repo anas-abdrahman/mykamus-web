@@ -60,26 +60,30 @@ export type Problem =
 
 export const problemNames: Record<Problem, { name: string; hint: string }> = {
     english_in_malay: {
-        name: 'English dalam Melayu',
-        hint: 'Teks English nampaknya tercampur dalam Melayu. Buka entri, semak cadangan, kemudian terbitkan.',
+        name: 'English in the Malay',
+        hint: 'English text seems mixed into the Malay. Open the entry, check the suggestion, then publish.',
     },
-    no_malay: { name: 'Tiada Melayu', hint: 'Entri yang belum ada maksud Melayu.' },
-    duplicate: { name: 'Entri berulang', hint: 'Arab dan maksudnya sama. Sembunyikan salah satu.' },
+    no_malay: { name: 'No Malay', hint: 'Entries with no Malay meaning yet.' },
+    duplicate: { name: 'Repeated entry', hint: 'The Arabic and its meanings are the same. Hide one of them.' },
     odd_symbols: {
-        name: 'Simbol pelik',
-        hint: 'Ada simbol, huruf Arab atau kurungan yang tidak ditutup dalam maksud.',
+        name: 'Odd symbols',
+        hint: 'A symbol, an Arabic letter or an unclosed bracket in the meaning.',
     },
-    long_word: { name: 'Perkataan bercantum', hint: 'Perkataan yang sangat panjang, mungkin tertinggal ruang.' },
-    same_meaning: { name: 'Melayu sama dengan English', hint: 'Mungkin salah satu belum diterjemah.' },
-    numbers: { name: 'Ada nombor', hint: 'Semak sama ada nombor itu memang sebahagian daripada maksud.' },
-    no_english: { name: 'Tiada English', hint: 'Entri yang belum ada maksud English.' },
+    long_word: { name: 'Joined words', hint: 'A very long word: maybe a space is missing.' },
+    same_meaning: { name: 'Malay same as English', hint: 'Maybe one of them is not translated yet.' },
+    numbers: { name: 'Has a number', hint: 'Check whether the number is really part of the meaning.' },
+    no_english: { name: 'No English', hint: 'Entries with no English meaning yet.' },
 };
 
 /** Staff names by id. */
 export type People = Record<string, string>;
 
-export const statusNames: Record<RevisionStatus, string> = { draft: 'Draf', reviewed: 'Disemak', published: 'Terbit' };
+export const statusNames: Record<RevisionStatus, string> = {
+    draft: 'Draft',
+    reviewed: 'Reviewed',
+    published: 'Published',
+};
 
 export function nameOf(people: People, id: number | null) {
-    return id === null ? '' : (people[String(id)] ?? `pengguna ${id}`);
+    return id === null ? '' : (people[String(id)] ?? `user ${id}`);
 }

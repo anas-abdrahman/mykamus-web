@@ -14,9 +14,9 @@ export default function LineList({ lines }: { lines: Line[] }) {
                 >
                     <span className="text-muted-foreground w-16 text-xs">#{entry.id}</span>
                     <span className="min-w-0 flex-1">
-                        <span className="block font-medium break-words">{entry.malay || 'tiada Melayu'}</span>
+                        <span className="block font-medium break-words">{entry.malay || 'no Malay'}</span>
                         <span className="text-muted-foreground block text-sm break-words">
-                            {entry.english || 'tiada English'}
+                            {entry.english || 'no English'}
                         </span>
                     </span>
                     <span className="font-arabic text-2xl" lang="ar" dir="rtl">

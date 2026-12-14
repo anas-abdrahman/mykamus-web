@@ -47,11 +47,11 @@ function Proposal({
             {value === current ? (
                 <span className="text-muted-foreground flex items-center gap-1 text-xs">
                     <Check className="size-3.5" />
-                    Sama
+                    Same
                 </span>
             ) : (
                 <Button type="button" variant="outline" size="sm" onClick={onUse}>
-                    Guna
+                    Use
                 </Button>
             )}
         </div>
@@ -76,7 +76,7 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
             english: words.english,
         }));
         ask.post('/admin/assist', { onSuccess: setReply }).catch(() =>
-            setReply({ error: 'AI tidak dapat dihubungi. Cuba sekali lagi.' }),
+            setReply({ error: 'The AI could not be reached. Please try again.' }),
         );
     };
 
@@ -86,7 +86,7 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
     const added = (example: Example) => words.examples.some((one) => one.arabic === example.arabic);
 
     return (
-        <section className="bg-secondary/60 grid gap-3 rounded-xl p-3" aria-label="Cadangan AI">
+        <section className="bg-secondary/60 grid gap-3 rounded-xl p-3" aria-label="AI suggestion">
             <div className="flex flex-wrap items-center gap-3">
                 <Button
                     type="button"
@@ -95,9 +95,11 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
                     onClick={request}
                 >
                     {ask.processing ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
-                    {ask.processing ? 'AI sedang fikir…' : 'Minta cadangan AI'}
+                    {ask.processing ? 'The AI is thinking…' : 'Ask the AI for a suggestion'}
                 </Button>
-                <p className="text-muted-foreground text-xs">Cadangan AI boleh salah. Semak dahulu sebelum guna.</p>
+                <p className="text-muted-foreground text-xs">
+                    An AI suggestion can be wrong. Check it before you use it.
+                </p>
             </div>
 
             {failure !== '' && (
@@ -114,7 +116,7 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
                         </Alert>
                     )}
                     <Proposal
-                        label="Melayu"
+                        label="Malay"
                         value={suggestion.malay}
                         current={words.malay}
                         onUse={() => onUse({ malay: suggestion.malay })}
@@ -126,7 +128,7 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
                         onUse={() => onUse({ english: suggestion.english })}
                     />
                     <Proposal
-                        label="Jenis kata"
+                        label="Word type"
                         value={
                             suggestion.word_type === ''
                                 ? ''
@@ -136,14 +138,14 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
                         onUse={() => onUse({ word_type: suggestion.word_type })}
                     />
                     <Proposal
-                        label="Akar kata"
+                        label="Root"
                         arabic
                         value={suggestion.root}
                         current={words.root}
                         onUse={() => onUse({ root: suggestion.root })}
                     />
                     <Proposal
-                        label="Jamak"
+                        label="Plural"
                         arabic
                         value={suggestion.plural}
                         current={words.plural}
@@ -152,7 +154,7 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
                     {suggestion.examples.map((example, at) => (
                         <div key={at} className="bg-card flex items-start gap-3 rounded-lg border p-3">
                             <div className="min-w-0 grow">
-                                <p className="text-muted-foreground text-xs font-medium">Contoh ayat</p>
+                                <p className="text-muted-foreground text-xs font-medium">Example sentences</p>
                                 <p lang="ar" dir="rtl" className="font-arabic text-xl">
                                     {example.arabic}
                                 </p>
@@ -166,7 +168,7 @@ export default function Assistant({ id, words, wordTypes, onUse }: Props) {
                                 disabled={added(example) || words.examples.length >= most}
                                 onClick={() => useExample(example)}
                             >
-                                {added(example) ? 'Ditambah' : 'Tambah'}
+                                {added(example) ? 'Added' : 'Add'}
                             </Button>
                         </div>
                     ))}

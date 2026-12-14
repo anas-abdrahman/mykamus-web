@@ -9,30 +9,30 @@ export type Relation = { id: number; relation: string; entry_id: number; arabic:
 
 /** What the other word is to this one. */
 const kinds: Record<string, string> = {
-    synonym: 'Sinonim',
-    antonym: 'Antonim',
-    feminine: 'Bentuk muannath',
-    masculine: 'Bentuk muzakkar',
-    plural: 'Jamak',
-    singular: 'Mufrad',
-    derived: 'Kata terbitan',
-    source: 'Kata asal',
-    broader: 'Makna lebih umum',
-    narrower: 'Makna lebih khusus',
-    collocation: 'Gandingan kata',
-    related: 'Berkaitan',
+    synonym: 'Synonym',
+    antonym: 'Antonym',
+    feminine: 'Feminine (muannath)',
+    masculine: 'Masculine (muzakkar)',
+    plural: 'Plural',
+    singular: 'Singular (mufrad)',
+    derived: 'Derived word',
+    source: 'Word it comes from',
+    broader: 'Broader meaning',
+    narrower: 'Narrower meaning',
+    collocation: 'Used with',
+    related: 'Related',
 };
 
 /** What this word is to the other one, which is how a relation is recorded. */
 const choices = [
-    ['synonym', 'sinonim bagi'],
-    ['antonym', 'antonim bagi'],
-    ['feminine_of', 'muannath bagi'],
-    ['plural_of', 'jamak bagi'],
-    ['derived_from', 'terbitan daripada'],
-    ['broader', 'lebih umum daripada'],
-    ['collocation', 'digandingkan dengan'],
-    ['related', 'berkaitan dengan'],
+    ['synonym', 'a synonym of'],
+    ['antonym', 'an antonym of'],
+    ['feminine_of', 'the feminine of'],
+    ['plural_of', 'the plural of'],
+    ['derived_from', 'derived from'],
+    ['broader', 'broader than'],
+    ['collocation', 'used with'],
+    ['related', 'related to'],
 ];
 
 type Found = { id: number; arabic: string; form: string; malay: string };
@@ -48,7 +48,7 @@ export default function Relations({ id, relations, canEdit }: { id: number; rela
         const body = (await response.json()) as { results?: Found[] };
         const results = (body.results ?? []).filter((word) => word.id !== id);
         setFound(results);
-        setError(results.length === 0 ? 'Tiada perkataan dijumpai.' : '');
+        setError(results.length === 0 ? 'No word found.' : '');
     }
 
     function add(to: number) {
@@ -70,11 +70,11 @@ export default function Relations({ id, relations, canEdit }: { id: number; rela
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Perkataan berkaitan</CardTitle>
+                <CardTitle>Related words</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
                 <p className="text-muted-foreground text-sm">
-                    Hanya hubungan di sini dipaparkan kepada pelawat. Terjemahan yang sama sahaja bukan hubungan.
+                    Only the relations here are shown to visitors. Having the same translation is not a relation.
                 </p>
                 {relations.map((other) => (
                     <div key={other.id} className="flex items-center gap-3">
@@ -95,7 +95,7 @@ export default function Relations({ id, relations, canEdit }: { id: number; rela
                                     router.post(`/admin/relations/${other.id}/delete`, {}, { preserveScroll: true })
                                 }
                             >
-                                Buang
+                                Remove
                             </Button>
                         )}
                     </div>
@@ -109,9 +109,9 @@ export default function Relations({ id, relations, canEdit }: { id: number; rela
                                 if (query.trim()) void search();
                             }}
                         >
-                            <span className="text-sm">Perkataan ini</span>
+                            <span className="text-sm">This word</span>
                             <select
-                                aria-label="Jenis hubungan"
+                                aria-label="Kind of relation"
                                 className="border-input h-9 rounded-md border px-2 text-sm"
                                 value={type}
                                 onChange={(event) => setType(event.target.value)}
@@ -124,12 +124,12 @@ export default function Relations({ id, relations, canEdit }: { id: number; rela
                             </select>
                             <Input
                                 className="w-48"
-                                aria-label="Cari perkataan"
-                                placeholder="Cari perkataan"
+                                aria-label="Search a word"
+                                placeholder="Search a word"
                                 value={query}
                                 onChange={(event) => setQuery(event.target.value)}
                             />
-                            <Button variant="outline">Cari</Button>
+                            <Button variant="outline">Search</Button>
                         </form>
                         {found.map((word) => (
                             <div key={word.id} className="flex items-center gap-3">
@@ -140,7 +140,7 @@ export default function Relations({ id, relations, canEdit }: { id: number; rela
                                     {word.malay} <span className="text-muted-foreground text-sm">#{word.id}</span>
                                 </span>
                                 <Button size="sm" onClick={() => add(word.id)}>
-                                    Pilih
+                                    Choose
                                 </Button>
                             </div>
                         ))}

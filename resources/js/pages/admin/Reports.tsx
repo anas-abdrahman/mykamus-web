@@ -9,7 +9,7 @@ export default function Reports({ reports }: { reports: (Report & { arabic: stri
             {reports.length === 0 ? (
                 <Card>
                     <CardContent className="text-muted-foreground text-sm">
-                        Tiada laporan baru. Pelawat boleh melapor kesilapan di halaman setiap perkataan.
+                        No new reports. Visitors report mistakes on the page of each word.
                     </CardContent>
                 </Card>
             ) : (

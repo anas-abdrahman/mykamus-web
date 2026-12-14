@@ -38,12 +38,12 @@ const fields = (words: Words) => ({
 });
 
 const wordTypes = [
-    ['', 'Belum ditetapkan'],
-    ['noun', 'Kata nama (اِسْم)'],
-    ['verb', 'Kata kerja (فِعْل)'],
-    ['particle', 'Huruf (حَرْف)'],
-    ['adjective', 'Kata sifat (صِفَة)'],
-    ['phrase', 'Ungkapan (عِبَارَة)'],
+    ['', 'Not set'],
+    ['noun', 'Noun (اِسْم)'],
+    ['verb', 'Verb (فِعْل)'],
+    ['particle', 'Particle (حَرْف)'],
+    ['adjective', 'Adjective (صِفَة)'],
+    ['phrase', 'Phrase (عِبَارَة)'],
 ];
 
 const blankExample: Example = { arabic: '', malay: '', english: '' };
@@ -70,7 +70,7 @@ export default function CorrectionForm({ id, action, title, start, note, origina
             form.data.examples.map((example, index) => (index === at ? { ...example, [part]: value } : example)),
         );
     const restore = (words: Words) => {
-        form.setData({ ...fields(words), hidden: false, note: 'Kembali kepada asal' });
+        form.setData({ ...fields(words), hidden: false, note: 'Back to the original' });
         onDirty(true);
     };
     const save = (event: React.FormEvent) => {
@@ -96,9 +96,9 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                     {suggestion && form.data.english === '' && (
                         <Alert>
                             <AlertDescription className="grid gap-2">
-                                <p>Teks English nampaknya tercampur dalam Melayu. Ini tekaan, sila semak:</p>
+                                <p>English text seems mixed into the Malay. This is a guess: please check it.</p>
                                 <p className="text-foreground">
-                                    <b>Melayu:</b> {suggestion.malay}
+                                    <b>Malay:</b> {suggestion.malay}
                                     <br />
                                     <b>English:</b> {suggestion.english}
                                 </p>
@@ -112,18 +112,18 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                                         onDirty(true);
                                     }}
                                 >
-                                    Guna cadangan
+                                    Use the suggestion
                                 </Button>
                             </AlertDescription>
                         </Alert>
                     )}
-                    <Field id="arabic" label="Arab">
+                    <Field id="arabic" label="Arabic">
                         <Input required {...arabic} {...text('arabic')} />
                     </Field>
-                    <Field id="form" label="Sinonim atau bentuk (Arab)">
+                    <Field id="form" label="Synonyms or forms (Arabic)">
                         <Input {...arabic} {...text('form')} />
                     </Field>
-                    <Field id="malay" label="Melayu">
+                    <Field id="malay" label="Malay">
                         <Textarea rows={2} {...text('malay')} />
                     </Field>
                     <Field id="english" label="English">
@@ -142,7 +142,7 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                         }}
                     />
                     <div className="grid gap-4 sm:grid-cols-3">
-                        <Field id="word_type" label="Jenis kata">
+                        <Field id="word_type" label="Word type">
                             <select
                                 id="word_type"
                                 className="border-input bg-card h-9 rounded-md border px-3 text-sm"
@@ -156,33 +156,33 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                                 ))}
                             </select>
                         </Field>
-                        <Field id="root" label="Akar kata">
+                        <Field id="root" label="Root">
                             <Input {...arabic} placeholder="ك ت ب" {...text('root')} />
                         </Field>
-                        <Field id="plural" label="Jamak">
+                        <Field id="plural" label="Plural">
                             <Input {...arabic} {...text('plural')} />
                         </Field>
                     </div>
 
                     <fieldset className="grid gap-3">
-                        <legend className="text-sm font-medium">Contoh ayat</legend>
+                        <legend className="text-sm font-medium">Example sentences</legend>
                         {form.data.examples.map((example, at) => (
                             <div key={at} className="bg-muted grid gap-2 rounded-lg p-3">
                                 <Input
                                     {...arabic}
-                                    aria-label="Contoh Arab"
-                                    placeholder="Ayat Arab"
+                                    aria-label="Arabic example"
+                                    placeholder="Arabic sentence"
                                     value={example.arabic}
                                     onChange={(event) => changeExample(at, 'arabic', event.target.value)}
                                 />
                                 <Input
-                                    aria-label="Contoh Melayu"
-                                    placeholder="Terjemahan Melayu"
+                                    aria-label="Malay example"
+                                    placeholder="Malay translation"
                                     value={example.malay}
                                     onChange={(event) => changeExample(at, 'malay', event.target.value)}
                                 />
                                 <Input
-                                    aria-label="Contoh English"
+                                    aria-label="English example"
                                     placeholder="English translation"
                                     value={example.english}
                                     onChange={(event) => changeExample(at, 'english', event.target.value)}
@@ -200,7 +200,7 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                                     }
                                 >
                                     <Trash2 />
-                                    Buang contoh
+                                    Remove example
                                 </Button>
                             </div>
                         ))}
@@ -213,12 +213,12 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                                 onClick={() => change('examples', [...form.data.examples, blankExample])}
                             >
                                 <Plus />
-                                Tambah contoh
+                                Add example
                             </Button>
                         )}
                     </fieldset>
 
-                    <Field id="note" label="Nota (pilihan)">
+                    <Field id="note" label="Note (optional)">
                         <Input {...text('note')} />
                     </Field>
                     <div className="flex items-center gap-2">
@@ -227,7 +227,7 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                             checked={form.data.hidden}
                             onCheckedChange={(checked) => change('hidden', checked === true)}
                         />
-                        <Label htmlFor="hidden">Sembunyikan entri ini (contohnya berulang)</Label>
+                        <Label htmlFor="hidden">Hide this entry (for example, a repeat)</Label>
                     </div>
                     {errors.length > 0 && (
                         <Alert variant="destructive">
@@ -237,12 +237,12 @@ export default function CorrectionForm({ id, action, title, start, note, origina
                     <div className="flex flex-wrap gap-2">
                         <Button disabled={form.processing}>
                             <Save />
-                            Simpan draf
+                            Save draft
                         </Button>
                         {original && (
                             <Button type="button" variant="outline" onClick={() => restore(original)}>
                                 <RotateCcw />
-                                Isi semula teks asal
+                                Put the original text back
                             </Button>
                         )}
                     </div>

@@ -178,8 +178,8 @@ func Merge(ctx context.Context, admin models.User, keep, other int64) error {
 	merged[0].English = MergeMeanings(merged[0].English, merged[1].English)
 
 	if err := editorial.PublishAll(ctx, admin, map[int64]editorial.Correction{
-		keep:  {Content: dictionary.Tidy(merged[0]), Note: fmt.Sprintf("Makna sama: #%d digabungkan ke sini", other)},
-		other: {Content: merged[1], Note: fmt.Sprintf("Makna sama: digabungkan ke #%d", keep)},
+		keep:  {Content: dictionary.Tidy(merged[0]), Note: fmt.Sprintf("Same meaning: #%d merged into this one", other)},
+		other: {Content: merged[1], Note: fmt.Sprintf("Same meaning: merged into #%d", keep)},
 	}); err != nil {
 		return err
 	}

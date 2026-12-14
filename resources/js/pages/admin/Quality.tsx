@@ -20,7 +20,7 @@ export default function Quality({ problem, kinds, counts, results, page, last_pa
 
     return (
         <Frame>
-            <nav className="flex flex-wrap gap-2" aria-label="Jenis masalah">
+            <nav className="flex flex-wrap gap-2" aria-label="Kinds of problem">
                 {kinds.map((kind) => (
                     <Button key={kind} asChild variant={kind === problem ? 'default' : 'outline'} size="sm">
                         <Link href={`/admin/check?problem=${kind}`} aria-current={kind === problem || undefined}>
@@ -38,20 +38,20 @@ export default function Quality({ problem, kinds, counts, results, page, last_pa
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     {results.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">Tiada entri jenis ini.</p>
+                        <p className="text-muted-foreground text-sm">No entry of this kind.</p>
                     ) : (
                         <LineList lines={results} />
                     )}
                     {lastPage > 1 && (
                         <div className="flex items-center justify-between gap-3">
                             <Button asChild variant="outline" size="sm">
-                                <Link href={address(Math.max(1, page - 1))}>Sebelum</Link>
+                                <Link href={address(Math.max(1, page - 1))}>Previous</Link>
                             </Button>
                             <span className="text-muted-foreground text-sm">
-                                Halaman {page} daripada {lastPage}
+                                Page {page} of {lastPage}
                             </span>
                             <Button asChild variant="outline" size="sm">
-                                <Link href={address(Math.min(lastPage, page + 1))}>Seterusnya</Link>
+                                <Link href={address(Math.min(lastPage, page + 1))}>Next</Link>
                             </Button>
                         </div>
                     )}

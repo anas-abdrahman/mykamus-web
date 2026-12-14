@@ -23,34 +23,32 @@ export default function PendingRevision({ revision, people, dirty }: Props) {
     return (
         <Card className="border-amber-300">
             <CardHeader>
-                <CardTitle>Menunggu</CardTitle>
+                <CardTitle>Waiting</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
                 <WordSummary words={revision.content} />
                 <p className="text-muted-foreground text-sm">
                     Ditulis oleh {nameOf(people, revision.author_id)}
-                    {revision.reviewer_id !== null && ` · disemak oleh ${nameOf(people, revision.reviewer_id)}`}
-                    {revision.content.hidden && ' · akan disembunyikan'}
+                    {revision.reviewer_id !== null && ` · checked by ${nameOf(people, revision.reviewer_id)}`}
+                    {revision.content.hidden && ' · will be hidden'}
                 </p>
-                {dirty && (
-                    <p className="text-destructive text-sm">Simpan draf dahulu sebelum mengesahkan atau menerbitkan.</p>
-                )}
+                {dirty && <p className="text-destructive text-sm">Save the draft before you confirm or publish it.</p>}
                 <div className="flex flex-wrap gap-2">
                     {revision.status === 'draft' && (
                         <Button variant="secondary" disabled={dirty} onClick={() => act('review')}>
                             <BadgeCheck />
-                            Sahkan sudah disemak
+                            Confirm it is checked
                         </Button>
                     )}
                     {canEdit && (
                         <>
                             <Button disabled={dirty} onClick={() => act('publish')}>
                                 <Send />
-                                Terbitkan
+                                Publish
                             </Button>
                             <Button variant="ghost" onClick={() => act('discard')}>
                                 <Trash2 />
-                                Buang draf
+                                Discard draft
                             </Button>
                         </>
                     )}

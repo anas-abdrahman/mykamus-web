@@ -121,7 +121,7 @@ VALUES (?, ?, 'meaning')`, phrase, perhiasan); err != nil {
 		t.Errorf("the meanings kept: %q (%v)", record.Content().Malay, err)
 	}
 	if senseRows(t, client, `SELECT count(*) AS total FROM knowledge.revisions WHERE entry_id IN (?, ?)
-AND status = 'published' AND version IS NOT NULL AND note LIKE 'Makna sama%'`, hiasan, perhiasan) != 2 {
+AND status = 'published' AND version IS NOT NULL AND note LIKE 'Same meaning%'`, hiasan, perhiasan) != 2 {
 		t.Error("the merge is not published for the apps")
 	}
 	if senseRows(t, client, "SELECT count(*) AS total FROM lexicon.phrase_words WHERE word_entry_id = ? AND phrase_entry_id = ?",

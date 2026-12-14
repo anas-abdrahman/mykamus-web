@@ -49,8 +49,8 @@ type Relation struct {
 // Rules says what the form must hold.
 func (f *Relation) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Type, rule.Required.Message("Pilih jenis hubungan.")),
-		rule.Field(&f.To, rule.Required.Message("Pilih perkataan.")),
+		rule.Field(&f.Type, rule.Required.Message("Choose a kind of relation.")),
+		rule.Field(&f.To, rule.Required.Message("Choose a word.")),
 	)
 }
 
@@ -64,7 +64,7 @@ func AddRelation(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return related(r, relations.Add(r, *models.CurrentUser(r), id, form.To, form.Type), "Hubungan disimpan.")
+	return related(r, relations.Add(r, *models.CurrentUser(r), id, form.To, form.Type), "Relation saved.")
 }
 
 // RemoveRelation forgets one relation.
@@ -73,7 +73,7 @@ func RemoveRelation(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	return related(r, relations.Remove(r, *models.CurrentUser(r), id), "Hubungan dibuang.")
+	return related(r, relations.Remove(r, *models.CurrentUser(r), id), "Relation removed.")
 }
 
 func related(r *web.Request, err error, done string) *web.Response {

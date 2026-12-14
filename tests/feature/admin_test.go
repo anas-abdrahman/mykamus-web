@@ -61,7 +61,7 @@ func TestLogin(t *testing.T) {
 	user := client.Create(factories.User)
 	visitor := client.NewBrowser()
 	wrong := url.Values{"email": {user.Email}, "password": {"wrong"}}
-	contains(t, visitor.From("/admin/login").Post("/admin/login", wrong).Body, "E-mel atau kata laluan salah.")
+	contains(t, visitor.From("/admin/login").Post("/admin/login", wrong).Body, "Wrong e-mail address or password.")
 	visitor.Post("/admin/login", url.Values{"email": {user.Email}, "password": {"password"}}).AssertAuthenticatedAs(&user)
 
 	attacker := client.NewBrowser()
@@ -69,7 +69,7 @@ func TestLogin(t *testing.T) {
 		attacker.From("/admin/login").Post("/admin/login", wrong)
 	}
 	blocked := attacker.From("/admin/login").Post("/admin/login", url.Values{"email": {user.Email}, "password": {"password"}})
-	contains(t, blocked.Body, "Terlalu banyak percubaan.")
+	contains(t, blocked.Body, "Too many tries.")
 }
 
 func TestDraftReachesNobodyUntilPublished(t *testing.T) {
@@ -146,7 +146,7 @@ func TestInvalidWords(t *testing.T) {
 	admin := staff(client, models.Admin)
 
 	contains(t, admin.From("/admin/new").Post("/admin/entries", url.Values{"arabic": {" "}}).Body,
-		"Perkataan Arab diperlukan.")
+		"The Arabic word is needed.")
 }
 
 func TestNewWord(t *testing.T) {

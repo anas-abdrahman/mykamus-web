@@ -111,7 +111,7 @@ func BabReview(r *web.Request) *web.Response {
 		suspicious = append(suspicious, babEntry{entry.ID, entry.Headword, entry.Malay})
 	}
 
-	head.Merge(r, head.Head{Title: "Semakan bab"})
+	head.Merge(r, head.Head{Title: "Bab review"})
 	return inertia.Render("admin/Bab", inertia.Props{
 		"source": source, "sources": babSources, "counts": counts, "lines": lines, "page": page, "last_page": lastPage,
 		"suspicious": suspicious,
@@ -161,9 +161,9 @@ func ChooseBab(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if form.Publish {
-		inertia.Flash(r, "toast", "Diterbitkan: "+headword)
+		inertia.Flash(r, "toast", "Published: "+headword)
 	} else {
-		inertia.Flash(r, "toast", "Draf disimpan: "+headword+". Buka entri untuk menyemak dan menerbitkan.")
+		inertia.Flash(r, "toast", "Draft saved: "+headword+". Open the entry to check and publish it.")
 	}
 	return web.Back()
 }

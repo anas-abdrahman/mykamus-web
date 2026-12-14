@@ -14,9 +14,9 @@ import (
 
 // Why a present cannot be chosen for an entry. The words are shown to the admin.
 var (
-	ErrHasPresent = errors.New("Entri ini sudah menulis fi'il mudari', atau bukan kata kerja thulathi.")
-	ErrNotAllowed = errors.New("Mudari' ini tidak dibenarkan oleh kaedah sarf untuk kata kerja ini.")
-	ErrHasDraft   = errors.New("Entri ini sudah ada draf. Buka entri untuk menyunting atau menerbitkannya dahulu.")
+	ErrHasPresent = errors.New("This entry already gives the fi'il mudari', or is not a thulathi verb.")
+	ErrNotAllowed = errors.New("The rules of sarf do not allow this mudari' for this verb.")
+	ErrHasDraft   = errors.New("This entry already has a draft. Open the entry to edit or publish it first.")
 )
 
 // ChoosePresent writes the present an admin chose into an entry that gives its past alone, as "past - present"
@@ -55,7 +55,7 @@ func ChoosePresent(ctx context.Context, admin models.User, entryID int64, presen
 	}
 
 	content.Arabic = pastText + " - " + chosen
-	correction := Correction{Content: content, Note: "Bab dipilih di Semakan bab: " + chosen}
+	correction := Correction{Content: content, Note: "Bab chosen in Bab review: " + chosen}
 	if err := SaveDraft(ctx, admin, entryID, correction); err != nil {
 		return "", err
 	}

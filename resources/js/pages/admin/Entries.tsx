@@ -20,9 +20,9 @@ type Props = {
 };
 
 const languages = [
-    ['ms', 'Melayu'],
+    ['ms', 'Malay'],
     ['en', 'English'],
-    ['ar', 'Arab'],
+    ['ar', 'Arabic'],
 ];
 
 const row = 'hover:bg-accent -mx-2 flex items-center gap-3 rounded-md px-2 py-2';
@@ -38,10 +38,10 @@ export default function Entries({ query, language, results, waiting, published_c
         <Frame>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                    { label: 'Perkataan', value: overview.entries, href: '/admin' },
-                    { label: 'Belum terbit', value: waiting.length, href: '/admin#waiting' },
-                    { label: 'Sudah terbit', value: published_count, href: '/admin#waiting' },
-                    { label: 'Laporan baru', value: overview.reports, href: '/admin/reports' },
+                    { label: 'Words', value: overview.entries, href: '/admin' },
+                    { label: 'Not published', value: waiting.length, href: '/admin#waiting' },
+                    { label: 'Published', value: published_count, href: '/admin#waiting' },
+                    { label: 'New reports', value: overview.reports, href: '/admin/reports' },
                 ].map((tile) => (
                     <Link
                         key={tile.label}
@@ -66,12 +66,12 @@ export default function Entries({ query, language, results, waiting, published_c
                         <Input
                             className="min-w-40 flex-1"
                             type="search"
-                            placeholder="Cari perkataan atau nombor entri"
-                            aria-label="Cari"
+                            placeholder="Search a word or an entry number"
+                            aria-label="Search"
                             value={text}
                             onChange={(event) => setText(event.target.value)}
                         />
-                        <div className="flex gap-1" role="group" aria-label="Bahasa">
+                        <div className="flex gap-1" role="group" aria-label="Language">
                             {languages.map(([code, name]) => (
                                 <Button
                                     key={code}
@@ -86,32 +86,30 @@ export default function Entries({ query, language, results, waiting, published_c
                         </div>
                         <Button>
                             <Search />
-                            Cari
+                            Search
                         </Button>
                         {canEdit && (
                             <Button asChild variant="outline">
                                 <Link href="/admin/new">
                                     <Plus />
-                                    Perkataan baru
+                                    New word
                                 </Link>
                             </Button>
                         )}
                     </form>
 
-                    {query && results.length === 0 && (
-                        <p className="text-muted-foreground text-sm">Tiada entri dijumpai.</p>
-                    )}
+                    {query && results.length === 0 && <p className="text-muted-foreground text-sm">No entry found.</p>}
                     <LineList lines={results} />
                 </CardContent>
             </Card>
 
             <Card id="waiting">
                 <CardHeader>
-                    <CardTitle>Belum terbit ({waiting.length})</CardTitle>
-                    <CardDescription>{published_count} pembetulan sudah terbit.</CardDescription>
+                    <CardTitle>Not published ({waiting.length})</CardTitle>
+                    <CardDescription>{published_count} corrections published.</CardDescription>
                 </CardHeader>
                 <CardContent className="divide-y">
-                    {waiting.length === 0 && <p className="text-muted-foreground text-sm">Tiada yang menunggu.</p>}
+                    {waiting.length === 0 && <p className="text-muted-foreground text-sm">Nothing waiting.</p>}
                     {waiting.map((revision) => (
                         <Link key={revision.id} href={`/admin/entries/${revision.entry_id}`} className={row}>
                             <span className="text-muted-foreground w-16 text-xs">#{revision.entry_id}</span>
@@ -124,10 +122,10 @@ export default function Entries({ query, language, results, waiting, published_c
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Perlu disemak</CardTitle>
+                    <CardTitle>To check</CardTitle>
                     <CardDescription>
                         <Flag className="mr-1 inline size-3" />
-                        Dikira daripada isi kamus sekarang. Tiada yang diubah secara automatik.
+                        Worked out from the dictionary as it is now. Nothing is changed automatically.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">

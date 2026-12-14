@@ -64,7 +64,7 @@ func TasrifProblems(r *web.Request) *web.Response {
 	for _, problem := range chosen[start:min(start+problemLinesPerPage, len(chosen))] {
 		lines = append(lines, problemLine{problem.ID, problem.Headword, problem.Malay, problem.Reason, withDrafts[problem.ID]})
 	}
-	head.Merge(r, head.Head{Title: "Masalah tasrif"})
+	head.Merge(r, head.Head{Title: "Tasrif problems"})
 	return inertia.Render("admin/TasrifProblems", inertia.Props{
 		"kind": kind, "kinds": tasrifcheck.Kinds, "counts": counts, "lines": lines, "page": page, "last_page": lastPage,
 	})

@@ -1,7 +1,7 @@
 import type { Words } from '@/lib/admin';
 
 export default function WordSummary({ words }: { words: Words }) {
-    const facts = [words.word_type, words.root && `akar ${words.root}`, words.plural && `jamak ${words.plural}`]
+    const facts = [words.word_type, words.root && `root ${words.root}`, words.plural && `plural ${words.plural}`]
         .filter(Boolean)
         .join(' · ');
 
@@ -11,8 +11,8 @@ export default function WordSummary({ words }: { words: Words }) {
                 {words.arabic}
                 {words.form && ` : ${words.form}`}
             </p>
-            <p className="font-medium">{words.malay || <i className="text-muted-foreground">tiada Melayu</i>}</p>
-            <p className="text-muted-foreground text-sm">{words.english || 'tiada English'}</p>
+            <p className="font-medium">{words.malay || <i className="text-muted-foreground">no Malay</i>}</p>
+            <p className="text-muted-foreground text-sm">{words.english || 'no English'}</p>
             {facts && <p className="text-muted-foreground text-xs">{facts}</p>}
             {words.examples.map((example, index) => (
                 <p key={index} className="text-muted-foreground border-l-2 pl-3 text-sm">

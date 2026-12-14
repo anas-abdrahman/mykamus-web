@@ -24,16 +24,16 @@ type Props = {
 
 const sourceNames: Record<string, { name: string; hint: string }> = {
     kamus: {
-        name: 'Ada dalam kamus',
-        hint: 'Madi yang sama ada di entri lain bersama mudari’nya. Hampir pasti; semak dengan cepat.',
+        name: 'In the dictionary',
+        hint: 'The same madi is in another entry with its mudari’. Almost certain; check quickly.',
     },
     kaedah: {
-        name: 'Kaedah sarf',
-        hint: 'Kaedah sarf hanya membenarkan satu mudari’ (contoh: فَعُلَ selalu يَفْعُلُ).',
+        name: 'Rule of sarf',
+        hint: 'The rules of sarf allow one mudari’ only (for example, فَعُلَ is always يَفْعُلُ).',
     },
     model: {
-        name: 'Cadangan model',
-        hint: 'Model meneka daripada kata kerja yang babnya diketahui. Pilih yang betul; jangan terima begitu sahaja.',
+        name: 'Model’s guess',
+        hint: 'The model guesses from verbs whose bab is known. Choose the right one; do not accept it as it is.',
     },
 };
 
@@ -53,13 +53,13 @@ function LineRow({ line }: { line: Line }) {
                 <span className="text-muted-foreground text-sm">
                     {line.malay} ·{' '}
                     <Link className="underline" href={`/admin/entries/${line.id}`}>
-                        entri {line.id}
+                        entry {line.id}
                     </Link>
                 </span>
             </div>
             {line.has_draft ? (
                 <p className="text-sm">
-                    <Badge variant="secondary">Ada draf</Badge> Buka entri untuk menyemak dan menerbitkannya.
+                    <Badge variant="secondary">Has a draft</Badge> Open the entry to check and publish it.
                 </p>
             ) : (
                 <div className="flex flex-wrap items-center gap-2">
@@ -85,10 +85,10 @@ function LineRow({ line }: { line: Line }) {
                             disabled={!chosen}
                             onClick={() => send(false)}
                         >
-                            Simpan draf
+                            Save draft
                         </Button>
                         <Button type="button" size="sm" disabled={!chosen} onClick={() => send(true)}>
-                            Terbitkan
+                            Publish
                         </Button>
                     </span>
                 </div>
@@ -113,24 +113,24 @@ export default function Bab({
         <Frame>
             <Card>
                 <CardHeader>
-                    <CardTitle>Semakan bab</CardTitle>
+                    <CardTitle>Bab review</CardTitle>
                     <CardDescription>
-                        Kata kerja thulathi yang entrinya hanya menulis madi, jadi tasrifnya belum boleh dipaparkan.
-                        Pilih mudari&rsquo; yang betul. Pilihan disimpan sebagai draf (atau terus diterbitkan) dalam
-                        bentuk &ldquo;madi - mudari&rsquo;&rdquo;, dengan sejarah seperti suntingan biasa.
+                        Thulathi verbs whose entry gives the madi alone, so their tasrif cannot be shown yet. Choose the
+                        right mudari&rsquo;. It is saved as a draft (or published at once) as &ldquo;madi -
+                        mudari&rsquo;&rdquo;, with its history like any edit.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="text-muted-foreground grid gap-1 text-sm">
                     <p>
-                        Ketepatan model (diuji pada {accuracy.verbs} kata kerja yang babnya diketahui): betul pada
-                        cadangan pertama {percent(accuracy.first, accuracy.verbs)}%, dalam dua cadangan{' '}
-                        {percent(accuracy.first_two, accuracy.verbs)}%. Cadangan 80% ke atas betul{' '}
-                        {percent(accuracy.confident_right, accuracy.confident)}% kali.
+                        The model&rsquo;s accuracy (tried on {accuracy.verbs} verbs whose bab is known): right with its
+                        first guess {percent(accuracy.first, accuracy.verbs)}% of the time, within two guesses{' '}
+                        {percent(accuracy.first_two, accuracy.verbs)}%. Guesses of 80% and above are right{' '}
+                        {percent(accuracy.confident_right, accuracy.confident)}% of the time.
                     </p>
                 </CardContent>
             </Card>
 
-            <nav className="flex flex-wrap gap-2" aria-label="Sumber cadangan">
+            <nav className="flex flex-wrap gap-2" aria-label="Where the guesses come from">
                 {sources.map((name) => (
                     <Button key={name} asChild variant={name === source ? 'default' : 'outline'} size="sm">
                         <Link href={`/admin/bab?source=${name}`} aria-current={name === source || undefined}>
@@ -148,7 +148,7 @@ export default function Bab({
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     {lines.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">Tiada kata kerja dalam senarai ini.</p>
+                        <p className="text-muted-foreground text-sm">No verb in this list.</p>
                     ) : (
                         <ul>
                             {lines.map((line) => (
@@ -159,13 +159,13 @@ export default function Bab({
                     {lastPage > 1 && (
                         <div className="flex items-center justify-between gap-3">
                             <Button asChild variant="outline" size="sm">
-                                <Link href={address(Math.max(1, page - 1))}>Sebelum</Link>
+                                <Link href={address(Math.max(1, page - 1))}>Previous</Link>
                             </Button>
                             <span className="text-muted-foreground text-sm">
-                                Halaman {page} daripada {lastPage}
+                                Page {page} of {lastPage}
                             </span>
                             <Button asChild variant="outline" size="sm">
-                                <Link href={address(Math.min(lastPage, page + 1))}>Seterusnya</Link>
+                                <Link href={address(Math.min(lastPage, page + 1))}>Next</Link>
                             </Button>
                         </div>
                     )}
@@ -175,10 +175,10 @@ export default function Bab({
             {suspicious.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Mungkin silap dalam kamus</CardTitle>
+                        <CardTitle>Maybe wrong in the dictionary</CardTitle>
                         <CardDescription>
-                            Entri ini menulis فَعَلَ يَفْعَلُ tanpa huruf halqi pada &lsquo;ain atau lam, yang hampir tidak
-                            berlaku dalam sarf. Buka dan semak mudari&rsquo;nya.
+                            These entries give فَعَلَ يَفْعَلُ without a throat letter as &lsquo;ain or lam, which hardly
+                            happens in sarf. Open them and check the mudari&rsquo;.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -189,7 +189,7 @@ export default function Bab({
                                         {entry.arabic}
                                     </span>
                                     <Link className="text-sm underline" href={`/admin/entries/${entry.id}`}>
-                                        {entry.malay} · entri {entry.id}
+                                        {entry.malay} · entry {entry.id}
                                     </Link>
                                 </li>
                             ))}

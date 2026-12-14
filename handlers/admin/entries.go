@@ -107,7 +107,7 @@ func NewEntry(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.EditDictionary()); err != nil {
 		return web.Fail(err)
 	}
-	head.Merge(r, head.Head{Title: "Perkataan baru"})
+	head.Merge(r, head.Head{Title: "New word"})
 
 	return inertia.Render("admin/Entry", inertia.Props{
 		"id":         nil,
@@ -180,7 +180,7 @@ func Entry(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	head.Merge(r, head.Head{Title: "Entri " + strconv.FormatInt(id, 10)})
+	head.Merge(r, head.Head{Title: "Entry " + strconv.FormatInt(id, 10)})
 
 	return inertia.Render("admin/Entry", inertia.Props{
 		"id":         id,

@@ -13,11 +13,11 @@ export function useStaff() {
 }
 
 const tabs = [
-    { href: '/admin', label: 'Kamus', icon: Search, active: /^\/admin(\?|$|\/entries|\/new)/ },
-    { href: '/admin/reports', label: 'Laporan', icon: Flag, active: /^\/admin\/reports/ },
-    { href: '/admin/check', label: 'Semakan data', icon: ListChecks, active: /^\/admin\/check/ },
-    { href: '/admin/bab', label: 'Semakan bab', icon: SpellCheck, active: /^\/admin\/bab/ },
-    { href: '/admin/tasrif', label: 'Masalah tasrif', icon: SpellCheck, active: /^\/admin\/tasrif/ },
+    { href: '/admin', label: 'Dictionary', icon: Search, active: /^\/admin(\?|$|\/entries|\/new)/ },
+    { href: '/admin/reports', label: 'Reports', icon: Flag, active: /^\/admin\/reports/ },
+    { href: '/admin/check', label: 'Data checks', icon: ListChecks, active: /^\/admin\/check/ },
+    { href: '/admin/bab', label: 'Bab review', icon: SpellCheck, active: /^\/admin\/bab/ },
+    { href: '/admin/tasrif', label: 'Tasrif problems', icon: SpellCheck, active: /^\/admin\/tasrif/ },
     { href: '/admin/senses', label: 'Repeated meanings', icon: Layers, active: /^\/admin\/senses/ },
 ];
 
@@ -67,19 +67,19 @@ export default function Frame({ children }: { children: React.ReactNode }) {
                                 <Button asChild variant="outline" size="sm">
                                     <a href="/admin/export">
                                         <Download />
-                                        Sandaran
+                                        Backup
                                     </a>
                                 </Button>
                             )}
                             <Button variant="ghost" size="sm" onClick={() => router.post('/admin/logout')}>
                                 <LogOut />
-                                Keluar
+                                Sign out
                             </Button>
                         </>
                     )}
                 </div>
                 {staff && (
-                    <nav className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-4" aria-label="Bahagian admin">
+                    <nav className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-4" aria-label="Admin sections">
                         {tabs.map(({ href, label, icon: TabIcon, active }) => (
                             <Link
                                 key={href}
