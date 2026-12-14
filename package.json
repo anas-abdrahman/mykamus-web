@@ -2,8 +2,9 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "concurrently --kill-others --names server,vite --prefix-colors blue,magenta \"npm run dev:server\" \"npm run dev:vite\"",
-        "dev:server": "nodemon --watch . --ext go,mod,html,env --ignore storage --ignore public --ignore resources/js --ignore bootstrap/ssr --ignore tests --ignore '*_test.go' --delay 300ms --signal SIGTERM --exec \"sh scripts/serve.sh\"",
+        "dev": "concurrently --kill-others --names build,server,vite --prefix-colors yellow,blue,magenta \"npm run dev:build\" \"npm run dev:server\" \"npm run dev:vite\"",
+        "dev:build": "nodemon --watch . --ext go,mod,html,env --ignore storage --ignore public --ignore resources/js --ignore bootstrap/ssr --ignore tests --ignore '*_test.go' --delay 300ms --exec \"sh scripts/build.sh\"",
+        "dev:server": "mkdir -p storage/framework/dev && nodemon --watch storage/framework/dev --ext built --delay 200ms --signal SIGTERM --exec \"sh scripts/serve.sh\"",
         "dev:vite": "vp dev",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
