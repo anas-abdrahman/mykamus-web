@@ -103,3 +103,24 @@ func TestWrittenAs(t *testing.T) {
 		}
 	}
 }
+
+// An Arabic search meets words from their start, after the article or a joined letter, and never looks in a field label.
+func TestArabicMatch(t *testing.T) {
+	for _, check := range []struct {
+		headword, query string
+		tier            int
+		found           bool
+	}{
+		{"سَلَام", "سلام", 0, true},
+		{"السَّلَامُ عَلَيْكُم", "سلام", 1, true},
+		{"سَلَامَة", "سلام", 2, true},
+		{"وَسَلَام", "سلام", 3, true},
+		{"غُسْل [شريعة إسلامية]", "سلام", 0, false},
+		{"إِسْلَامِيّ", "سلام", insideWord, true},
+	} {
+		tier, found := matchTier(arabicSearchText("", check.headword), check.query, Arabic)
+		if found != check.found || found && tier != check.tier {
+			t.Errorf("%s by %s: %d %v, want %d %v", check.headword, check.query, tier, found, check.tier, check.found)
+		}
+	}
+}

@@ -103,7 +103,7 @@ func New(records []Record) *Dictionary {
 			English:       content.English,
 			Slug:          slug(record.Entry.ID, content.Malay, content.English),
 			record:        record,
-			searchArabic:  NormalizeArabic(record.Entry.Spelling) + " " + NormalizeArabic(content.Arabic),
+			searchArabic:  arabicSearchText(record.Entry.Spelling, content.Arabic),
 			searchMalay:   NormalizeLatin(content.Malay),
 			searchEnglish: NormalizeLatin(content.English),
 		}
@@ -253,6 +253,10 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 		}
 	}
 
+	// An Arabic word found only inside another word (سلام in إسلامية) is listed only when nothing better was.
+	if language == Arabic && slices.ContainsFunc(hits, func(found hit) bool { return found.tier < insideWord }) {
+		hits = slices.DeleteFunc(hits, func(found hit) bool { return found.tier == insideWord })
+	}
 	slices.SortFunc(hits, func(a, b hit) int {
 		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
 	})
@@ -264,6 +268,9 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 	return entries
 }
 
+// insideWord is the tier of an Arabic search found only inside a word.
+const insideWord = 4
+
 // matchTier ranks a match: 0 exact, 1 a whole meaning equals it, 2 starts with it, 3 a word starts with it, 4 contains it.
 func matchTier(haystack, needle string, language Language) (int, bool) {
 	if !strings.Contains(haystack, needle) {
@@ -271,14 +278,7 @@ func matchTier(haystack, needle string, language Language) (int, bool) {
 	}
 
 	if language == Arabic {
-		parts := strings.Split(haystack, " ")
-		if slices.Contains(parts, needle) {
-			return 0, true
-		}
-		if slices.ContainsFunc(parts, func(part string) bool { return strings.HasPrefix(part, needle) }) {
-			return 2, true
-		}
-		return 4, true
+		return arabicMatch(haystack, needle)
 	}
 
 	switch {
