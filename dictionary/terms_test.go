@@ -69,13 +69,6 @@ func TestSeedFile(t *testing.T) {
 	}
 }
 
-func TestSimilar(t *testing.T) {
-	words := sample()
-	if got := ids(words.Detail(words.Find(1)).Similar); !slices.Equal(got, []int64{5}) {
-		t.Errorf("similar to 1 = %v", got)
-	}
-}
-
 func TestOfTheDay(t *testing.T) {
 	words := sample()
 	day := time.Date(2026, 12, 14, 1, 0, 0, 0, time.UTC)

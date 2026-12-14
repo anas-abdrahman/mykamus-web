@@ -25,4 +25,8 @@ var All = []db.Migration{
 	file("016_moderation_notifications"),
 	file("017_verified_knowledge"),
 	file("018_account_deletion"),
+	file("019_community_corrections"),
+	file("020_relation_types"),
+	file("021_sign_in_identities"),
+	file("022_community_safety"),
 }

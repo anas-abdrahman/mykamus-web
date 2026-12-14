@@ -96,7 +96,7 @@ func pageHead() head.Config {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	props := inertia.Props{"name": config.From(r).App.Name}
+	props := inertia.Props{"name": config.From(r).App.Name, "community": services.From(r).Community}
 	// Public pages have no session.
 	if r.HasSession() {
 		props["status"] = r.Session().Get("status")

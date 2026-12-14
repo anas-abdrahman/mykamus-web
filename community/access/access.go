@@ -32,8 +32,22 @@ type Registration struct {
 
 // Register makes a learner account with its profile, and returns a key for it.
 func Register(ctx context.Context, form Registration) (string, error) {
-	email := strings.ToLower(strings.TrimSpace(form.Email))
 	var token string
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		user, err := Create(ctx, form)
+		if err != nil {
+			return err
+		}
+		token, err = Issue(ctx, user.ID)
+		return err
+	})
+	return token, err
+}
+
+// Create makes a learner account with its profile.
+func Create(ctx context.Context, form Registration) (models.User, error) {
+	email := strings.ToLower(strings.TrimSpace(form.Email))
+	var user models.User
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		q := repository.Queries(ctx)
 		if exists, err := model.Query[models.User]().WhereEq("email", email).Exists(ctx); err != nil {
@@ -51,19 +65,15 @@ func Register(ctx context.Context, form Registration) (string, error) {
 		if err != nil {
 			return err
 		}
-		user := models.User{Name: form.Name, Email: email, Role: models.Learner, Password: hashed}
+		user = models.User{Name: form.Name, Email: email, Role: models.Learner, Password: hashed}
 		if err := model.Create(ctx, &user); err != nil {
 			return err
 		}
-		if err := q.CreateProfile(ctx, queries.CreateProfileParams{
+		return q.CreateProfile(ctx, queries.CreateProfileParams{
 			UserID: user.ID, Handle: form.Handle, DisplayName: form.Name,
-		}); err != nil {
-			return err
-		}
-		token, err = Issue(ctx, user.ID)
-		return err
+		})
 	})
-	return token, err
+	return user, err
 }
 
 // Issue makes a new key. It is returned once; the database keeps only its hash.

@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useInstall } from '../lib/install';
@@ -18,6 +18,8 @@ export default function Layout({ children, wide = false }: { children: ReactNode
     const menuRef = useRef<HTMLDetailsElement>(null);
     const textScale = useStored<number>('textScale', 1);
     const { canInstall, install } = useInstall();
+    const page = usePage();
+    const { community } = page.props as { community?: boolean };
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -109,6 +111,11 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                         <Link href="/favorites?tab=history">
                             <Icon name="history" /> History
                         </Link>
+                        {community && (
+                            <Link href="/community">
+                                <Icon name="check" /> Community
+                            </Link>
+                        )}
                         <Link href="/developers">
                             <Icon name="code" /> API for developers
                         </Link>
@@ -142,7 +149,8 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                 </nav>
                 <p>© MyNasmah · Arabic · Malay · English dictionary</p>
             </footer>
-            <AppPromo />
+            {/* The banner would sit on top of the forms' buttons. */}
+            {!page.url.startsWith('/community') && <AppPromo />}
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
             </div>

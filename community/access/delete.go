@@ -71,6 +71,23 @@ func Delete(ctx context.Context, userID int64, everything bool) error {
 				return err
 			}
 		}
+		// What a member wrote with a suggestion goes; a suggestion nobody has decided yet is withdrawn.
+		if _, err := db.Exec(ctx, `UPDATE community.corrections SET note = '',
+status = CASE status WHEN 'pending' THEN 'rejected' ELSE status END WHERE author_id = ?`, userID); err != nil {
+			return err
+		}
+		for _, statement := range []string{
+			"DELETE FROM community.blocks WHERE blocker_id = ? OR blocked_id = ?",
+			"DELETE FROM community.terms_acceptances WHERE user_id = ? AND user_id = ?",
+			"UPDATE community.correction_reports SET details = '' WHERE reporter_id = ? AND reporter_id = ?",
+		} {
+			if _, err := db.Exec(ctx, statement, userID, userID); err != nil {
+				return err
+			}
+		}
+		if _, err := db.Exec(ctx, "DELETE FROM community.identities WHERE user_id = ?", userID); err != nil {
+			return err
+		}
 		// Sessions hold the address and browser of whoever was signed in.
 		if _, err := db.Table("sessions").Where("user_id", "=", userID).Delete(ctx); err != nil {
 			return err

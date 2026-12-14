@@ -93,3 +93,14 @@ func TestRateLimit(t *testing.T) {
 	}
 	t.Fatal("the rate limit never applied")
 }
+
+func TestAWordCanBeReportedThroughTheAPI(t *testing.T) {
+	client := open(t).WithHeader("Accept", "application/json")
+
+	if response := client.PostJSON("/api/v1/words/41204/report", map[string]any{"message": "Ejaan salah"}); response.Status != 201 {
+		t.Fatalf("report: %d %s", response.Status, response.Body)
+	}
+	if response := client.PostJSON("/api/v1/words/999999999/report", map[string]any{"message": "x"}); response.Status != 404 {
+		t.Errorf("unknown word: %d", response.Status)
+	}
+}

@@ -117,6 +117,7 @@ func NewEntry(r *web.Request) *web.Response {
 		"open":       nil,
 		"history":    []models.EntryRevision{},
 		"people":     map[string]string{},
+		"relations":  []relation{},
 	})
 }
 
@@ -174,6 +175,11 @@ func Entry(r *web.Request) *web.Response {
 		}
 	}
 
+	related, err := relationsOf(r, words, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	head.Merge(r, head.Head{Title: "Entri " + strconv.FormatInt(id, 10)})
 
 	return inertia.Render("admin/Entry", inertia.Props{
@@ -184,5 +190,6 @@ func Entry(r *web.Request) *web.Response {
 		"open":       open,
 		"history":    history,
 		"people":     people,
+		"relations":  related,
 	})
 }

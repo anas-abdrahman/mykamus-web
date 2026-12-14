@@ -1,0 +1,222 @@
+package feature_test
+
+import (
+	"fmt"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
+
+	rules "app/community"
+	"app/community/access"
+	"app/community/corrections"
+	"app/database/factories"
+	"app/dictionary"
+	"app/models"
+	"app/tests"
+)
+
+func openCommunity(t *testing.T) *laraveltest.Client {
+	t.Helper()
+	client := tests.New(t, laraveltest.Env(map[string]string{
+		"APP_URL": "https://kamus.test", "COMMUNITY_ENABLED": "true", "ANTHROPIC_API_KEY": "",
+	}))
+	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+// join makes a member and returns a browser signed in as them.
+func join(t *testing.T, client *laraveltest.Client, handle string) (*laraveltest.Client, int64) {
+	t.Helper()
+	user, err := access.Create(client.Context(), access.Registration{
+		Name: handle, Handle: handle, Email: handle + "@example.test", Password: "a-long-password",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := corrections.Accept(client.Context(), rules.Viewer{ID: user.ID}); err != nil {
+		t.Fatal(err)
+	}
+	return client.NewBrowser().ActingAs(&user), user.ID
+}
+
+func statusOf(t *testing.T, client *laraveltest.Client, id int64) string {
+	t.Helper()
+	found, err := db.Select[struct{ Status string }](client.Context(), "SELECT status FROM community.corrections WHERE id = ?", id)
+	if err != nil || len(found) != 1 {
+		t.Fatalf("suggestion %d: %v", id, err)
+	}
+	return found[0].Status
+}
+
+func malayOf(t *testing.T, client *laraveltest.Client, entry int64) string {
+	t.Helper()
+	response := client.Get(fmt.Sprintf("/api/v1/words/%d", entry))
+	want(t, 200, response.Status, response.Body)
+	return decode(t, response.Body)["malay"].(string)
+}
+
+// suggest sends a new Malay meaning for entry 1 and returns the suggestion's id, or 0 when it was refused.
+func suggest(t *testing.T, client, browser *laraveltest.Client, entry int64, malay string) int64 {
+	t.Helper()
+	current, err := corrections.Current(client.Context(), entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	browser.PostJSON(fmt.Sprintf("/community/words/%d/suggest", entry), map[string]any{
+		"arabic": current.Arabic, "malay": malay, "english": current.English,
+		"word_type": current.WordType, "root": current.Root, "plural": current.Plural, "note": "Checked a book",
+	})
+	found, err := db.Select[struct{ ID int64 }](client.Context(),
+		"SELECT id FROM community.corrections WHERE entry_id = ? AND status = 'pending' ORDER BY id DESC", entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) == 0 {
+		return 0
+	}
+	return found[0].ID
+}
+
+func vote(browser *laraveltest.Client, id int64, agree bool) *webtest.Response {
+	return browser.PostJSON(fmt.Sprintf("/community/suggestions/%d/vote", id), map[string]any{"agree": agree})
+}
+
+// Enough agreement publishes a suggestion, apps learn of it, and an admin can take it back.
+func TestTheCommunityCorrectsAWord(t *testing.T) {
+	client := openCommunity(t)
+	before := malayOf(t, client, 1)
+	author, _ := join(t, client, "author_one")
+
+	id := suggest(t, client, author, 1, "Makna baharu")
+	if id == 0 {
+		t.Fatal("the suggestion was not kept")
+	}
+	if malayOf(t, client, 1) != before {
+		t.Fatal("the dictionary changed before anyone agreed")
+	}
+
+	vote(author, id, true)
+	for voter := range corrections.ApproveAt {
+		if got := statusOf(t, client, id); got != corrections.Pending {
+			t.Fatalf("decided after %d votes: %s", voter, got)
+		}
+		browser, _ := join(t, client, fmt.Sprintf("voter_%d", voter))
+		vote(browser, id, true)
+	}
+
+	if got := statusOf(t, client, id); got != corrections.Approved {
+		t.Fatalf("status %s", got)
+	}
+	if got := malayOf(t, client, 1); got != "Makna baharu" {
+		t.Fatalf("the word reads %q", got)
+	}
+	changes := client.Get("/api/v1/changes?after=0")
+	contains(t, changes.Body, "Makna baharu")
+
+	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
+	undone := client.NewBrowser().ActingAs(&admin).PostJSON(fmt.Sprintf("/community/suggestions/%d/undo", id), map[string]any{})
+	want(t, 200, undone.Status, undone.Body)
+	if statusOf(t, client, id) != corrections.Undone || malayOf(t, client, 1) != before {
+		t.Fatalf("not undone: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
+	}
+}
+
+func TestVotesAgainstRejectAndOnlyAdminsModerate(t *testing.T) {
+	client := openCommunity(t)
+	before := malayOf(t, client, 1)
+	author, _ := join(t, client, "author_two")
+	id := suggest(t, client, author, 1, "Salah sama sekali")
+
+	refused := author.PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", id), map[string]any{})
+	want(t, 403, refused.Status, refused.Body)
+
+	for voter := range -corrections.RejectAt {
+		browser, _ := join(t, client, fmt.Sprintf("against_%d", voter))
+		vote(browser, id, false)
+	}
+	if statusOf(t, client, id) != corrections.Rejected || malayOf(t, client, 1) != before {
+		t.Fatalf("not rejected: %s", statusOf(t, client, id))
+	}
+}
+
+func TestALockedWordTakesNoSuggestions(t *testing.T) {
+	client := openCommunity(t)
+	author, _ := join(t, client, "author_three")
+	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
+	client.NewBrowser().ActingAs(&admin).PostJSON("/community/words/1/lock", map[string]any{"locked": true})
+
+	if id := suggest(t, client, author, 1, "Cuba juga"); id != 0 {
+		t.Fatal("a locked word took a suggestion")
+	}
+}
+
+// A suggestion written against how a word used to read is not published over the newer text.
+func TestAnOutdatedSuggestionIsNotPublished(t *testing.T) {
+	client := openCommunity(t)
+	first, _ := join(t, client, "first_one")
+	second, _ := join(t, client, "second_one")
+	a := suggest(t, client, first, 1, "Versi pertama")
+	b := suggest(t, client, second, 1, "Versi kedua")
+
+	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
+	staff := client.NewBrowser().ActingAs(&admin)
+	staff.PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", a), map[string]any{})
+	staff.PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", b), map[string]any{})
+
+	if statusOf(t, client, b) != corrections.Outdated || malayOf(t, client, 1) != "Versi pertama" {
+		t.Fatalf("%s, %q", statusOf(t, client, b), malayOf(t, client, 1))
+	}
+}
+
+func TestCommunityPages(t *testing.T) {
+	client := openCommunity(t)
+	visitor := client.NewBrowser()
+	page := visitor.Get("/community")
+	want(t, 200, page.Status, page.Body)
+	props(t, page.Body, "community/Index")
+
+	// A visitor who wants to suggest is asked to sign in.
+	asked := visitor.Get("/community/words/1/suggest")
+	want(t, 200, asked.Status, asked.Body)
+	props(t, asked.Body, "community/Login")
+
+	member, _ := join(t, client, "page_member")
+	form := member.Get("/community/words/1/suggest")
+	want(t, 200, form.Status, form.Body)
+	props(t, form.Body, "community/Suggest")
+
+	// A member is not staff.
+	if got := member.Get("/admin"); got.Status != 403 {
+		t.Errorf("a member saw the admin pages: %d", got.Status)
+	}
+}
+
+// The message after sending a suggestion is shown, and the list's tab does not stand in its place.
+func TestTheThanksIsShownOnTheList(t *testing.T) {
+	client := openCommunity(t)
+	member, _ := join(t, client, "thanked_one")
+	current, err := corrections.Current(client.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := member.PostJSON("/community/words/1/suggest", map[string]any{
+		"arabic": current.Arabic, "malay": "Makna lain", "english": current.English,
+	})
+	shown := props(t, sent.Body, "community/Index")
+	if shown["status"] != "Thank you. Your suggestion is waiting for votes." || shown["tab"] != "pending" {
+		t.Errorf("status %v, tab %v", shown["status"], shown["tab"])
+	}
+}
+
+func TestCommunityIsClosedByDefault(t *testing.T) {
+	client := open(t)
+	for _, path := range []string{"/community", "/community/login"} {
+		if response := client.Get(path); response.Status != 404 {
+			t.Errorf("%s answered %d", path, response.Status)
+		}
+	}
+}

@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { arabicOf } from '../components/EntryCard';
@@ -7,7 +7,22 @@ import { withLayout } from '../components/Layout';
 import ReportMistake from '../components/ReportMistake';
 import { copy, favorite, share, speak } from '../lib/actions';
 import { NONE, read, useStored, write } from '../lib/storage';
-import { type Detail, type Entry, type Lang, wordTypes } from '../lib/types';
+import { type Detail, type Entry, type Lang, type RelatedWord, wordTypes } from '../lib/types';
+
+const relationNames: Record<string, string> = {
+    synonym: 'Synonym',
+    antonym: 'Antonym',
+    feminine: 'Feminine form',
+    masculine: 'Masculine form',
+    plural: 'Plural',
+    singular: 'Singular',
+    derived: 'Derived word',
+    source: 'Derived from',
+    broader: 'Broader word',
+    narrower: 'Narrower word',
+    collocation: 'Used with',
+    related: 'Related',
+};
 
 type MeaningProps = {
     label: string;
@@ -50,7 +65,10 @@ function Meanings({ label, language, voice, senses, text }: MeaningProps) {
     );
 }
 
-export default function Word({ entry, detail }: { entry: Entry; detail: Detail }) {
+type Props = { entry: Entry; detail: Detail; related: RelatedWord[]; checked: boolean };
+
+export default function Word({ entry, detail, related, checked }: Props) {
+    const { community } = usePage().props as { community?: boolean };
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const textScale = useStored<number>('textScale', 1);
     const [heartClicks, setHeartClicks] = useState(0);
@@ -133,6 +151,12 @@ export default function Word({ entry, detail }: { entry: Entry; detail: Detail }
                 </div>
             </header>
 
+            {checked && (
+                <p className="checked">
+                    <Icon name="check" /> Checked by the community
+                </p>
+            )}
+
             {detail.forms.length > 0 && (
                 <section className="related">
                     <h2>Related forms</h2>
@@ -182,20 +206,28 @@ export default function Word({ entry, detail }: { entry: Entry; detail: Detail }
                 </section>
             )}
 
-            {detail.similar.length > 0 && (
+            {related.length > 0 && (
                 <section className="similar">
-                    <h2>Words with a similar meaning</h2>
+                    <h2>Related words</h2>
                     <div>
-                        {detail.similar.map((other) => (
-                            <Link key={other.id} className="card" href={`/word/${other.slug}`}>
+                        {related.map(({ relation, word }) => (
+                            <Link key={`${relation}-${word.id}`} className="card" href={`/word/${word.slug}`}>
                                 <span className="similar-arabic" lang="ar" dir="rtl">
-                                    {other.arabic}
+                                    {[word.arabic, word.form].filter(Boolean).join(' ')}
                                 </span>
-                                <span>{other.malay || other.english}</span>
+                                <span>
+                                    <b>{relationNames[relation] ?? 'Related'}</b> · {word.malay || word.english}
+                                </span>
                             </Link>
                         ))}
                     </div>
                 </section>
+            )}
+
+            {community && (
+                <Link className="suggest-link" href={`/community/words/${entry.id}/suggest`}>
+                    Suggest a correction
+                </Link>
             )}
 
             <ReportMistake key={entry.id} entryId={entry.id} />

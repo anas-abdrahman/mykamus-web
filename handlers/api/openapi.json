@@ -82,6 +82,19 @@
                 }
             }
         },
+        "/api/v1/words/{id}/related": {
+            "get": {
+                "operationId": "getRelatedWords",
+                "summary": "Words related to one entry",
+                "description": "Words a person has verified as synonym, antonym, feminine form, plural and so on. Sharing a translation is not a relation, so most entries have none.",
+                "tags": ["Dictionary"],
+                "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+                "responses": {
+                    "200": { "description": "results: a list of {relation, word}" },
+                    "404": { "description": "No such entry" }
+                }
+            }
+        },
         "/api/v1/words/{id}": {
             "get": {
                 "operationId": "getWord",

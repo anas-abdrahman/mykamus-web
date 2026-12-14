@@ -2,14 +2,18 @@
 package accounts
 
 import (
+	"errors"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/community/access"
+	"app/firebase"
 	"app/handlers/api"
 	"app/models"
+	"app/services"
 )
 
 // Registration is the sign-up form.
@@ -39,6 +43,40 @@ func Store(r *web.Request) *web.Response {
 	token, err := access.Register(r, access.Registration(form))
 	if err != nil {
 		return api.Refuse(err)
+	}
+	return web.Created(map[string]string{"token": token})
+}
+
+// GoogleSignIn carries the token Firebase gave after a Google sign-in.
+type GoogleSignIn struct {
+	IDToken string `json:"id_token"`
+}
+
+// Rules says what the form must hold.
+func (f *GoogleSignIn) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.IDToken, rule.Required, rule.Max(4096)))
+}
+
+// Google signs an app in with a Google sign-in and returns a key for our account.
+func Google(r *web.Request) *web.Response {
+	form, err := r.Validate[GoogleSignIn]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	person, err := services.From(r).SignIn.Verifier.Verify(r, form.IDToken)
+	if errors.Is(err, firebase.ErrToken) {
+		return web.Invalid("id_token", "Google sign-in did not work. Please try again.")
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	user, err := access.SignInWithGoogle(r, person)
+	if err != nil {
+		return api.Refuse(err)
+	}
+	token, err := access.Issue(r, user.ID)
+	if err != nil {
+		return web.Fail(err)
 	}
 	return web.Created(map[string]string{"token": token})
 }

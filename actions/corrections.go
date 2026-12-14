@@ -119,6 +119,37 @@ func Publish(ctx context.Context, publisher models.User, revisionID int64) error
 	return nil
 }
 
+// PublishContent publishes a change that needed no draft, such as one the community agreed on. The caller runs it
+// inside a transaction that holds LockPublishing and the entry, and refreshes the dictionary after it commits. A draft
+// an admin has open for the entry is left alone.
+func PublishContent(ctx context.Context, author, publisher models.User, entryID int64, correction Correction) error {
+	q := repository.Queries(ctx)
+	record, err := dictionary.Read(ctx, entryID)
+	if err != nil {
+		return err
+	}
+	if err := keepOriginal(ctx, publisher, entryID, record.Content()); err != nil {
+		return err
+	}
+	content := dictionary.Tidy(correction.Content)
+	if err := dictionary.Write(ctx, record, content); err != nil {
+		return err
+	}
+	encoded, err := json.Marshal(content)
+	if err != nil {
+		return fmt.Errorf("encode the correction: %w", err)
+	}
+	id, err := q.CreateRevision(ctx, queries.CreateRevisionParams{
+		EntryID: entryID, Content: encoded, Note: repository.Text(correction.Note), Status: string(models.Published),
+		AuthorID: author.ID, PublisherID: repository.ID(publisher.ID),
+	})
+	if err != nil {
+		return err
+	}
+	// Gives it the next version, which is how the apps learn of it.
+	return q.PublishRevision(ctx, queries.PublishRevisionParams{ID: id, PublisherID: repository.ID(publisher.ID)})
+}
+
 // apply replaces what an entry holds with what the revision says.
 func apply(ctx context.Context, publisher models.User, revision models.EntryRevision) error {
 	if _, err := repository.Queries(ctx).LockEntry(ctx, revision.EntryID); err != nil {

@@ -21,6 +21,7 @@
         "@vitejs/plugin-react": "^6.1.1",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
+        "firebase": "^12.19.0",
         "lucide-react": "^1.91.0",
         "radix-ui": "^1.8.4",
         "react": "^19.3.0",

@@ -36,6 +36,7 @@ import (
 	"app/handlers/tokens"
 	"app/handlers/verifications"
 	"app/handlers/votes"
+	"app/handlers/words"
 )
 
 // API is the public, read-only dictionary API and the community API.
@@ -47,6 +48,9 @@ func API(route *routing.Router, _ *config.Config) {
 	v1.Get("/search", api.Search)
 	v1.Get("/words", api.Words)
 	v1.Get("/words/{id}", api.Word)
+	v1.Get("/words/{id}/related", api.Related)
+	// The Android app's "something is wrong with this word": the same form as the web page's.
+	v1.Post("/words/{id}/report", words.Report).Middleware(middleware.ThrottlePerMinute(5))
 	v1.Get("/suggest", api.Suggest)
 	v1.Get("/translate", api.Translate)
 	v1.Get("/spellcheck", api.Spellcheck)
@@ -59,6 +63,7 @@ func API(route *routing.Router, _ *config.Config) {
 	open := v1.Prefix("/community").Middleware(web.MiddlewareFunc(api.CommunityOpen))
 	open.Post("/accounts", accounts.Store).Middleware(middleware.ThrottlePerMinute(5))
 	open.Post("/tokens", tokens.Store)
+	open.Post("/google", accounts.Google).Middleware(middleware.ThrottlePerMinute(10))
 	open.Get("/questions", questions.Index)
 	open.Get("/questions/{id}", questions.Show)
 	open.Get("/articles", articles.Index)

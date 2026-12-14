@@ -10,6 +10,7 @@ import (
 
 	"app/assistant"
 	"app/dictionary"
+	"app/firebase"
 	"app/ogimage"
 )
 
@@ -23,8 +24,19 @@ type Services struct {
 	Assistant *assistant.Assistant
 	// Community opens the community API; it stays closed until the site is ready for members.
 	Community bool
+	// SignIn checks Google sign-ins and tells the sign-in page which Firebase project to use.
+	SignIn SignIn
 	// SeedPassword is the password of the local test staff; empty everywhere else.
 	SeedPassword string
+}
+
+// SignIn is Google sign-in through Firebase. It is switched off without a project and a web key, none of which is
+// secret: browsers are given them.
+type SignIn struct {
+	ProjectID  string
+	APIKey     string
+	AuthDomain string
+	Verifier   *firebase.Verifier
 }
 
 // Umami is the visitor counter. It does nothing unless both fields are set.
@@ -36,12 +48,24 @@ type Umami struct {
 // New builds the services from the environment.
 func New(env *config.Env, app *laravel.App) Services {
 	public := app.Config().App.PublicPath()
+	project := env.String("FIREBASE_PROJECT_ID", "")
+	keys := firebase.KeysURL
+	// Tests sign their own tokens. Anywhere else only Google's certificates are trusted.
+	if env.String("APP_ENV", "production") == "testing" {
+		keys = env.String("FIREBASE_KEYS_URL", keys)
+	}
 
 	return Services{
 		Dictionary:   &dictionary.Published{},
 		Assistant:    assistant.New(env.String("ANTHROPIC_API_KEY", "")),
 		Community:    env.Bool("COMMUNITY_ENABLED", false),
 		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
+		SignIn: SignIn{
+			ProjectID:  project,
+			APIKey:     env.String("FIREBASE_WEB_API_KEY", ""),
+			AuthDomain: env.String("FIREBASE_AUTH_DOMAIN", project+".firebaseapp.com"),
+			Verifier:   &firebase.Verifier{ProjectID: project, KeysURL: keys},
+		},
 		Pictures: sync.OnceValues(func() (*ogimage.Drawer, error) {
 			return ogimage.New(public)
 		}),

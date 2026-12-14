@@ -15,6 +15,7 @@ import (
 
 	"app/database/queries"
 	"app/dictionary"
+	"app/handlers/words"
 	"app/repository"
 	"app/services"
 )
@@ -148,6 +149,32 @@ func Word(r *web.Request) *web.Response {
 		return failure(http.StatusNotFound, "Not Found")
 	}
 	return cached(oneHour, s.wordOf(entry))
+}
+
+// Related lists the words verified as synonym, feminine form, plural and so on of one word.
+func Related(r *web.Request) *web.Response {
+	s, failed := load(r)
+	if failed != nil {
+		return failed
+	}
+	id, ok := dictionary.Number(r.PathValue("id"))
+	if !ok || s.words.Find(id) == nil {
+		return failure(http.StatusNotFound, "Not Found")
+	}
+	related, err := words.Related(r, s.words, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	type relatedWord struct {
+		Relation string `json:"relation"`
+		Word     word   `json:"word"`
+	}
+	results := make([]relatedWord, len(related))
+	for i, one := range related {
+		results[i] = relatedWord{one.Relation, s.wordOf(one.Word)}
+	}
+	return cached(fiveMinutes, map[string]any{"results": results})
 }
 
 // Words returns several entries by their ids.

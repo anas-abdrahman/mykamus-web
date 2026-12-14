@@ -13,6 +13,7 @@ import (
 
 	"app/handlers/admin"
 	"app/handlers/analytics"
+	"app/handlers/community"
 	"app/handlers/home"
 	"app/handlers/pages"
 	"app/handlers/shareimages"
@@ -52,10 +53,39 @@ func Web(route *routing.Router, _ *config.Config) {
 	public.Get("/analytics.js", analytics.Show)
 
 	staff(route)
+	members(route)
 
 	public.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	})
+}
+
+// members is where people suggest corrections and vote on them. It is closed until COMMUNITY_ENABLED is set.
+func members(route *routing.Router) {
+	area := route.Prefix("/community").
+		Middleware(web.MiddlewareFunc(community.Pages)).
+		WithHead(head.Head{Title: "Community", Robots: "noindex, follow"})
+
+	area.Get("/", community.Index)
+	area.Get("/login", community.LoginPage)
+	area.Post("/login", community.SignIn).Middleware(middleware.ThrottlePerMinute(10))
+	area.Post("/account/delete", community.DeleteAccount)
+	area.Post("/logout", community.SignOut)
+	area.Get("/words/{id}/suggest", community.SuggestPage)
+	area.Post("/words/{id}/suggest", community.Suggest).Middleware(middleware.ThrottlePerMinute(10))
+	area.Post("/words/{id}/lock", community.Lock)
+	area.Post("/suggestions/{id}/vote", community.Vote).Middleware(middleware.ThrottlePerMinute(60))
+	area.Post("/suggestions/{id}/approve", community.Approve)
+	area.Post("/suggestions/{id}/reject", community.Reject)
+	area.Post("/suggestions/{id}/undo", community.Undo)
+	area.Get("/terms", community.Terms).WithHead(head.Head{Title: "Community terms of use"})
+	area.Post("/terms", community.AcceptTerms)
+	area.Post("/suggestions/{id}/report", community.Report).Middleware(middleware.ThrottlePerMinute(10))
+	area.Post("/suggestions/{id}/block", community.Block)
+	area.Post("/unblock", community.Unblock)
+	area.Post("/suggestions/{id}/dismiss", community.Dismiss)
+	area.Post("/suggestions/{id}/remove", community.Remove)
+	area.Post("/suspend", community.Suspend)
 }
 
 // staff is where the dictionary is corrected.
@@ -74,6 +104,8 @@ func staff(route *routing.Router) {
 	signedIn.Get("/new", admin.NewEntry)
 	signedIn.Get("/entries/{id}", admin.Entry)
 	signedIn.Post("/entries", admin.AddWord)
+	signedIn.Post("/entries/{id}/relations", admin.AddRelation)
+	signedIn.Post("/relations/{id}/delete", admin.RemoveRelation)
 	signedIn.Post("/assist", admin.Assist).Middleware(middleware.ThrottlePerMinute(10))
 	signedIn.Post("/entries/{id}/revision", admin.SaveDraft)
 	signedIn.Post("/revisions/{id}/review", admin.Review)

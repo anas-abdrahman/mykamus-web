@@ -7,6 +7,7 @@ import Frame, { useStaff } from '@/components/admin/Frame';
 import History from '@/components/admin/History';
 import PendingRevision from '@/components/admin/PendingRevision';
 import StatusBadge from '@/components/admin/StatusBadge';
+import Relations, { type Relation } from '@/components/admin/Relations';
 import Reports from '@/components/admin/Reports';
 import WordSummary from '@/components/admin/WordSummary';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,7 @@ type Props = {
     people: People;
     reports: Report[];
     suggestion: { malay: string; english: string } | null;
+    relations: Relation[];
 };
 
 const blank: Words = {
@@ -37,7 +39,7 @@ const blank: Words = {
     hidden: false,
 };
 
-export default function Entry({ id, entry, open, history, people, reports, suggestion }: Props) {
+export default function Entry({ id, entry, open, history, people, reports, suggestion, relations }: Props) {
     const [dirty, setDirty] = useState(false);
     const canEdit = useStaff()?.can_edit ?? false;
     // A word that was never published is stored empty and hidden until it is.
@@ -72,6 +74,8 @@ export default function Entry({ id, entry, open, history, people, reports, sugge
                     </CardContent>
                 </Card>
             )}
+
+            {current && id !== null && <Relations key={id} id={id} relations={relations} canEdit={canEdit} />}
 
             {canEdit && (
                 <CorrectionForm

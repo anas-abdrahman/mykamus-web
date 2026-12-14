@@ -21,7 +21,6 @@ export type Detail = {
     root: string;
     plural: string;
     examples: { arabic: string; malay: string; english: string }[];
-    similar: Entry[];
 };
 
 export const wordTypes: Record<string, string> = {
@@ -31,3 +30,6 @@ export const wordTypes: Record<string, string> = {
     adjective: 'Adjective · صِفَة',
     phrase: 'Phrase · عِبَارَة',
 };
+
+/** A word a person has verified as related, and what it is to the word being looked at. */
+export type RelatedWord = { relation: string; word: Entry };

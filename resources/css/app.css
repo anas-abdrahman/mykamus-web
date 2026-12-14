@@ -2201,3 +2201,171 @@ main.wide,
     font-size: 1.15rem;
     color: var(--primary);
 }
+
+/* Community: suggestions and votes. */
+.community .intro {
+    color: var(--muted);
+    margin: 8px 0 14px;
+}
+.who,
+.tabs,
+.suggestion footer,
+.moderate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.who {
+    justify-content: flex-end;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.who a,
+.who button {
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font-weight: 600;
+}
+.notice {
+    background: var(--chip);
+    border-radius: 14px;
+    padding: 10px 14px;
+}
+.notice.problem {
+    color: var(--mark);
+}
+.tabs a,
+.suggestion button {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 16px;
+    background: var(--chip);
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: none;
+}
+.tabs a[aria-current],
+.suggestion button[aria-pressed='true'] {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.suggestion {
+    padding: 14px 18px;
+}
+.suggestion header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.suggestion header a {
+    font:
+        400 1.8rem / 1.7 Amiri,
+        serif;
+    color: var(--text);
+}
+.suggestion dl {
+    margin: 8px 0;
+}
+.suggestion dl div {
+    display: flex;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--line);
+}
+.suggestion dt {
+    width: 62px;
+    flex: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.suggestion dd {
+    margin: 0;
+    display: grid;
+}
+.suggestion del {
+    color: var(--muted);
+}
+.suggestion ins {
+    text-decoration: none;
+    font-weight: 600;
+}
+.suggestion .why {
+    color: var(--muted);
+}
+.score {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.community-form {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+}
+.community-form label {
+    display: grid;
+    gap: 4px;
+    font-weight: 500;
+}
+.community-form input,
+.community-form select {
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    background: none;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    width: 100%;
+}
+.community-form input[lang='ar'] {
+    font-family: Amiri, serif;
+    font-size: 1.2rem;
+}
+.community-form small {
+    color: var(--muted);
+    font-weight: 400;
+}
+.checked {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    color: #0b6b3a;
+    font-size: 0.85rem;
+    margin: 8px 0 0;
+}
+.checked .i {
+    width: 16px;
+    height: 16px;
+}
+.suggest-link {
+    display: block;
+    text-align: center;
+    margin-top: 26px;
+    color: var(--primary);
+    font-weight: 600;
+}
+.safety {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.safety summary {
+    cursor: pointer;
+}
+.safety div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.blocked button {
+    border: 0;
+    background: none;
+    color: var(--primary);
+}

@@ -2,6 +2,7 @@
 package words
 
 import (
+	"context"
 	"fmt"
 	"math/rand/v2"
 	"net/http"
@@ -12,7 +13,9 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/community/corrections"
 	"app/dictionary"
+	"app/relations"
 	"app/services"
 )
 
@@ -29,7 +32,42 @@ func Show(r *web.Request) *web.Response {
 
 	head.Merge(r, describe(entry, config.From(r).App.URL))
 
-	return inertia.Render("Word", inertia.Props{"entry": entry, "detail": words.Detail(entry)})
+	related, err := Related(r, words, entry.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	checked := false
+	if services.From(r).Community {
+		if checked, err = corrections.Checked(r, entry.ID); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	return inertia.Render("Word", inertia.Props{
+		"entry": entry, "detail": words.Detail(entry), "related": related, "checked": checked,
+	})
+}
+
+// RelatedWord is a word with a verified relation to another.
+type RelatedWord struct {
+	Relation string            `json:"relation"`
+	Word     *dictionary.Entry `json:"word"`
+}
+
+// Related lists the words a person has verified as related. Words hidden from visitors are left out.
+func Related(ctx context.Context, words *dictionary.Dictionary, id int64) ([]RelatedWord, error) {
+	links, err := relations.Of(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	related := []RelatedWord{}
+	for _, link := range links {
+		if word := words.Find(link.EntryID); word != nil {
+			related = append(related, RelatedWord{link.Relation, word})
+		}
+	}
+	return related, nil
 }
 
 // Random goes to a different word every time.
