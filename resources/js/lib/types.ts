@@ -34,6 +34,9 @@ export const wordTypes: Record<string, string> = {
 /** A word a person has verified as related, and what it is to the word being looked at. */
 export type RelatedWord = { relation: string; word: Entry };
 
+/** Why a verb is conjugated as it is: one rule, in Malay, with examples from the verb's own table. */
+export type TasrifNote = { rule: string; text: string; examples: { before: string; after: string }[] };
+
 /** A verb conjugated by the rules of sarf (package sarf on the server). */
 export type TasrifCell = { person: { key: string; arabic: string }; text: string };
 export type Tasrif = {
@@ -54,6 +57,7 @@ export type Tasrif = {
     manner: string;
     elative: string;
     elative_feminine: string;
+    notes: TasrifNote[];
     active: string;
     passive: string;
     noun: string;

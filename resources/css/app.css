@@ -2549,3 +2549,33 @@ main.wide,
     margin: 0;
     font-size: 1.2rem;
 }
+
+/* Why the verb is conjugated as it is. */
+.tasrif-notes {
+    margin-top: 18px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+}
+.tasrif-notes h3 {
+    margin: 0 4px 8px;
+    font-size: 1rem;
+}
+.tasrif-notes details {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 4px;
+}
+.tasrif-notes summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 32px;
+}
+.tasrif-notes p {
+    margin: 6px 0;
+    line-height: 1.6;
+}
+.tasrif-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 1.2rem;
+}

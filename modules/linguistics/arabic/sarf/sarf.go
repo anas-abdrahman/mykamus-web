@@ -176,6 +176,8 @@ type Table struct {
 	Manner          string `json:"manner"`
 	Elative         string `json:"elative"`
 	ElativeFeminine string `json:"elative_feminine"`
+	// Notes say, in plain Malay, why the verb is conjugated as it is, with examples from this table.
+	Notes []Note `json:"notes"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
 	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
 	// depends on a root letter the dictionary does not show.
@@ -509,6 +511,7 @@ func Conjugate(verb Verb) (Table, error) {
 		verb.Kind = Sound
 	}
 	verb.addNouns(&table)
+	table.Notes = verb.explain(table)
 	return table, nil
 }
 

@@ -7,7 +7,15 @@ import { withLayout } from '../components/Layout';
 import ReportMistake from '../components/ReportMistake';
 import { copy, favorite, share, speak } from '../lib/actions';
 import { NONE, read, useStored, write } from '../lib/storage';
-import { type Detail, type Entry, type Lang, type RelatedWord, type Tasrif, wordTypes } from '../lib/types';
+import {
+    type Detail,
+    type Entry,
+    type Lang,
+    type RelatedWord,
+    type Tasrif,
+    type TasrifNote,
+    wordTypes,
+} from '../lib/types';
 
 const relationNames: Record<string, string> = {
     synonym: 'Synonym',
@@ -90,6 +98,30 @@ const kinds: Record<string, string> = {
     mudhaaf: 'doubled (mudha\u2018af)',
     lafif: 'two weak letters (lafif)',
 };
+
+/** Why the verb is conjugated as it is, rule by rule, in Malay, with examples from its own table. */
+function Notes({ notes }: { notes: TasrifNote[] }) {
+    return (
+        <div className="tasrif-notes" lang="ms">
+            <h3>Kenapa begini?</h3>
+            {notes.map((note) => (
+                <details key={note.rule}>
+                    <summary>{note.rule}</summary>
+                    <p>{note.text}</p>
+                    {note.examples.length > 0 && (
+                        <p className="tasrif-examples" lang="ar" dir="rtl">
+                            {note.examples.map((example, index) => (
+                                <span key={index}>
+                                    {example.before ? `${example.before} ← ${example.after}` : example.after}
+                                </span>
+                            ))}
+                        </p>
+                    )}
+                </details>
+            ))}
+        </div>
+    );
+}
 
 /** The conjugation of a verb. It is made by rules and says so until a teacher has checked them. */
 function Conjugation({ tasrif }: { tasrif: Tasrif }) {
@@ -204,8 +236,9 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
             </dl>
             <p className="tasrif-about">
                 Ism tafdil is said only of a meaning that can be more or less. For a verb that takes no object, the ism
-                maf\u2018ul is used only with a preposition, as in <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
+                maf{'\u2018'}ul is used only with a preposition, as in <span lang="ar">مَجْلُوسٌ عَلَيْهِ</span>.
             </p>
+            {tasrif.notes.length > 0 && <Notes notes={tasrif.notes} />}
         </section>
     );
 }
