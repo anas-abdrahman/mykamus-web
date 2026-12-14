@@ -81,3 +81,25 @@ func TestSuggest(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+// An Arabic search shows a word's example phrases only on the cards whose own headword it names.
+func TestWrittenAs(t *testing.T) {
+	for _, check := range []struct {
+		headword, query string
+		want            bool
+	}{
+		{"عِلْم", "علم", true},
+		{"صَرْف", "علم", false},
+		{"كَتَبَ - يَكْتُبُ", "كتب", true},
+		{"كَتَبَ - يَكْتُبُ", "يكتب", true},
+		{"قَلَعَ، قَلَّعَ", "قلع", true},
+		{"الْمَرْأَة", "مرأة", true},
+		{"أَلَمَّ بِـ", "ألم", true},
+		{"اِبْتَعَدَ (عن)", "عن", false},
+	} {
+		entry := &Entry{Arabic: check.headword}
+		if got := entry.writtenAs(check.query); got != check.want {
+			t.Errorf("%s by %s: %v, want %v", check.headword, check.query, got, check.want)
+		}
+	}
+}

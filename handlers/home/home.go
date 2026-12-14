@@ -72,7 +72,7 @@ func Show(r *web.Request) *web.Response {
 		"language":     language,
 		"query":        query,
 		"results":      results,
-		"examples":     words.ExamplesOf(results, examplesShown),
+		"examples":     words.ExamplesOf(results, query, language, examplesShown),
 		"result_count": total,
 		"next_offset":  nextOffset,
 		"alternatives": alternatives,

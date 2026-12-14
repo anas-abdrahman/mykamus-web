@@ -28,6 +28,7 @@ func Save(ctx context.Context, entries []Entry) (Saved, error) {
 	type linkRow struct {
 		phrase, word int64
 		position     int
+		basis        string
 	}
 	kinds, links := []kindRow{}, []linkRow{}
 	for _, entry := range entries {
@@ -39,10 +40,10 @@ func Save(ctx context.Context, entries []Entry) (Saved, error) {
 		}
 		saved.Phrases++
 		seen := map[int64]bool{}
-		for _, link := range linker.Links(entry.Headword) {
+		for _, link := range linker.Links(entry) {
 			if link.WordID != entry.ID && !seen[link.WordID] {
 				seen[link.WordID] = true
-				links = append(links, linkRow{entry.ID, link.WordID, link.Position})
+				links = append(links, linkRow{entry.ID, link.WordID, link.Position, link.Basis})
 			}
 		}
 	}
@@ -69,12 +70,13 @@ WHERE e.id = v.id AND e.entry_kind_origin = 'rule' AND e.entry_kind <> v.kind`, 
 			chunk := links[start:min(start+rowsPerStatement, len(links))]
 			values, arguments := make([]string, len(chunk)), []any{}
 			for index, row := range chunk {
-				values[index] = "(?::bigint, ?::bigint, ?::smallint)"
-				arguments = append(arguments, row.phrase, row.word, row.position)
+				values[index] = "(?::bigint, ?::bigint, ?::smallint, ?::text)"
+				arguments = append(arguments, row.phrase, row.word, row.position, row.basis)
 			}
 			// A link a person kept or rejected is left as it is.
-			if _, err := db.Exec(ctx, `INSERT INTO lexicon.phrase_words (phrase_entry_id, word_entry_id, position)
-SELECT v.phrase, v.word, v.position FROM (VALUES `+strings.Join(values, ", ")+`) AS v (phrase, word, position)
+			if _, err := db.Exec(ctx, `INSERT INTO lexicon.phrase_words (phrase_entry_id, word_entry_id, position, basis)
+SELECT v.phrase, v.word, v.position, v.basis
+FROM (VALUES `+strings.Join(values, ", ")+`) AS v (phrase, word, position, basis)
 JOIN lexicon.entries p ON p.id = v.phrase AND p.entry_kind = 'phrase'
 ON CONFLICT (phrase_entry_id, word_entry_id) DO NOTHING`, arguments...); err != nil {
 				return err

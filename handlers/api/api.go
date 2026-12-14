@@ -145,7 +145,7 @@ func Search(r *web.Request) *web.Response {
 	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil}
 	if grouped {
 		answer.Examples = map[int64]examples{}
-		for id, found := range s.words.ExamplesOf(entries, examplesShown) {
+		for id, found := range s.words.ExamplesOf(entries, query, language, examplesShown) {
 			answer.Examples[id] = examples{found.Total, s.wordsOf(found.Items)}
 		}
 	}

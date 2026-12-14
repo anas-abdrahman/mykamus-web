@@ -26,10 +26,11 @@ var (
 	pluralNote = regexp.MustCompile(`\s(ج|جـ|ج\.|جمع)\s*:.*$`)
 )
 
-// Entry is a dictionary headword.
+// Entry is a dictionary headword and its meanings, in any language, as one text.
 type Entry struct {
 	ID       int64
 	Headword string
+	Meaning  string
 }
 
 // segments are the parts of a headword separated by commas, each a list of its Arabic words, without what is in
@@ -147,11 +148,13 @@ func keysOf(word string) []string {
 	return keys
 }
 
-// Link is a word of the dictionary a phrase is built on.
+// Link is a word of the dictionary a phrase is built on, and the grounds it stands on: ByMeaning, OnlyEntry or
+// BySpelling.
 type Link struct {
 	WordID   int64
 	Position int
 	Written  string
+	Basis    string
 }
 
 // Linker finds the words of phrases. Build it once from every entry.
@@ -159,6 +162,9 @@ type Linker struct {
 	words map[string][]word
 	// common are the words that are in too many phrases to say anything of them, mostly particles (في، على، أو).
 	common map[string]bool
+	// meanings are the words of each entry's meaning, and commonMeaning those in too many to tell senses apart.
+	meanings      map[int64]map[string]bool
+	commonMeaning map[string]bool
 }
 
 type word struct {
@@ -202,7 +208,23 @@ const (
 
 // NewLinker indexes the words of the dictionary, then counts in how many phrases each is, to leave the particles out.
 func NewLinker(entries []Entry) *Linker {
-	linker := &Linker{words: map[string][]word{}, common: map[string]bool{}}
+	linker := &Linker{words: map[string][]word{}, common: map[string]bool{},
+		meanings: map[int64]map[string]bool{}, commonMeaning: map[string]bool{}}
+	meaningUses, withMeaning := map[string]int{}, 0
+	for _, entry := range entries {
+		if stems := meaningWords(entry.Meaning); len(stems) > 0 {
+			linker.meanings[entry.ID] = stems
+			withMeaning++
+			for stem := range stems {
+				meaningUses[stem]++
+			}
+		}
+	}
+	for stem, count := range meaningUses {
+		if float64(count) > max(mostCommonMeaning*float64(withMeaning), fewestCommonMeaning) {
+			linker.commonMeaning[stem] = true
+		}
+	}
 	// A word is indexed by each spelling it gives (قَلَعَ، قَلَّعَ), once.
 	for _, entry := range entries {
 		parts := segments(entry.Headword)
@@ -252,10 +274,12 @@ func (linker *Linker) headwordKey(written string) (string, bool) {
 }
 
 // Links finds the words a phrase is built on, in the order they are written. A word written with marks is only linked
-// to headwords whose marks agree; a word that is a particle, or that no headword writes, is left out.
-func (linker *Linker) Links(headword string) []Link {
+// to headwords whose marks agree; a word that is a particle, or that no headword writes, is left out. Of entries spelt
+// alike, those whose meaning shares most with the phrase's are linked; when none shares, all are, BySpelling.
+func (linker *Linker) Links(phrase Entry) []Link {
 	links := []Link{}
-	for position, written := range words(headword) {
+	phraseMeaning := meaningWords(phrase.Meaning)
+	for position, written := range words(phrase.Headword) {
 		candidate, known := linker.headwordKey(written)
 		if !known || linker.common[candidate] {
 			continue
@@ -274,8 +298,27 @@ func (linker *Linker) Links(headword string) []Link {
 				agreeing = nouns
 			}
 		}
-		for _, one := range agreeing {
-			links = append(links, Link{one.id, position, written})
+		links = append(links, linker.bySense(agreeing, phraseMeaning, position, written)...)
+	}
+	return links
+}
+
+// bySense links a word of a phrase to the entries spelt so whose meaning shares most with the phrase's.
+func (linker *Linker) bySense(spelt []word, phraseMeaning map[string]bool, position int, written string) []Link {
+	scores, best := make([]int, len(spelt)), 0
+	for index, one := range spelt {
+		scores[index] = linker.sharedMeaning(phraseMeaning, linker.meanings[one.id])
+		best = max(best, scores[index])
+	}
+	links := []Link{}
+	for index, one := range spelt {
+		switch {
+		case best > 0 && scores[index] == best:
+			links = append(links, Link{one.id, position, written, ByMeaning})
+		case best == 0 && len(spelt) == 1:
+			links = append(links, Link{one.id, position, written, OnlyEntry})
+		case best == 0:
+			links = append(links, Link{one.id, position, written, BySpelling})
 		}
 	}
 	return links
@@ -285,7 +328,8 @@ func (linker *Linker) Links(headword string) []Link {
 // letter joined before one does not matter, and compared letter by letter, the last letter (its case) aside: each mark
 // both write must agree. A spelling without marks agrees with any.
 func marksAgree(first, second string) bool {
-	a, b := withoutTanwinAlif(marksByLetter(first)), withoutTanwinAlif(marksByLetter(second))
+	a := withoutSunShadda(withoutTanwinAlif(marksByLetter(first)))
+	b := withoutSunShadda(withoutTanwinAlif(marksByLetter(second)))
 	if len(a) == 0 || len(b) == 0 {
 		return true
 	}
@@ -333,6 +377,23 @@ func withoutTanwinAlif(marks []letterMarks) []letterMarks {
 type letterMarks struct {
 	character rune
 	marks     []rune
+}
+
+// withoutSunShadda takes off the shadda the article leaves on a sun letter (الصَّرْف، لِلشَّمْس): it is not the word's.
+func withoutSunShadda(letters []letterMarks) []letterMarks {
+	for index := 1; index+1 < len(letters) && index <= 3; index++ {
+		before, lam, after := letters[index-1].character, letters[index], letters[index+1]
+		if lam.character != arabic.Lam || len(lam.marks) > 0 || !slices.Contains(after.marks, arabic.Shadda) ||
+			(before != arabic.Alif && before != arabic.Lam) {
+			continue
+		}
+		letters = slices.Clone(letters)
+		letters[index+1].marks = slices.DeleteFunc(slices.Clone(after.marks), func(mark rune) bool {
+			return mark == arabic.Shadda
+		})
+		return letters
+	}
+	return letters
 }
 
 func marksByLetter(word string) []letterMarks {

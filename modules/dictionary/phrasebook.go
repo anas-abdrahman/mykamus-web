@@ -3,7 +3,9 @@ package dictionary
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 
 	"go.laravel.com/db"
 )
@@ -18,7 +20,9 @@ type phraseLink struct {
 	WordEntryID   int64
 }
 
-// readPhrases reads which entries are phrases and the words each is built on. A link a person rejected is left out.
+// readPhrases reads which entries are phrases and the words each is built on. A link a person rejected is left out, and
+// so is one the rules made from the spelling alone, where several entries are spelt alike and the meanings did not say
+// which the phrase is built on.
 func readPhrases(ctx context.Context) (phraseIDs []int64, links []phraseLink, err error) {
 	rows, err := db.Select[struct{ ID int64 }](ctx, "SELECT id FROM lexicon.entries WHERE entry_kind = 'phrase' AND NOT hidden")
 	if err != nil {
@@ -28,7 +32,8 @@ func readPhrases(ctx context.Context) (phraseIDs []int64, links []phraseLink, er
 		phraseIDs = append(phraseIDs, row.ID)
 	}
 	links, err = db.Select[phraseLink](ctx, `SELECT phrase_entry_id, word_entry_id FROM lexicon.phrase_words
-WHERE review_status <> 'rejected' ORDER BY phrase_entry_id, position`)
+WHERE review_status = 'verified' OR review_status = 'unverified' AND (origin = 'person' OR basis <> 'spelling')
+ORDER BY phrase_entry_id, position`)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read the words of the phrases: %w", err)
 	}
@@ -90,13 +95,41 @@ type Examples struct {
 	Items []*Entry `json:"items"`
 }
 
-// ExamplesOf gives each word of a page of results its first phrases, at most shown each.
-func (d *Dictionary) ExamplesOf(entries []*Entry, shown int) map[int64]Examples {
+// ExamplesOf gives each word of a page of results its first phrases, at most shown each. An Arabic search gives them
+// only to the words it names: searching علم shows the phrases of عِلْم, not those of صَرْف, which was found because
+// عِلْمُ الصَّرْف is written under it.
+func (d *Dictionary) ExamplesOf(entries []*Entry, query string, language Language, shown int) map[int64]Examples {
 	examples := map[int64]Examples{}
 	for _, entry := range entries {
+		if language == Arabic && !entry.writtenAs(query) {
+			continue
+		}
 		if phrases := d.phrasesOf[entry.ID]; len(phrases) > 0 {
 			examples[entry.ID] = Examples{Total: len(phrases), Items: phrases[:min(shown, len(phrases))]}
 		}
 	}
 	return examples
+}
+
+// headwordParts splits a headword into the ways it is written: its spellings (قَلَعَ، قَلَّعَ) and its past and present
+// (كَتَبَ - يَكْتُبُ). What is in brackets is left out.
+var headwordParts = regexp.MustCompile(`[،,]|\s-\s|\([^)]*\)|\[[^\]]*\]`)
+
+// writtenAs says whether a search names this entry's own headword, in one of its spellings, with or without the
+// article, rather than another form written under it.
+func (e *Entry) writtenAs(query string) bool {
+	wanted := stripArticle(NormalizeArabic(query))
+	if wanted == "" {
+		return false
+	}
+	for _, part := range headwordParts.Split(e.Arabic, -1) {
+		written := NormalizeArabic(part)
+		if written == "" {
+			continue
+		}
+		if stripArticle(written) == wanted || stripArticle(strings.Fields(written)[0]) == wanted {
+			return true
+		}
+	}
+	return false
 }

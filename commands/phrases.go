@@ -44,14 +44,18 @@ type headwordRow struct {
 	ID       int64
 	Headword string
 	Malay    string
+	Meaning  string
 }
 
 // Run reads every headword and writes what it found as CSV files.
 func (command *MeasurePhrases) Run(ctx context.Context, terminal *console.Console) error {
-	rows, err := db.Select[headwordRow](ctx, `SELECT f.entry_id AS id, f.text AS headword, coalesce(t.text, '') AS malay
+	rows, err := db.Select[headwordRow](ctx, `SELECT f.entry_id AS id, f.text AS headword,
+	coalesce((SELECT t.text FROM translation.translations t
+		WHERE t.entry_id = f.entry_id AND t.language_code = 'ms' ORDER BY t.position LIMIT 1), '') AS malay,
+	coalesce((SELECT string_agg(t.text, '; ' ORDER BY t.language_code, t.position) FROM translation.translations t
+		WHERE t.entry_id = f.entry_id), '') AS meaning
 FROM lexicon.forms f
 JOIN lexicon.entries e ON e.id = f.entry_id AND NOT e.hidden
-LEFT JOIN translation.translations t ON t.entry_id = f.entry_id AND t.language_code = 'ms' AND t.position = 0
 WHERE f.kind = 'headword'
 ORDER BY f.entry_id`)
 	if err != nil {
@@ -60,34 +64,44 @@ ORDER BY f.entry_id`)
 	entries := make([]phrases.Entry, len(rows))
 	headwords := map[int64]string{}
 	for index, row := range rows {
-		entries[index] = phrases.Entry{ID: row.ID, Headword: row.Headword}
+		entries[index] = phrases.Entry{ID: row.ID, Headword: row.Headword, Meaning: row.Meaning}
 		headwords[row.ID] = row.Headword
 	}
 	linker := phrases.NewLinker(entries)
 
 	words, phraseCount, linked, linkCount := 0, 0, 0, 0
-	perWord := map[int64]int{}
-	linkedRows, unlinkedRows := [][]string{}, [][]string{}
+	perWord, perBasis := map[int64]int{}, map[string]int{}
+	malayOf := map[int64]string{}
 	for _, row := range rows {
+		malayOf[row.ID] = row.Malay
+	}
+	linkedRows, unlinkedRows, unsureRows := [][]string{}, [][]string{}, [][]string{}
+	for index, row := range rows {
 		if linker.Kind(row.Headword) == phrases.Word {
 			words++
 			continue
 		}
 		phraseCount++
-		links := linker.Links(row.Headword)
-		if len(links) == 0 {
+		links := linker.Links(entries[index])
+		shown := []string{}
+		for _, link := range links {
+			perBasis[link.Basis]++
+			if link.Basis == phrases.BySpelling {
+				unsureRows = append(unsureRows, []string{strconv.FormatInt(row.ID, 10), row.Headword, row.Malay,
+					strconv.FormatInt(link.WordID, 10), headwords[link.WordID], malayOf[link.WordID]})
+				continue
+			}
+			perWord[link.WordID]++
+			shown = append(shown, headwords[link.WordID]+" ("+malayOf[link.WordID]+", "+link.Basis+")")
+		}
+		if len(shown) == 0 {
 			unlinkedRows = append(unlinkedRows, []string{strconv.FormatInt(row.ID, 10), row.Headword, row.Malay})
 			continue
 		}
 		linked++
-		linkCount += len(links)
-		bases := []string{}
-		for _, link := range links {
-			perWord[link.WordID]++
-			bases = append(bases, headwords[link.WordID])
-		}
+		linkCount += len(shown)
 		linkedRows = append(linkedRows, []string{strconv.FormatInt(row.ID, 10), row.Headword, row.Malay,
-			strings.Join(bases, " | ")})
+			strings.Join(shown, " | ")})
 	}
 
 	if err := os.MkdirAll(PhrasesFolder, 0o755); err != nil {
@@ -100,11 +114,18 @@ ORDER BY f.entry_id`)
 	if err := writeRows(unlinkedFile, []string{"id", "frasa", "makna"}, unlinkedRows); err != nil {
 		return err
 	}
+	unsureFile := filepath.Join(PhrasesFolder, "frasa-tidak-pasti.csv")
+	if err := writeRows(unsureFile, []string{"id", "frasa", "makna", "id perkataan", "perkataan", "makna perkataan"},
+		unsureRows); err != nil {
+		return err
+	}
 
 	terminal.Infof("Entries: %d words and %d phrases.", words, phraseCount)
 	terminal.Infof("Phrases linked to at least one word: %d (%.0f%%), %d links in all, %.1f a phrase.",
 		linked, percent(linked, phraseCount), linkCount, float64(linkCount)/float64(max(linked, 1)))
 	terminal.Infof("Words with phrases: %d.", len(perWord))
+	terminal.Infof("Links by meaning: %d; the only entry so spelt: %d; by spelling alone, not shown: %d.",
+		perBasis[phrases.ByMeaning], perBasis[phrases.OnlyEntry], perBasis[phrases.BySpelling])
 	// The same headword written as more entries than one, each with a sense of its own.
 	same := map[string]int{}
 	for _, row := range rows {
