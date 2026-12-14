@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"app/modules/linguistics/arabic"
+	"app/modules/linguistics/arabic/mizan"
 	"app/modules/linguistics/arabic/sarf"
 )
 
@@ -74,6 +75,8 @@ type Member struct {
 	Label   string `json:"label"`
 	// Form is the verb's form, 0 for a noun; members are listed by it.
 	Form int `json:"form"`
+	// Mizan is the word weighed on its root (فِعَال), or a verb's pattern (فَعَلَ - يَفْعُلُ).
+	Mizan string `json:"mizan,omitempty"`
 }
 
 // Build conjugates every verb of the entries and indexes its forms by their letters.
@@ -102,7 +105,8 @@ func Build(entries []Entry) *Index {
 		}
 		seenVerbs[written] = true
 		index.members[table.Root] = append(index.members[table.Root],
-			Member{EntryID: entry.ID, Label: "kata kerja wazan " + formName(table.Form), Form: table.Form})
+			Member{EntryID: entry.ID, Label: "kata kerja wazan " + formName(table.Form), Form: table.Form,
+				Mizan: table.Pattern})
 		number := int32(len(index.entries))
 		index.entries = append(index.entries, entry)
 		added := map[string]bool{}
@@ -164,9 +168,47 @@ func (index *Index) addNouns(entries []Entry) {
 		}
 		for root := range roots {
 			index.rootOf[entry.ID] = root
-			index.members[root] = append(index.members[root], Member{EntryID: entry.ID, Label: label})
+			index.members[root] = append(index.members[root], Member{EntryID: entry.ID, Label: label,
+				Mizan: mizan.Weigh(headword, mizan.Root(root))})
 		}
 	}
+	index.addHeardNouns(entries)
+}
+
+// addHeardNouns puts into its root each dictionary noun written on a heard pattern (كَرِيم on فَعِيل، مِفْتَاح on
+// مِفْعَال), when the dictionary has a verb of that root. A noun two roots could be read from is left out.
+func (index *Index) addHeardNouns(entries []Entry) {
+	for _, entry := range entries {
+		headword := strings.TrimSpace(entry.Headword)
+		if _, known := index.rootOf[entry.ID]; known || headword == "" || strings.ContainsAny(headword, " -()،,") {
+			continue
+		}
+		var chosenRoot string
+		var chosen mizan.Pattern
+		count := 0
+		for _, reading := range mizan.Recognize(headword) {
+			for _, key := range mizan.Keys(reading.Root) {
+				if index.hasVerb(key) {
+					if key != chosenRoot {
+						count++
+					}
+					chosenRoot, chosen = key, reading.Pattern
+					break
+				}
+			}
+		}
+		if count != 1 {
+			continue
+		}
+		index.rootOf[entry.ID] = chosenRoot
+		index.members[chosenRoot] = append(index.members[chosenRoot],
+			Member{EntryID: entry.ID, Label: chosen.Label(), Mizan: chosen.Text})
+	}
+}
+
+// hasVerb says whether the dictionary has a verb of the root.
+func (index *Index) hasVerb(root string) bool {
+	return slices.ContainsFunc(index.members[root], func(member Member) bool { return member.Form > 0 })
 }
 
 // Family is the root of an entry and the entries of that root, verbs by form first, or "" when its root is not known.

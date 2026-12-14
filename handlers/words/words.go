@@ -65,9 +65,10 @@ func FormEntries(words *dictionary.Dictionary) []wordforms.Entry {
 // mostFamily is the most words of one root a page lists.
 const mostFamily = 60
 
-// FamilyMember is a word of the same root as the page's word, with what it is.
+// FamilyMember is a word of the same root as the page's word, with what it is and its mizan.
 type FamilyMember struct {
 	Label string            `json:"label"`
+	Mizan string            `json:"mizan,omitempty"`
 	Word  *dictionary.Entry `json:"word"`
 }
 
@@ -88,7 +89,7 @@ func Family(ctx context.Context, words *dictionary.Dictionary, entry *dictionary
 	listed := []FamilyMember{}
 	for _, member := range members {
 		if found := words.Find(member.EntryID); found != nil && len(listed) < mostFamily {
-			listed = append(listed, FamilyMember{member.Label, found})
+			listed = append(listed, FamilyMember{member.Label, member.Mizan, found})
 		}
 	}
 	return map[string]any{"root": root, "members": listed, "total": len(members)}

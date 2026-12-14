@@ -2661,8 +2661,12 @@ main.wide,
         text-decoration: none;
     }
 
-    [lang='ar'] {
+    a > [lang='ar'] {
         font-size: 1.4rem;
+    }
+
+    small [lang='ar'] {
+        font-size: 1.1em;
     }
 
     li[aria-current] a {

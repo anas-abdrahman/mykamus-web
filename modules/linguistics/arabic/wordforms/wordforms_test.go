@@ -1,6 +1,10 @@
 package wordforms
 
-import "testing"
+import (
+	"testing"
+
+	"app/modules/linguistics/arabic"
+)
 
 var dictionary = []Entry{
 	{1, "تَعَلَّمَ - يَتَعَلَّمُ"}, {2, "عَلِمَ - يَعْلَمُ"}, {3, "عَلَّمَ - يُعَلِّمُ"}, {4, "اِسْتَغْفَرَ - يَسْتَغْفِرُ"},
@@ -67,5 +71,28 @@ func TestFamily(t *testing.T) {
 	}
 	if root, _ := index.Family(7); root != "" {
 		t.Errorf("قَلَم: root %q", root)
+	}
+}
+
+// A noun on a heard pattern joins its root when the dictionary has a verb of it, weighed and named.
+func TestHeardNounsJoinTheirRoot(t *testing.T) {
+	index := Build([]Entry{
+		{1, "كَرُمَ - يَكْرُمُ"}, {2, "كَرِيم"}, {3, "فَتَحَ - يَفْتَحُ"}, {4, "مِفْتَاح"}, {5, "جَمِيل"},
+	})
+	for id, want := range map[int64]string{2: "فَعِيل", 4: "مِفْعَال"} {
+		root, members := index.Family(id)
+		found := false
+		for _, member := range members {
+			if member.EntryID == id && member.Mizan == arabic.Normal(want) && member.Label != "" {
+				found = true
+			}
+		}
+		if root == "" || !found {
+			t.Errorf("entry %d: %s %+v", id, root, members)
+		}
+	}
+	// جَمِيل has no verb of its root here, so it is not given one.
+	if root, _ := index.Family(5); root != "" {
+		t.Errorf("جَمِيل: root %q", root)
 	}
 }

@@ -375,7 +375,7 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
     );
 }
 
-type Family = { root: string; members: { label: string; word: Entry }[]; total: number };
+type Family = { root: string; members: { label: string; mizan?: string; word: Entry }[]; total: number };
 
 type Props = {
     entry: Entry;
@@ -401,6 +401,14 @@ function RootFamily({ family, current }: { family: Family; current: number }) {
                                 {member.word.arabic}
                             </span>
                             <small>
+                                {member.mizan && (
+                                    <>
+                                        <span lang="ar" dir="rtl">
+                                            {member.mizan}
+                                        </span>{' '}
+                                        ·{' '}
+                                    </>
+                                )}
                                 {member.label} · {member.word.malay}
                             </small>
                         </Link>
