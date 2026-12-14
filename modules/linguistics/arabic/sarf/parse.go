@@ -208,10 +208,10 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		if letterAt(0) == arabic.Ta && past[2].hasMark(arabic.Shadda) {
 			addSoundVerb(5, rootFrom(1, 2, 3))
 		}
-		// اِتَّصَلَ، اِطَّلَعَ، اِدَّعَى: form 8 whose first root letter was taken into its ta.
+		// اِتَّصَلَ، اِطَّلَعَ، اِدَّعَى، اِذَّكَرَ: form 8 whose first root letter was taken into its ta.
 		if isWaslAlif(letterAt(0)) && past[1].hasMark(arabic.Shadda) {
 			switch letterAt(1) {
-			case arabic.Tah, arabic.Dal:
+			case arabic.Tah, arabic.Dal, arabic.Tha, arabic.Thal, arabic.Zah:
 				addSoundVerb(8, [3]rune{letterAt(1), bareHamza(letterAt(2)), bareHamza(letterAt(3))})
 			case arabic.Ta:
 				// The first letter may have been a waw, a ya, a ta or a hamza; each is conjugated alike, so waw stands
@@ -290,8 +290,14 @@ func Parse(headword string) (Verb, error) {
 
 	// آ is read as its two letters: a hamza with a fatha, then an alif.
 	// A last letter with a shadda is read as the two letters it stands for (مَدَّ is م د د).
+	// A last alif after a ya is the alif maqsura written tall (أَحْيَا، يَحْيَا), and is read as one.
 	readLetters := func(text string) []letter {
-		return splitFinalShadda(splitLetters(strings.ReplaceAll(text, string(arabic.AlifMadda), "أَا")))
+		letters := splitFinalShadda(splitLetters(strings.ReplaceAll(text, string(arabic.AlifMadda), "أَا")))
+		if last := len(letters) - 1; last >= 1 && letters[last].character == arabic.Alif &&
+			letters[last-1].character == arabic.Ya {
+			letters[last].character = arabic.AlifMaqsura
+		}
+		return letters
 	}
 	past := readLetters(pastText)
 	found := possibleVerbs(past, readLetters(presentText))

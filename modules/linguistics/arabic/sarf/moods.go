@@ -54,8 +54,8 @@ func (verb Verb) subjunctiveOf(personKey, present string) string {
 	wordLetters := splitLetters(present)
 	last := wordLetters[len(wordLetters)-1]
 	if verb.Kind == Naqis {
-		// يَسْعَى keeps its alif; يَدْعُو and يَرْمِي show the fatha on their last letter.
-		if last.character == arabic.AlifMaqsura {
+		// يَسْعَى and يَحْيَا keep their alif; يَدْعُو and يَرْمِي show the fatha on their last letter.
+		if last.character == arabic.AlifMaqsura || last.character == arabic.Alif {
 			return present
 		}
 		wordLetters[len(wordLetters)-1].marks = []rune{arabic.Fatha}

@@ -36,9 +36,6 @@ func (verb Verb) checkMudaaf() error {
 	if isWeakRootLetter(verb.firstLetter()) || isWeakRootLetter(verb.middleLetter()) {
 		return ErrWeak
 	}
-	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
-		return ErrAssimilate
-	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
 		return ErrForm
 	}

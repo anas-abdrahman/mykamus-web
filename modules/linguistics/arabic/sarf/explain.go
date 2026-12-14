@@ -145,6 +145,9 @@ func (verb Verb) kindNotes(table Table) []Note {
 			text := "Dalam wazan اِفْتَعَلَ, huruf ت selepas huruf pertama berubah supaya mudah disebut (ibdal): selepas ص dan ض ia menjadi ط, selepas ز ia menjadi د."
 			if joined {
 				text = "Dalam wazan اِفْتَعَلَ, huruf pertama dan ت yang sama (atau wau/ya yang dijadikan ت) digabung menjadi satu huruf bersyaddah (idgham)."
+				if slices.Contains([]rune{arabic.Tha, arabic.Thal, arabic.Zah}, first) {
+					text = "Dalam wazan اِفْتَعَلَ, huruf ت selepas ث، ذ atau ظ dijadikan huruf itu juga, lalu kedua-duanya digabung menjadi satu huruf bersyaddah (ibdal dan idgham). Sebahagian kitab menulis اِدَّكَرَ atau اِتَّأَرَ; kamus ini menulis اِذَّكَرَ."
+				}
 			}
 			notes = append(notes, Note{Rule: "Ibdal wazan اِفْتَعَلَ", Text: text, Examples: []Example{show(table.Past[0].Text), show(table.Noun)}})
 		}
@@ -200,6 +203,9 @@ func (verb Verb) naqisNote(table Table) Note {
 		text = "Kata kerja ini lafif: ada dua huruf illah. " + text
 		if verb.DropsWaw {
 			text += " Wau di awal gugur dalam mudari' seperti mithal, jadi amrnya tinggal satu huruf."
+		}
+		if verb.middleLetter() == arabic.Ya {
+			text += " Huruf tengahnya ya, dan alif maqsurah selepas ya ditulis alif biasa supaya dua bentuk ya tidak bertemu: يَحْيَا, bukan يَحْيَى."
 		}
 	}
 	note := Note{

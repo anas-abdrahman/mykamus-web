@@ -16,7 +16,18 @@ func spellWord(word string) string {
 	}
 	wordLetters = writeMadda(wordLetters)
 	wordLetters = writeWeakLetterWithSukun(wordLetters)
+	wordLetters = writeAlifAfterYa(wordLetters)
 	return arabic.Normal(joinLetters(wordLetters))
+}
+
+// writeAlifAfterYa: an alif maqsura at the end after a ya is written as a tall alif, so the two ya shapes do not meet
+// (يَحْيَا، أَحْيَا، مُحْيًا، like دُنْيَا).
+func writeAlifAfterYa(wordLetters []letter) []letter {
+	last := len(wordLetters) - 1
+	if last >= 1 && wordLetters[last].character == arabic.AlifMaqsura && wordLetters[last-1].character == arabic.Ya {
+		wordLetters[last].character = arabic.Alif
+	}
+	return wordLetters
 }
 
 // joinLetters writes letters back as a word.

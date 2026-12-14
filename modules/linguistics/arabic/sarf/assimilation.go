@@ -10,7 +10,9 @@ import (
 // become one letter with a shadda (idgham):
 //   - after ص and ض it becomes ط: اِصْطَبَرَ، اِضْطَرَبَ؛ after ط the two are written ط with a shadda: اِطَّلَعَ;
 //   - after ز it becomes د: اِزْدَادَ؛ after د the two are written د with a shadda: اِدَّعَى;
-//   - a waw or ya first, or a ta, becomes the ta, written with a shadda: اِتَّصَلَ، اِتَّسَرَ، اِتَّبَعَ.
+//   - a waw or ya first, or a ta, becomes the ta, written with a shadda: اِتَّصَلَ، اِتَّسَرَ، اِتَّبَعَ;
+//   - after ث، ذ and ظ the ta becomes that letter, written with a shadda: اِثَّنَى، اِذَّكَرَ، اِظَّلَمَ. Books also write
+//     اِتَّأَرَ، اِدَّكَرَ and اِطَّلَمَ; the dictionary writes اِثَّنَى، اِذَّخَرَ، اِذَّكَرَ, so this is followed.
 
 // formEightTa is what the ta of form 8 becomes after a first root letter, and whether the two are then written as one.
 func formEightTa(first rune) (ta rune, joined bool) {
@@ -25,6 +27,8 @@ func formEightTa(first rune) (ta rune, joined bool) {
 		return arabic.Dal, true
 	case arabic.Waw, arabic.Ya, arabic.Ta:
 		return arabic.Ta, true
+	case arabic.Tha, arabic.Thal, arabic.Zah:
+		return first, true
 	}
 	return arabic.Ta, false
 }

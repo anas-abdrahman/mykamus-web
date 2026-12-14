@@ -46,9 +46,6 @@ func (verb Verb) checkAjwafDerived() error {
 	if isWeakOrHamza(verb.firstLetter()) || isWeakRootLetter(verb.lastLetter()) {
 		return ErrWeak
 	}
-	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
-		return ErrAssimilate
-	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
 		return ErrForm
 	}
@@ -58,17 +55,14 @@ func (verb Verb) checkAjwafDerived() error {
 // checkNaqisDerived: سَمَّى، نَادَى، أَعْطَى، تَلَقَّى، تَنَاسَى، اِنْقَضَى، اِشْتَرَى، اِسْتَدْعَى.
 //
 // A second weak letter (lafif) is taken when it keeps its place: a waw or ya first in the forms that keep one
-// (أَوْفَى يُوفِي إِيفَاء), or a waw in the middle (سَوَّى، اِحْتَوَى، اِسْتَوْلَى اِسْتِيلَاء). Not both.
+// (أَوْفَى يُوفِي إِيفَاء), or a waw or ya in the middle (سَوَّى، اِحْتَوَى، اِسْتَوْلَى، أَحْيَا). Not both.
 func (verb Verb) checkNaqisDerived() error {
 	first, middle := verb.firstLetter(), verb.middleLetter()
 	firstKept := verb.keepsWeakLetter(0)
-	middleKept := middle == arabic.Waw
+	middleKept := middle == arabic.Waw || middle == arabic.Ya
 	// A hamza first or in the middle is welcome (تَأَدَّى، اِرْتَأَى).
 	if (isWeakRootLetter(first) && !firstKept) || (isWeakRootLetter(middle) && !middleKept) || (firstKept && middleKept) {
 		return ErrWeak
-	}
-	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
-		return ErrAssimilate
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
 		return ErrForm

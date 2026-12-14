@@ -172,33 +172,28 @@ func checkGoldens(t *testing.T, goldens []golden) {
 // What the rules do not cover is refused, never guessed.
 func TestRefusals(t *testing.T) {
 	for headword, want := range map[string]error{
-		"حَيِيَ - يَحْيَا":  ErrWeak, // lafif with a ya in the middle, written irregularly
-		"أَحْيَا - يُحْيِي": ErrWeak,
-		"أَعْلَى":           ErrNeedsPresent, // also the noun "higher"
-		"أَدْنَى":           ErrNeedsPresent,
-		"آمَنَ":             ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
-		"وَدَّ - يَوَدُّ":   ErrDoubled,   // doubled and mithal at once
-		"رَدَّ":             ErrNoPresent, // a doubled past alone does not show its bab
-		"شَدَدَ":            ErrNoPresent,
-		"كَتَبَ":            ErrNoPresent, // bab unknown
-		"كتب - يكتب":        ErrVowel,     // no vowels
-		"مَدْرَسَة":         ErrNotVerb,
-		"أَكْبَر":           ErrNotVerb, // a noun written like form 4
-		"أَحْمَدُ":          ErrNotVerb,
-		"كَرَّة":            ErrNotVerb, // a noun: no verb ends in ta marbuta
-		"طَابَة":            ErrNotVerb,
-		"عَالَم":            ErrNotVerb, // a noun written like form 3
-		"اِسْتَبْرَق":       ErrNotVerb, // a noun written like form 10
-		"قَلَم":             ErrNoPresent,
+		"أَعْلَى":         ErrNeedsPresent, // also the noun "higher"
+		"أَدْنَى":         ErrNeedsPresent,
+		"آمَنَ":           ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
+		"وَدَّ - يَوَدُّ": ErrDoubled,   // doubled and mithal at once
+		"رَدَّ":           ErrNoPresent, // a doubled past alone does not show its bab
+		"شَدَدَ":          ErrNoPresent,
+		"كَتَبَ":          ErrNoPresent, // bab unknown
+		"كتب - يكتب":      ErrVowel,     // no vowels
+		"مَدْرَسَة":       ErrNotVerb,
+		"أَكْبَر":         ErrNotVerb, // a noun written like form 4
+		"أَحْمَدُ":        ErrNotVerb,
+		"كَرَّة":          ErrNotVerb, // a noun: no verb ends in ta marbuta
+		"طَابَة":          ErrNotVerb,
+		"عَالَم":          ErrNotVerb, // a noun written like form 3
+		"اِسْتَبْرَق":     ErrNotVerb, // a noun written like form 10
+		"قَلَم":           ErrNoPresent,
 		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
 	} {
 		_, err := Parse(headword)
 		if !errors.Is(err, want) {
 			t.Errorf("%s: %v, want %v", headword, err, want)
 		}
-	}
-	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{arabic.Tha, arabic.Ba, arabic.Ta}}); !errors.Is(err, ErrAssimilate) {
-		t.Errorf("form 8 of ث ب ت: %v", err)
 	}
 	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{arabic.Mim, arabic.Dal, arabic.Dal}, PastVowel: arabic.Fatha, PresentVowel: arabic.Damma}); !errors.Is(err, ErrDoubled) {
 		t.Errorf("doubled: %v", err)

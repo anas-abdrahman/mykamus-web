@@ -45,12 +45,11 @@ func (verb Verb) checkAjwaf() error {
 
 // checkNaqis: دَعَا يَدْعُو، رَمَى يَرْمِي، سَعَى يَسْعَى، رَضِيَ يَرْضَى.
 // A naqis verb may have a second weak letter (lafif): a waw first that the present drops (وَقَى يَقِي، lafif mafruq), or a
-// waw in the middle that stays a consonant (رَوَى يَرْوِي، قَوِيَ يَقْوَى، lafif maqrun). Not both, and not a ya in the
-// middle (حَيِيَ is written irregularly).
+// waw or ya in the middle that stays a consonant (رَوَى يَرْوِي، قَوِيَ يَقْوَى، حَيِيَ يَحْيَا، lafif maqrun). Not both.
 func (verb Verb) checkNaqis() error {
 	first, middle := verb.firstLetter(), verb.middleLetter()
 	isMafruq := first == arabic.Waw && verb.DropsWaw
-	isMaqrun := middle == arabic.Waw
+	isMaqrun := middle == arabic.Waw || middle == arabic.Ya
 	// A hamza is welcome (أَتَى يَأْتِي، رَأَى); رَأَى alone drops it in the present, as only it is heard so.
 	seesWithoutHamza := verb.Root == [3]rune{arabic.Ra, arabic.Hamza, arabic.Ya}
 	if verb.Form != 1 || (isWeakRootLetter(first) && !isMafruq) || (isWeakRootLetter(middle) && !isMaqrun) ||

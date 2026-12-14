@@ -51,10 +51,44 @@ var lafifGoldens = []golden{
 		headword: "اِحْتَوَى - يَحْتَوِي", form: 8, root: "ح و و/ي",
 		active: "مُحْتَوٍ", noun: "اِحْتِوَاء",
 	},
+	// A ya in the middle stays a consonant, and an alif maqsura after a ya is written as a tall alif (يَحْيَا، أَحْيَا).
+	{
+		headword: "حَيِيَ - يَحْيَا", form: 1, root: "ح ي و/ي",
+		past:       "حَيِيَ حَيِيَا حَيُوا حَيِيَتْ حَيِيَتَا حَيِينَ حَيِيتَ حَيِيتُمَا حَيِيتُمْ حَيِيتِ حَيِيتُمَا حَيِيتُنَّ حَيِيتُ حَيِينَا",
+		present:    "يَحْيَا يَحْيَيَانِ يَحْيَوْنَ تَحْيَا تَحْيَيَانِ يَحْيَيْنَ تَحْيَا تَحْيَيَانِ تَحْيَوْنَ تَحْيَيْنَ تَحْيَيَانِ تَحْيَيْنَ أَحْيَا نَحْيَا",
+		imperative: "اِحْيَ اِحْيَيَا اِحْيَوْا اِحْيَيْ اِحْيَيَا اِحْيَيْنَ",
+		active:     "حَايٍ", passive: "مَحْيِيّ",
+	},
+	{headword: "عَيِيَ - يَعْيَا", form: 1, root: "ع ي و/ي", active: "عَايٍ"},
+	{
+		headword: "أَحْيَا - يُحْيِي", form: 4, root: "ح ي و/ي",
+		past:       "أَحْيَا أَحْيَيَا أَحْيَوْا أَحْيَتْ أَحْيَتَا أَحْيَيْنَ أَحْيَيْتَ أَحْيَيْتُمَا أَحْيَيْتُمْ أَحْيَيْتِ أَحْيَيْتُمَا أَحْيَيْتُنَّ أَحْيَيْتُ أَحْيَيْنَا",
+		present:    "يُحْيِي يُحْيِيَانِ يُحْيُونَ تُحْيِي تُحْيِيَانِ يُحْيِينَ تُحْيِي تُحْيِيَانِ تُحْيُونَ تُحْيِينَ تُحْيِيَانِ تُحْيِينَ أُحْيِي نُحْيِي",
+		imperative: "أَحْيِ أَحْيِيَا أَحْيُوا أَحْيِي أَحْيِيَا أَحْيِينَ",
+		active:     "مُحْيٍ", passive: "مُحْيًا", noun: "إِحْيَاء",
+	},
+	{headword: "أَعْيَا - يُعْيِي", form: 4, root: "ع ي و/ي", active: "مُعْيٍ", noun: "إِعْيَاء"},
+	{
+		headword: "اِسْتَحْيَا - يَسْتَحْيِي", form: 10, root: "ح ي و/ي",
+		present: "يَسْتَحْيِي يَسْتَحْيِيَانِ يَسْتَحْيُونَ تَسْتَحْيِي تَسْتَحْيِيَانِ يَسْتَحْيِينَ تَسْتَحْيِي تَسْتَحْيِيَانِ تَسْتَحْيُونَ تَسْتَحْيِينَ تَسْتَحْيِيَانِ تَسْتَحْيِينَ أَسْتَحْيِي نَسْتَحْيِي",
+		active:  "مُسْتَحْيٍ", passive: "مُسْتَحْيًا", noun: "اِسْتِحْيَاء",
+	},
 }
 
 func TestLafifVerbs(t *testing.T) {
 	checkGoldens(t, lafifGoldens)
+	// The tall alif of يَحْيَا stays in the subjunctive and drops in the jussive, as the alif maqsura of يَسْعَى does.
+	verb, err := Parse("حَيِيَ - يَحْيَا")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, _ := Conjugate(verb)
+	if got := cellOf(table.Subjunctive, "3ms"); got != "يَحْيَا" {
+		t.Errorf("subjunctive of حَيِيَ: %s", got)
+	}
+	if got := cellOf(table.Jussive, "3ms"); got != "يَحْيَ" {
+		t.Errorf("jussive of حَيِيَ: %s", got)
+	}
 	for _, headword := range []string{"وَقَى - يَقِي", "رَوَى - يَرْوِي", "اِسْتَوْلَى - يَسْتَوْلِي"} {
 		verb, err := Parse(headword)
 		if err != nil {

@@ -259,20 +259,15 @@ func (refusal Refusal) Error() string { return refusal.Reason }
 
 // Reasons for refusing.
 var (
-	ErrWeak       = Refusal{"Kata kerja mu'tal jenis ini belum disokong."}
-	ErrDoubled    = Refusal{"Kata kerja mudha'af belum disokong."}
-	ErrAssimilate = Refusal{"Wazan ifta'ala dengan huruf ini berlaku ibdal; belum disokong."}
-	ErrForm       = Refusal{"Wazan ini belum disokong."}
-	ErrVowel      = Refusal{"Baris kata kerja tidak lengkap atau tidak dikenali."}
+	ErrWeak    = Refusal{"Kata kerja mu'tal jenis ini belum disokong."}
+	ErrDoubled = Refusal{"Kata kerja mudha'af belum disokong."}
+	ErrForm    = Refusal{"Wazan ini belum disokong."}
+	ErrVowel   = Refusal{"Baris kata kerja tidak lengkap atau tidak dikenali."}
 )
 
 func isWeakRootLetter(rootLetter rune) bool {
 	return rootLetter == unknownWeakLetter || arabic.IsWeak(rootLetter)
 }
-
-// unassimilatedFirstLetters are the first root letters whose form 8 the rules do not write yet: ث، ذ and ظ change its
-// ta in ways that are written differently from book to book (اِدَّكَرَ and اِذَّكَرَ).
-var unassimilatedFirstLetters = []rune{arabic.Tha, arabic.Thal, arabic.Zah}
 
 // Check refuses what the rules do not yet cover.
 func (verb Verb) Check() error {
@@ -295,9 +290,6 @@ func (verb Verb) Check() error {
 		return verb.checkNaqisDerived()
 	case verb.Kind == Mudaaf:
 		return verb.checkMudaaf()
-	}
-	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
-		return ErrAssimilate
 	}
 	for rootIndex, rootLetter := range verb.Root {
 		if isWeakRootLetter(rootLetter) && !verb.keepsWeakLetter(rootIndex) {
