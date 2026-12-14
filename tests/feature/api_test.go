@@ -82,7 +82,7 @@ func TestAPI(t *testing.T) {
 
 func TestRateLimit(t *testing.T) {
 	client := open(t)
-	for range 200 {
+	for range 700 {
 		if response := client.Get("/api/v1/stats"); response.Status == 429 {
 			if response.Header.Get("Retry-After") == "" {
 				t.Error("no Retry-After")

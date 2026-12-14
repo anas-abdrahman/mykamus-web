@@ -45,7 +45,7 @@ export default function AppPromo() {
             <img src="/img/icon-192.png" alt="" width="40" height="40" />
             <span className="promo-text">
                 <b>MyKamus for Android</b>
-                <small>Free · works offline</small>
+                <small>Free · offline dictionary</small>
             </span>
             <a
                 className="promo-go"

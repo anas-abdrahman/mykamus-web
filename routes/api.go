@@ -40,8 +40,9 @@ import (
 
 // API is the public, read-only dictionary API and the community API.
 func API(route *routing.Router, _ *config.Config) {
-	// Generous for a person typing (one suggestion request per pause), a ceiling for scripts.
-	v1 := route.Prefix("/v1").Middleware(middleware.ThrottlePerMinute(120))
+	// The Android app searches here, and many people can share one address (a school's Wi-Fi, a proxy), so the
+	// ceiling is high: it is there for runaway scripts.
+	v1 := route.Prefix("/v1").Middleware(middleware.ThrottlePerMinute(600))
 
 	v1.Get("/search", api.Search)
 	v1.Get("/words", api.Words)

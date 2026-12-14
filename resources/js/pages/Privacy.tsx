@@ -25,16 +25,18 @@ export default function Privacy() {
             <Part title="About this policy">
                 <p>
                     This policy covers the MyKamus Android app and the MyKamus website (mykamus.mynasmah.com), made by
-                    MyNasmah (Anas Abdrahman). Last updated: 13 December 2026.
+                    MyNasmah (Anas Abdrahman). Last updated: 14 December 2026.
                 </p>
                 <p>MyKamus has no accounts. We never ask for your name, phone number or password.</p>
             </Part>
 
             <Part title="Android app">
                 <p>
-                    The dictionary is inside the app, so looking up words works offline. Your bookmarks, history and
-                    settings are kept on your device. If Android backup is turned on, they may be included in the backup
-                    of your Google account.
+                    The words you search for are sent to our server to find results, unless the dictionary is on your
+                    device: downloaded for offline use, or included with version 7.0 and earlier. The server and hosting
+                    may keep technical logs (IP address, time and page requested) for security and fault finding. Your
+                    bookmarks, history and settings are kept on your device. If Android backup is turned on, they may be
+                    included in the backup of your Google account.
                 </p>
                 <p>The app uses these Google services, which collect data:</p>
                 <ul>

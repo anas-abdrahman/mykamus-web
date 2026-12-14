@@ -278,7 +278,7 @@ export default function Developers({ spec, base_url: baseUrl }: { spec: Spec; ba
                     <section className="block" id="rate-limits">
                         <h2>Rate limits</h2>
                         <p>
-                            <b>120 requests per minute</b> for each IP address. The allowance refills steadily, so short
+                            <b>600 requests per minute</b> for each IP address. The allowance refills steadily, so short
                             bursts are fine. Every response carries <code>X-RateLimit-Limit</code> and{' '}
                             <code>X-RateLimit-Remaining</code>. Past the limit you get <code>429</code> with a{' '}
                             <code>Retry-After</code> header, the seconds to wait.
