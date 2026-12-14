@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/csv"
 	"os"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/console"
@@ -75,7 +76,7 @@ func (*EvaluateSearch) Run(ctx context.Context, terminal *console.Console) error
 			}
 			place := "not in the first 10"
 			if rank > 0 {
-				place = "at " + string(rune('0'+rank))
+				place = "at " + strconv.Itoa(rank)
 			}
 			terminal.Infof("  %s %q: right answer %s; first: %s", language, query, place, strings.Join(shown, " | "))
 		}

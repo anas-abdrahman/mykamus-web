@@ -238,3 +238,18 @@ func TestSynonyms(t *testing.T) {
 		t.Errorf("by a synonym: %d", score)
 	}
 }
+
+// A meaning given alone is the surest answer; one among many less so.
+func TestRelevanceOfFewMeanings(t *testing.T) {
+	words := New([]Record{
+		record(1, "صوت", models.Content{Arabic: "صَوْت", Malay: "Bunyi"}),
+		record(2, "جرس", models.Content{Arabic: "جَرْس", Malay: "Bunyi, Suara"}),
+		record(3, "رنين", models.Content{Arabic: "رَنِين", Malay: "Bunyi, Suara, Denting, Dering, Resonansi"}),
+	})
+	got, _ := words.Search("bunyi", Malay, 0, 10)
+	scores := words.Relevance(got, "bunyi", Malay)
+	if !slices.Equal(ids(got), []int64{1, 2, 3}) || scores[1].Score != 100 || scores[2].Score != 99 ||
+		scores[3].Score != 96 {
+		t.Errorf("%v %v", ids(got), scores)
+	}
+}
