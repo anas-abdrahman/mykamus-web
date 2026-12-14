@@ -3,11 +3,23 @@ import { type CSSProperties, Fragment, useState } from 'react';
 
 import { favorite, share } from '../lib/actions';
 import { NONE, useStored } from '../lib/storage';
+import { arabicParts } from '../lib/arabicMatch';
 import { ARABIC, type Entry } from '../lib/types';
 import Icon from './Icon';
 
 function Highlight({ text, searchTerm }: { text: string; searchTerm?: string }) {
-    if (!searchTerm || ARABIC.test(searchTerm)) return <>{text}</>;
+    if (!searchTerm) return <>{text}</>;
+    // Arabic is matched without its marks, as it is typed.
+    if (ARABIC.test(searchTerm)) {
+        if (!ARABIC.test(text)) return <>{text}</>;
+        return (
+            <>
+                {arabicParts(text, searchTerm).map((part, index) => (
+                    <Fragment key={index}>{part.found ? <mark>{part.text}</mark> : part.text}</Fragment>
+                ))}
+            </>
+        );
+    }
 
     const pattern = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig');
 
@@ -41,9 +53,13 @@ export default function EntryCard({
             {/* The headword and its other forms on one line, the forms smaller after it. */}
             <div className="entry-head" lang="ar" dir="rtl">
                 <Link className="entry-arabic" href={`/word/${entry.slug}`}>
-                    {entry.arabic}
+                    <Highlight text={entry.arabic} searchTerm={searchTerm} />
                 </Link>
-                {entry.form && <span className="entry-forms">{entry.form}</span>}
+                {entry.form && (
+                    <span className="entry-forms">
+                        <Highlight text={entry.form} searchTerm={searchTerm} />
+                    </span>
+                )}
             </div>
             <dl className="entry-meanings">
                 {entry.malay && (
