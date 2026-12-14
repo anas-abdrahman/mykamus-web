@@ -1,0 +1,359 @@
+// Package phrases tells the dictionary's words from its phrases and sentences, and finds the words a phrase is built
+// on. سَلَام is a word; أَلْقَى تَحِيَّةً أو سَلَاماً (على) is a phrase built on أَلْقَى، تَحِيَّة and سَلَام, and shows how
+// they are used. A phrase stays an entry of its own (its id, links and meanings are kept); it is linked to its words.
+package phrases
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+
+	"app/modules/linguistics/arabic"
+)
+
+// The kinds of entry.
+const (
+	Word   = "word"
+	Phrase = "phrase"
+)
+
+var (
+	// bracketed is a part in brackets: what a verb takes (اِبْتَعَدَ (عن)) or a note.
+	bracketed = regexp.MustCompile(`\([^)]*\)|\[[^\]]*\]`)
+	// presentAfter is the dash before a present or masdar, however spaced (كَتَبَ - يَكْتُبُ، زَلَّ- يَزِلُّ).
+	presentAfter = regexp.MustCompile(`\s*-\s*`)
+	// pluralNote starts a note of the plural after a word: حِينَ ج: أَحْيَان.
+	pluralNote = regexp.MustCompile(`\s(ج|جـ|ج\.|جمع)\s*:.*$`)
+)
+
+// Entry is a dictionary headword.
+type Entry struct {
+	ID       int64
+	Headword string
+}
+
+// segments are the parts of a headword separated by commas, each a list of its Arabic words, without what is in
+// brackets, a plural note, the present and masdar after " - ", and a preposition joined by a tatweel (لِـ، بِـ), which
+// belongs to the word before it. A comma separates spellings of one entry (قَلَعَ، قَلَّعَ).
+func segments(headword string) [][]string {
+	text := pluralNote.ReplaceAllString(bracketed.ReplaceAllString(headword, " "), "")
+	text = presentAfter.Split(text, 2)[0]
+	found := [][]string{}
+	for _, part := range strings.FieldsFunc(text, func(character rune) bool {
+		return character == '،' || character == ',' || character == '؛' || character == '/'
+	}) {
+		segment := []string{}
+		for _, field := range strings.Fields(part) {
+			field = strings.Trim(field, "!?.:؟«»\"'")
+			if field == "" || strings.HasSuffix(field, string(arabic.Tatweel)) || !hasArabicLetter(field) {
+				continue
+			}
+			segment = append(segment, field)
+		}
+		if len(segment) > 0 {
+			found = append(found, segment)
+		}
+	}
+	return found
+}
+
+// words are all the Arabic words of a headword, in order.
+func words(headword string) []string {
+	all := []string{}
+	for _, segment := range segments(headword) {
+		all = append(all, segment...)
+	}
+	return all
+}
+
+func hasArabicLetter(word string) bool {
+	for _, character := range word {
+		if character >= 0x0621 && character <= 0x064A {
+			return true
+		}
+	}
+	return false
+}
+
+// Kind tells a word from a phrase. A headword is a phrase when one of its parts has two words or more that are not
+// particles (أَلْقَى تَحِيَّةً أو سَلَاماً، طَالِبُ العِلْمِ). Spellings of one word (قَلَعَ، قَلَّعَ) and a verb with its
+// preposition (اِبْتَعَدَ (عن)، اِتَّسَعَ لِـ، صَبَّ إلى) are words.
+func (linker *Linker) Kind(headword string) string {
+	for _, segment := range segments(headword) {
+		content := 0
+		for _, one := range segment {
+			if candidate, known := linker.headwordKey(one); !known || !linker.common[candidate] {
+				content++
+			}
+		}
+		if content >= 2 {
+			return Phrase
+		}
+	}
+	return Word
+}
+
+// key is a word by its letters: no marks, each hamza seat alike, ى as ي and ة as ه.
+func key(word string) string {
+	letters := []rune{}
+	for _, character := range arabic.Normal(word) {
+		switch {
+		case arabic.IsMark(character) || character == arabic.Tatweel:
+			continue
+		case character == arabic.HamzaOnAlif || character == arabic.HamzaUnderAlif || character == arabic.AlifMadda:
+			character = arabic.Alif
+		case character == arabic.HamzaOnWaw || character == arabic.HamzaOnYa:
+			character = arabic.Hamza
+		case character == arabic.AlifMaqsura:
+			character = arabic.Ya
+		case character == arabic.TaMarbuta:
+			character = arabic.Heh
+		}
+		letters = append(letters, character)
+	}
+	return string(letters)
+}
+
+// The article, and the letters joined before it or before a word.
+var (
+	article  = string([]rune{arabic.Alif, arabic.Lam})
+	prefixes = []string{string(arabic.Waw), string(arabic.Fa), string(arabic.Ba), string(arabic.Kaf), string(arabic.Lam)}
+)
+
+// keysOf are the ways a word of a phrase may be written as its headword: as it is; without an accusative tanwin's
+// alif (سَلَاماً is سَلَام); without the article (السَّلَام); and without a letter joined before it (وَالسَّلَام، بِسَلَام).
+func keysOf(word string) []string {
+	base := key(word)
+	if strings.ContainsRune(word, arabic.Fathatan) {
+		base = strings.TrimSuffix(base, string(arabic.Alif))
+	}
+	keys := []string{base}
+	add := func(candidate string) {
+		if len([]rune(candidate)) >= 2 && !slices.Contains(keys, candidate) {
+			keys = append(keys, candidate)
+		}
+	}
+	add(strings.TrimPrefix(base, article))
+	for _, prefix := range prefixes {
+		if rest, found := strings.CutPrefix(base, prefix); found {
+			add(rest)
+			add(strings.TrimPrefix(rest, article))
+		}
+	}
+	// لِلـ: the lam joined before an article that lost its alif (لِلسَّلَام).
+	if rest, found := strings.CutPrefix(base, string([]rune{arabic.Lam, arabic.Lam})); found {
+		add(string(arabic.Lam) + rest)
+	}
+	return keys
+}
+
+// Link is a word of the dictionary a phrase is built on.
+type Link struct {
+	WordID   int64
+	Position int
+	Written  string
+}
+
+// Linker finds the words of phrases. Build it once from every entry.
+type Linker struct {
+	words map[string][]word
+	// common are the words that are in too many phrases to say anything of them, mostly particles (في، على، أو).
+	common map[string]bool
+}
+
+type word struct {
+	id      int64
+	written string
+	// verb is set for a headword written as a verb: with its present (حَدَّ - يَحُدُّ) or ending in a fatha (حَدَّ).
+	verb bool
+}
+
+// looksLikeNoun says whether a word of a phrase is written as a noun: with the article, a tanwin, or a case ending of
+// damma or kasra (حَدُّ الأَمَان), which a past verb never has.
+func looksLikeNoun(written string) bool {
+	if strings.HasPrefix(key(written), article) ||
+		strings.ContainsAny(written, string([]rune{arabic.Fathatan, arabic.Dammatan, arabic.Kasratan})) {
+		return true
+	}
+	letters := marksByLetter(written)
+	if len(letters) == 0 {
+		return false
+	}
+	ending := vowelOf(letters[len(letters)-1].marks)
+	return ending == arabic.Damma || ending == arabic.Kasra
+}
+
+// isVerbHeadword says whether a headword is written as a verb.
+func isVerbHeadword(headword string, written string) bool {
+	if strings.Contains(headword, " - ") {
+		return true
+	}
+	letters := marksByLetter(written)
+	return len(letters) > 0 && slices.Equal(letters[len(letters)-1].marks, []rune{arabic.Fatha}) ||
+		len(letters) > 0 && slices.Equal(letters[len(letters)-1].marks, []rune{arabic.Shadda, arabic.Fatha})
+}
+
+// A word in more phrases than this share of them, and than fewestCommon, links nowhere: it is a particle, not the word
+// a phrase is about.
+const (
+	mostCommon   = 0.004
+	fewestCommon = 50
+)
+
+// NewLinker indexes the words of the dictionary, then counts in how many phrases each is, to leave the particles out.
+func NewLinker(entries []Entry) *Linker {
+	linker := &Linker{words: map[string][]word{}, common: map[string]bool{}}
+	// A word is indexed by each spelling it gives (قَلَعَ، قَلَّعَ), once.
+	for _, entry := range entries {
+		parts := segments(entry.Headword)
+		if slices.ContainsFunc(parts, func(segment []string) bool { return len(segment) != 1 }) {
+			continue
+		}
+		indexed := map[string]bool{}
+		for _, segment := range parts {
+			if written := segment[0]; !indexed[key(written)] {
+				indexed[key(written)] = true
+				linker.words[key(written)] = append(linker.words[key(written)],
+					word{entry.ID, written, isVerbHeadword(entry.Headword, written)})
+			}
+		}
+	}
+	phraseCount, uses := 0, map[string]int{}
+	for _, entry := range entries {
+		written := words(entry.Headword)
+		if !slices.ContainsFunc(segments(entry.Headword), func(segment []string) bool { return len(segment) >= 2 }) {
+			continue
+		}
+		phraseCount++
+		seen := map[string]bool{}
+		for _, one := range written {
+			if candidate, known := linker.headwordKey(one); known && !seen[candidate] {
+				seen[candidate] = true
+				uses[candidate]++
+			}
+		}
+	}
+	for candidate, count := range uses {
+		if float64(count) > max(mostCommon*float64(phraseCount), fewestCommon) || len([]rune(candidate)) < 2 {
+			linker.common[candidate] = true
+		}
+	}
+	return linker
+}
+
+// headwordKey is the first way a word of a phrase is written that some headword writes.
+func (linker *Linker) headwordKey(written string) (string, bool) {
+	for _, candidate := range keysOf(written) {
+		if _, known := linker.words[candidate]; known {
+			return candidate, true
+		}
+	}
+	return "", false
+}
+
+// Links finds the words a phrase is built on, in the order they are written. A word written with marks is only linked
+// to headwords whose marks agree; a word that is a particle, or that no headword writes, is left out.
+func (linker *Linker) Links(headword string) []Link {
+	links := []Link{}
+	for position, written := range words(headword) {
+		candidate, known := linker.headwordKey(written)
+		if !known || linker.common[candidate] {
+			continue
+		}
+		agreeing := []word{}
+		for _, one := range linker.words[candidate] {
+			if marksAgree(written, one.written) {
+				agreeing = append(agreeing, one)
+			}
+		}
+		// A word with the article or a tanwin is a noun: of headwords spelt alike, the verbs are not it (حَدُّ الأَمَان
+		// is the noun حَدّ, not the verb حَدَّ).
+		if looksLikeNoun(written) {
+			nouns := slices.DeleteFunc(slices.Clone(agreeing), func(one word) bool { return one.verb })
+			if len(nouns) > 0 {
+				agreeing = nouns
+			}
+		}
+		for _, one := range agreeing {
+			links = append(links, Link{one.id, position, written})
+		}
+	}
+	return links
+}
+
+// marksAgree says whether two spellings of a word could be one word. They are lined up from the end, so an article or a
+// letter joined before one does not matter, and compared letter by letter, the last letter (its case) aside: each mark
+// both write must agree. A spelling without marks agrees with any.
+func marksAgree(first, second string) bool {
+	a, b := withoutTanwinAlif(marksByLetter(first)), withoutTanwinAlif(marksByLetter(second))
+	if len(a) == 0 || len(b) == 0 {
+		return true
+	}
+	// The last letter's vowel is its case, but a shadda there is part of the word: أَلَم is not أَلَمّ.
+	lastA, lastB := a[len(a)-1].marks, b[len(b)-1].marks
+	if len(lastA) > 0 && len(lastB) > 0 && slices.Contains(lastA, arabic.Shadda) != slices.Contains(lastB, arabic.Shadda) {
+		return false
+	}
+	for offset := 0; offset < min(len(a), len(b)); offset++ {
+		// A hamza written on the alif, above or below, is a vowel too: أَسْنَان is not إِسْنَان.
+		characterA, characterB := a[len(a)-1-offset].character, b[len(b)-1-offset].character
+		if isAlifHamza(characterA) && isAlifHamza(characterB) && characterA != characterB {
+			return false
+		}
+	}
+	for offset := 1; offset < min(len(a), len(b)); offset++ {
+		marksA, marksB := a[len(a)-1-offset].marks, b[len(b)-1-offset].marks
+		vowelA, vowelB := vowelOf(marksA), vowelOf(marksB)
+		if vowelA != 0 && vowelB != 0 && vowelA != vowelB {
+			return false
+		}
+		bothMarked := len(marksA) > 0 && len(marksB) > 0
+		if bothMarked && slices.Contains(marksA, arabic.Shadda) != slices.Contains(marksB, arabic.Shadda) {
+			return false
+		}
+	}
+	return true
+}
+
+func isAlifHamza(character rune) bool {
+	return character == arabic.HamzaOnAlif || character == arabic.HamzaUnderAlif || character == arabic.AlifMadda
+}
+
+// withoutTanwinAlif drops the alif written after an accusative tanwin (سَلَاماً), which is no letter of the word.
+func withoutTanwinAlif(marks []letterMarks) []letterMarks {
+	last := len(marks) - 1
+	if last >= 1 && marks[last].character == arabic.Alif && len(marks[last].marks) == 0 &&
+		slices.Contains(marks[last-1].marks, arabic.Fathatan) {
+		return marks[:last]
+	}
+	return marks
+}
+
+// letterMarks is a letter and its marks.
+type letterMarks struct {
+	character rune
+	marks     []rune
+}
+
+func marksByLetter(word string) []letterMarks {
+	letters := []letterMarks{}
+	for _, character := range arabic.Normal(word) {
+		if arabic.IsMark(character) {
+			if len(letters) > 0 {
+				letters[len(letters)-1].marks = append(letters[len(letters)-1].marks, character)
+			}
+			continue
+		}
+		letters = append(letters, letterMarks{character: character})
+	}
+	return letters
+}
+
+func vowelOf(marks []rune) rune {
+	for _, mark := range marks {
+		if arabic.IsVowel(mark) || mark == arabic.Sukun {
+			return mark
+		}
+	}
+	return 0
+}

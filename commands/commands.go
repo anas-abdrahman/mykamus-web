@@ -9,4 +9,5 @@ var All = []laravel.Command{
 	CreateAdmin{},
 	CorrectDictionary{},
 	SuggestBab{},
+	MeasurePhrases{},
 }
