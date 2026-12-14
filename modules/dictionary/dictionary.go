@@ -280,8 +280,9 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 	return entries
 }
 
-// rankArabic ranks the entries an Arabic search meets. A word found only inside another word (سلام in إسلامية) is
-// listed only when nothing better was.
+// rankArabic ranks the entries an Arabic search meets. An entry met only by its other forms and synonyms (شَوْكَة, which
+// lists بَأْس) is listed only when no headword was met, and one met only inside a word (سلام in إسلامية) only when
+// nothing else was.
 func (d *Dictionary) rankArabic(query string) []*Entry {
 	needle := newArabicNeedle(query)
 	if needle.text == "" {
@@ -292,7 +293,7 @@ func (d *Dictionary) rankArabic(query string) []*Entry {
 		entry        *Entry
 	}
 	var hits []hit
-	better := false
+	better, byHeadword := false, false
 	searched := markedLetters(strings.TrimSpace(query))
 	withVowels := hasVowels(searched) && !strings.Contains(strings.TrimSpace(query), " ")
 	for index := range d.entries {
@@ -303,9 +304,13 @@ func (d *Dictionary) rankArabic(query string) []*Entry {
 			}
 			hits = append(hits, hit{tier, len(entry.searchHeadword), entry})
 			better = better || tier < insideWord
+			byHeadword = byHeadword || tier < formsTier
 		}
 	}
-	if better {
+	switch {
+	case byHeadword:
+		hits = slices.DeleteFunc(hits, func(found hit) bool { return found.tier >= formsTier })
+	case better:
 		hits = slices.DeleteFunc(hits, func(found hit) bool { return found.tier == insideWord })
 	}
 	slices.SortFunc(hits, func(a, b hit) int {

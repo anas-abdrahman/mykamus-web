@@ -174,12 +174,18 @@ func TestSearchWithMarks(t *testing.T) {
 		record(3, "لا بأس", models.Content{Arabic: "لاَ بَأْسَ", Malay: "Tidak mengapa"}),
 		record(4, "بؤس", models.Content{Arabic: "بُؤْس", Malay: "Kesengsaraan"}),
 		record(5, "البأس", models.Content{Arabic: "شَدِيدُ البَأْس", Malay: "Sangat kuat"}),
+		record(6, "أرباح مجمدة بأسهم", models.Content{Arabic: "أرباح مجمدة بأسهم", Malay: "Dividen"}),
+		record(7, "شوكة بأس", models.Content{Arabic: "شَوْكَة", Form: "قُوَّة، بَأْس", Malay: "Kekuatan"}),
 	})
 	got, _ := words.Search("بَأْس", Arabic, 0, 10)
 	if !slices.Equal(ids(got), []int64{1, 3, 5}) {
 		t.Errorf("بَأْس: %v", ids(got))
 	}
-	if got, _ := words.Search("بأس", Arabic, 0, 10); len(got) != 4 {
+	// شَوْكَة lists بَأْس among its forms: it is listed only when no headword is بَأْس.
+	if got, _ := words.Search("قوة", Arabic, 0, 10); !slices.Equal(ids(got), []int64{7}) {
+		t.Errorf("by a form alone: %v", ids(got))
+	}
+	if got, _ := words.Search("بأس", Arabic, 0, 10); len(got) != 5 {
 		t.Errorf("بأس without marks: %v", ids(got))
 	}
 }

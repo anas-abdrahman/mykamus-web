@@ -82,7 +82,8 @@ var articles = []string{"وال", "فال", "بال", "كال", "ال", "لل"}
 var joinedLetters = []string{"و", "ف", "ب", "ك", "ل"}
 
 // The tiers of an Arabic search, lower first. A word met in the headword comes before one met only in the entry's other
-// forms and synonyms (سَلَامَة written under لِيَاقَة), and both before a word that only has the search inside it.
+// forms and synonyms (بَأْس written under شَوْكَة), and both before a word that only has the search inside it. The
+// search lists an entry met only by its forms, or only inside a word, when no headword was met.
 const (
 	formsTier  = 4
 	insideWord = 8
@@ -177,9 +178,11 @@ func hasVowels(letters []markedLetter) bool {
 
 // marksFit says whether a word, from its start or after the article or a joined letter, can be the word searched: its
 // letters are the search's and no vowel written on both disagrees. The vowel of the search's last letter is its case
-// and is not compared.
+// and is not compared. A longer word written without marks (بأسهم) cannot be told from another word that starts with
+// the same letters (ب and أسهم), so it does not fit.
 func (needle arabicNeedle) marksFit(searched []markedLetter, word string) bool {
 	letters := markedLetters(word)
+	unmarked := !hasVowels(letters)
 	if len(searched) > 0 && searched[0].letter == arabic.Alif && len(searched) > 1 && searched[1].letter == arabic.Lam {
 		searched = searched[2:]
 	}
@@ -191,7 +194,7 @@ func (needle arabicNeedle) marksFit(searched []markedLetter, word string) bool {
 		}
 	}
 	for _, start := range starts {
-		if start+len(searched) > len(letters) {
+		if start+len(searched) > len(letters) || unmarked && start+len(searched) < len(letters) {
 			continue
 		}
 		fits := true
