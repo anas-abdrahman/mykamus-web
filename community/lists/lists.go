@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/community"
+	"app/community/access"
 	"app/community/corrections"
 )
 
@@ -111,7 +112,7 @@ func Create(ctx context.Context, viewer community.Viewer, title, description str
 	if err != nil {
 		return "", err
 	}
-	if err := corrections.MayTakePart(ctx, viewer); err != nil {
+	if err := access.MayTakePart(ctx, viewer); err != nil {
 		return "", err
 	}
 	mine, err := Mine(ctx, viewer.ID)
@@ -143,7 +144,7 @@ func Rename(ctx context.Context, viewer community.Viewer, code, title, descripti
 	if err != nil {
 		return err
 	}
-	if err := corrections.MayTakePart(ctx, viewer); err != nil {
+	if err := access.MayTakePart(ctx, viewer); err != nil {
 		return err
 	}
 	return own(ctx, viewer, code, func(ctx context.Context, list List) error {
@@ -154,7 +155,7 @@ func Rename(ctx context.Context, viewer community.Viewer, code, title, descripti
 
 // Add puts a word at the end of a list. Adding a word it already has does nothing.
 func Add(ctx context.Context, viewer community.Viewer, code string, entryID int64) error {
-	if err := corrections.MayTakePart(ctx, viewer); err != nil {
+	if err := access.MayTakePart(ctx, viewer); err != nil {
 		return err
 	}
 	return own(ctx, viewer, code, func(ctx context.Context, list List) error {

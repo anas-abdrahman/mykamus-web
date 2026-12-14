@@ -38,7 +38,7 @@ func join(t *testing.T, client *laraveltest.Client, handle string) (*laraveltest
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := corrections.Accept(client.Context(), rules.Viewer{ID: user.ID}); err != nil {
+	if err := access.Accept(client.Context(), rules.Viewer{ID: user.ID}); err != nil {
 		t.Fatal(err)
 	}
 	return client.NewBrowser().ActingAs(&user), user.ID

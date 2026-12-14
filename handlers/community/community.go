@@ -63,7 +63,7 @@ func signedPage(r *web.Request, next web.Next, locale string) *web.Response {
 		accepted := user.IsStaff()
 		if !accepted {
 			var err error
-			if accepted, err = corrections.Accepted(r, user.ID); err != nil {
+			if accepted, err = access.Accepted(r, user.ID); err != nil {
 				return web.Fail(err)
 			}
 		}
@@ -141,7 +141,7 @@ func Terms(*web.Request) *web.Response {
 
 // AcceptTerms records that the signed-in member agrees.
 func AcceptTerms(r *web.Request) *web.Response {
-	return member(r, func(viewer rules.Viewer) error { return corrections.Accept(r, viewer) })
+	return member(r, func(viewer rules.Viewer) error { return access.Accept(r, viewer) })
 }
 
 // ReportForm says what is wrong with a suggestion.
