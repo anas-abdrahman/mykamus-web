@@ -38,14 +38,13 @@ export default function EntryCard({
 
     return (
         <article className="card entry" style={{ '--i': index } as CSSProperties}>
-            <Link className="entry-arabic" href={`/word/${entry.slug}`} lang="ar" dir="rtl">
-                {entry.arabic}
-            </Link>
-            {entry.form && (
-                <p className="entry-forms" lang="ar" dir="rtl">
-                    {entry.form}
-                </p>
-            )}
+            {/* The headword and its other forms on one line, the forms smaller after it. */}
+            <div className="entry-head" lang="ar" dir="rtl">
+                <Link className="entry-arabic" href={`/word/${entry.slug}`}>
+                    {entry.arabic}
+                </Link>
+                {entry.form && <span className="entry-forms">{entry.form}</span>}
+            </div>
             <dl className="entry-meanings">
                 {entry.malay && (
                     <div>

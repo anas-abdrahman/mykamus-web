@@ -499,8 +499,13 @@ main {
     animation: rise 0.4s both;
     animation-delay: calc(var(--i, 0)*30ms);
 }
+.entry-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+}
 .entry-arabic {
-    display: block;
     color: var(--text);
     font:
         400 calc(1.6rem * var(--ts)) / 1.6 Amiri,
@@ -508,10 +513,9 @@ main {
     overflow-wrap: anywhere;
 }
 .entry-forms {
-    margin: 0 0 4px;
     color: var(--muted);
     font:
-        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        400 calc(1.15rem * var(--ts)) / 1.6 Amiri,
         serif;
 }
 .entry-meanings {
