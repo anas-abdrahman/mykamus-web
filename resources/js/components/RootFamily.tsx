@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { type Entry } from '../lib/types';
+import RootColoured, { LetterKey } from './RootColoured';
 
 export type Family = { root: string; members: { label: string; mizan?: string; word: Entry }[]; total: number };
 
@@ -10,7 +11,7 @@ const FIRST = 8;
 
 type Member = Family['members'][number];
 
-function Row({ member, current }: { member: Member; current: boolean }) {
+function Row({ member, current, root }: { member: Member; current: boolean; root: string }) {
     // A heard pattern says "wazan X, boleh jadi …": the kind is a guess, so it is shown apart from the mizan.
     const guess = member.label.includes('boleh jadi');
     const kind = guess ? member.label.replace(/^wazan [^,]+, /, '') : member.label.replace(/^kata kerja /, '');
@@ -19,7 +20,7 @@ function Row({ member, current }: { member: Member; current: boolean }) {
         <li aria-current={current || undefined}>
             <Link href={`/word/${member.word.slug}`}>
                 <span className="family-word" lang="ar" dir="rtl">
-                    {member.word.arabic}
+                    <RootColoured text={member.word.arabic} root={root} />
                 </span>
                 <span className="family-meaning">{member.word.malay}</span>
                 <span className="family-tags">
@@ -52,7 +53,12 @@ export default function RootFamily({ family, current }: { family: Family; curren
                     <h3>Kata kerja</h3>
                     <ul>
                         {verbs.map((member) => (
-                            <Row key={member.word.id} member={member} current={member.word.id === current} />
+                            <Row
+                                key={member.word.id}
+                                member={member}
+                                current={member.word.id === current}
+                                root={family.root}
+                            />
                         ))}
                     </ul>
                 </>
@@ -62,7 +68,12 @@ export default function RootFamily({ family, current }: { family: Family; curren
                     <h3>Kata nama</h3>
                     <ul>
                         {shownNouns.map((member) => (
-                            <Row key={member.word.id} member={member} current={member.word.id === current} />
+                            <Row
+                                key={member.word.id}
+                                member={member}
+                                current={member.word.id === current}
+                                root={family.root}
+                            />
                         ))}
                     </ul>
                     {nouns.length > FIRST && (
@@ -72,6 +83,7 @@ export default function RootFamily({ family, current }: { family: Family; curren
                     )}
                 </>
             )}
+            <LetterKey />
             <p className="tasrif-hint">
                 Jenis bertanda &ldquo;boleh jadi&rdquo; diteka daripada wazan; wazannya pasti, jenisnya belum.
             </p>

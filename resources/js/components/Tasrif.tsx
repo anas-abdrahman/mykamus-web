@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { type Declension, type Tasrif, type TasrifCell, type TasrifNote } from '../lib/types';
+import RootColoured, { LetterKey } from './RootColoured';
 
 const kindNames: Record<string, string> = {
     salim: 'Sahih salim',
@@ -22,7 +23,7 @@ const groups: { name: string; keys: string[] }[] = [
 type Column = { name: string; cells: TasrifCell[] };
 
 /** One table: a row per person, a column per form, the persons grouped. Persons no column has are left out. */
-function PersonTable({ columns }: { columns: Column[] }) {
+function PersonTable({ columns, root }: { columns: Column[]; root?: string }) {
     const byKey = columns.map((column) => new Map(column.cells.map((cell) => [cell.person.key, cell])));
     const personOf = (key: string) => byKey.find((cells) => cells.has(key))?.get(key)?.person.arabic;
 
@@ -48,7 +49,9 @@ function PersonTable({ columns }: { columns: Column[] }) {
                                 <tr key={key}>
                                     <th scope="row">{personOf(key)}</th>
                                     {byKey.map((cells, index) => (
-                                        <td key={columns[index].name}>{cells.get(key)?.text ?? ''}</td>
+                                        <td key={columns[index].name}>
+                                            <RootColoured text={cells.get(key)?.text ?? ''} root={root} />
+                                        </td>
                                     ))}
                                 </tr>
                             ))}
@@ -61,19 +64,19 @@ function PersonTable({ columns }: { columns: Column[] }) {
 }
 
 /** A labelled word, Arabic large. */
-function Fact({ label, text }: { label: string; text: string }) {
+function Fact({ label, text, root }: { label: string; text: string; root?: string }) {
     if (!text) return null;
     return (
         <div className="tasrif-fact">
             <span>{label}</span>
             <b lang="ar" dir="rtl">
-                {text}
+                <RootColoured text={text} root={root} />
             </b>
         </div>
     );
 }
 
-function DeclensionTable({ active, passive }: { active?: Declension; passive?: Declension }) {
+function DeclensionTable({ active, passive, root }: { active?: Declension; passive?: Declension; root?: string }) {
     const rows = [
         ['Ism fa‘il', active],
         ['Ism maf‘ul', passive],
@@ -109,7 +112,7 @@ function DeclensionTable({ active, passive }: { active?: Declension; passive?: D
                                 <th scope="row">{name}</th>
                                 {rows.map(([rowName, forms]) => (
                                     <td key={rowName} lang="ar" dir="rtl">
-                                        {forms[key]}
+                                        <RootColoured text={forms[key]} root={root} />
                                     </td>
                                 ))}
                             </tr>
@@ -157,6 +160,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
             show: hasActive,
             body: () => (
                 <PersonTable
+                    root={tasrif.root}
                     columns={[
                         { name: 'الماضي', cells: tasrif.past },
                         { name: 'المضارع', cells: tasrif.present },
@@ -171,6 +175,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
             show: hasActive,
             body: () => (
                 <PersonTable
+                    root={tasrif.root}
                     columns={[
                         { name: 'لَنْ', cells: tasrif.subjunctive },
                         { name: 'لَمْ', cells: tasrif.jussive },
@@ -189,6 +194,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                         Majhul hanya bagi kata kerja yang menerima objek (fi&lsquo;il muta&lsquo;addi).
                     </p>
                     <PersonTable
+                        root={tasrif.root}
                         columns={[
                             { name: 'الماضي', cells: tasrif.passive_past },
                             { name: 'المضارع', cells: tasrif.passive_present },
@@ -208,6 +214,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                             Selalunya selepas lam sumpah: لَيَفْعَلَنَّ. Nun ringan tiada bagi dua orang dan jamak perempuan.
                         </p>
                         <PersonTable
+                            root={tasrif.root}
                             columns={[
                                 { name: 'المضارع (ثقيلة)', cells: emphatic.present },
                                 { name: 'المضارع (خفيفة)', cells: emphatic.present_light },
@@ -225,19 +232,23 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
             body: () => (
                 <>
                     <div className="tasrif-facts">
-                        <Fact label="Ism fa‘il" text={tasrif.active} />
-                        <Fact label="Ism maf‘ul" text={tasrif.passive} />
-                        <Fact label="Masdar" text={tasrif.noun} />
-                        <Fact label="Masdar mimi" text={tasrif.mimi_masdar ?? ''} />
-                        <Fact label="Ism makan / zaman" text={tasrif.place} />
-                        <Fact label="Ism marrah" text={tasrif.instance} />
-                        <Fact label="Ism hai‘ah" text={tasrif.manner} />
+                        <Fact root={tasrif.root} label="Ism fa‘il" text={tasrif.active} />
+                        <Fact root={tasrif.root} label="Ism maf‘ul" text={tasrif.passive} />
+                        <Fact root={tasrif.root} label="Masdar" text={tasrif.noun} />
+                        <Fact root={tasrif.root} label="Masdar mimi" text={tasrif.mimi_masdar ?? ''} />
+                        <Fact root={tasrif.root} label="Ism makan / zaman" text={tasrif.place} />
+                        <Fact root={tasrif.root} label="Ism marrah" text={tasrif.instance} />
+                        <Fact root={tasrif.root} label="Ism hai‘ah" text={tasrif.manner} />
                         <Fact
                             label="Ism tafdil"
                             text={[tasrif.elative, tasrif.elative_feminine].filter(Boolean).join(' · ')}
                         />
                         {tasrif.wonder && (
-                            <Fact label="Ta‘ajjub" text={`${tasrif.wonder.first} · ${tasrif.wonder.second}`} />
+                            <Fact
+                                root={tasrif.root}
+                                label="Ta‘ajjub"
+                                text={`${tasrif.wonder.first} · ${tasrif.wonder.second}`}
+                            />
                         )}
                     </div>
                     {!tasrif.noun && hasActive && (
@@ -248,7 +259,7 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                             Ism tafdil dan ta&lsquo;ajjub hanya bagi makna yang boleh lebih atau kurang.
                         </p>
                     )}
-                    <DeclensionTable active={tasrif.active_forms} passive={tasrif.passive_forms} />
+                    <DeclensionTable active={tasrif.active_forms} passive={tasrif.passive_forms} root={tasrif.root} />
                 </>
             ),
         },
@@ -303,11 +314,13 @@ export default function TasrifCard({ tasrif }: { tasrif: Tasrif }) {
                     {tasrif.line.map((part) => (
                         <span key={part.name} title={part.name}>
                             {part.lead && <small>{part.lead} </small>}
-                            {part.text}{' '}
+                            <RootColoured text={part.text} root={tasrif.root} />{' '}
                         </span>
                     ))}
                 </p>
             )}
+
+            <LetterKey />
 
             <nav className="tasrif-tabs" aria-label="Bahagian tasrif">
                 {shown.map((tab) => (

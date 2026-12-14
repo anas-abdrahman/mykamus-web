@@ -2814,3 +2814,24 @@ main.wide,
         cursor: pointer;
     }
 }
+
+/* Root letters in red, added letters in green, a root letter that changed underlined. */
+.letter-root {
+    color: #c62828;
+}
+.letter-added {
+    color: #1b7f3b;
+}
+.letter-changed {
+    color: #c62828;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.35em;
+}
+.letter-key {
+    margin: 10px 2px 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.letter-key span {
+    font-weight: 700;
+}
