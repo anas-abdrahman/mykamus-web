@@ -113,6 +113,9 @@ type Table struct {
 	Subjunctive []Cell `json:"subjunctive"`
 	Jussive     []Cell `json:"jussive"`
 	Prohibition []Cell `json:"prohibition"`
+	// PassivePast and PassivePresent are the passive (majhul): كُتِبَ، يُكْتَبُ. Empty for form 7, which has none.
+	PassivePast    []Cell `json:"passive_past"`
+	PassivePresent []Cell `json:"passive_present"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
 	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
 	// depends on a root letter the dictionary does not show.
@@ -444,6 +447,12 @@ func Conjugate(verb Verb) (Table, error) {
 		}
 	}
 	verb.addMoods(&table)
+	table.PassivePast, table.PassivePresent = verb.conjugatePassive()
+	for _, cells := range [][]Cell{table.PassivePast, table.PassivePresent} {
+		for index := range cells {
+			cells[index].Text = spellWord(cells[index].Text)
+		}
+	}
 	table.Active = spellWord(table.Active)
 	table.Passive = spellWord(table.Passive)
 	table.Noun = spellWord(table.Noun)

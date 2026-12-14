@@ -46,6 +46,8 @@ export type Tasrif = {
     subjunctive: TasrifCell[];
     jussive: TasrifCell[];
     prohibition: TasrifCell[];
+    passive_past: TasrifCell[];
+    passive_present: TasrifCell[];
     active: string;
     passive: string;
     noun: string;

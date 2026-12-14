@@ -139,6 +139,33 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                     </tbody>
                 </table>
             </div>
+            {tasrif.passive_past.length > 0 && (
+                <>
+                    <p className="tasrif-about">
+                        Passive (majhul): only for a verb that takes an object (fi&lsquo;il muta&lsquo;addi).
+                    </p>
+                    <div className="tasrif-scroll">
+                        <table lang="ar" dir="rtl">
+                            <thead>
+                                <tr>
+                                    <th scope="col">الضمير</th>
+                                    <th scope="col">الماضي المجهول</th>
+                                    <th scope="col">المضارع المجهول</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tasrif.passive_past.map((cell, index) => (
+                                    <tr key={cell.person.key}>
+                                        <th scope="row">{cell.person.arabic}</th>
+                                        <td>{cell.text}</td>
+                                        <td>{tasrif.passive_present[index]?.text}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
             <dl className="tasrif-nouns">
                 {nouns.map(([name, text]) => (
                     <div key={name}>

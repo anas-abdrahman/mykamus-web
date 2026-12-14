@@ -79,6 +79,9 @@ func TestTasrifOfAVerb(t *testing.T) {
 	if subjunctive, jussive, prohibition := list(table["subjunctive"]), list(table["jussive"]), list(table["prohibition"]); len(subjunctive) != 14 || len(jussive) != 14 || len(prohibition) != 6 {
 		t.Errorf("%d subjunctive, %d jussive and %d prohibition forms", len(subjunctive), len(jussive), len(prohibition))
 	}
+	if form := table["form"].(float64); form != 7 && len(list(table["passive_past"])) != 14 {
+		t.Errorf("%d passive past forms", len(list(table["passive_past"])))
+	}
 	if table["root"] == "" || table["active"] == "" {
 		t.Errorf("root or participle missing: %v", table)
 	}
