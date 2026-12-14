@@ -10,4 +10,5 @@ var All = []laravel.Command{
 	CorrectDictionary{},
 	SuggestBab{},
 	&MeasurePhrases{},
+	&GroupSenses{},
 }
