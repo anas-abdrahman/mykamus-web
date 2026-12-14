@@ -105,3 +105,16 @@ func TestLessMarked(t *testing.T) {
 		t.Errorf("%+v", groups)
 	}
 }
+
+func TestMergeMeanings(t *testing.T) {
+	for _, check := range []struct{ first, second, want string }{
+		{"Kebuntuan", "Kebuntuan; Kepadatan, Kemacetan", "Kebuntuan; Kepadatan, Kemacetan"},
+		{"Hiasan", "hiasan, Perhiasan", "Hiasan; Perhiasan"},
+		{"Ilmu, Pengetahuan", "Pengetahuan", "Ilmu, Pengetahuan"},
+		{"", "Emas", "Emas"},
+	} {
+		if got := MergeMeanings(check.first, check.second); got != check.want {
+			t.Errorf("%q + %q = %q, want %q", check.first, check.second, got, check.want)
+		}
+	}
+}

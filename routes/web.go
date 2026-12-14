@@ -135,6 +135,10 @@ func staff(route *routing.Router) {
 	signedIn.Get("/bab", admin.BabReview)
 	signedIn.Post("/bab/{id}", admin.ChooseBab)
 	signedIn.Get("/tasrif", admin.TasrifProblems)
+	signedIn.Get("/senses", admin.Senses)
+	signedIn.Post("/senses/{id}/keep", admin.KeepSenses)
+	signedIn.Post("/senses/{id}/separate", admin.SeparateSense)
+	signedIn.Post("/senses/{id}/merge", admin.MergeSense)
 	signedIn.Get("/reports", admin.Reports)
 	signedIn.Post("/reports/{id}/resolve", admin.ResolveReport)
 }
