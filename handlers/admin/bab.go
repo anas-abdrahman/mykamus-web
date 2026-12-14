@@ -71,7 +71,7 @@ func BabReview(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	report := babguess.Review(entriesOf(words))
+	report := services.From(r).BabReviews.Review(words, func() []babguess.Entry { return entriesOf(words) })
 	withDrafts, err := editorial.EntriesWithDrafts(r)
 	if err != nil {
 		return web.Fail(err)

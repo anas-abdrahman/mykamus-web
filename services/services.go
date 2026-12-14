@@ -12,6 +12,7 @@ import (
 	"app/modules/dictionary/ogimage"
 	"app/modules/integrations/claude"
 	"app/modules/integrations/firebase"
+	"app/modules/linguistics/arabic/babguess"
 )
 
 // Services is what the application builds once and shares.
@@ -27,6 +28,8 @@ type Services struct {
 	// WordLists opens the word lists users share by a link. It is separate from Community: opening it
 	// does not open suggestions or votes.
 	WordLists bool
+	// BabReviews keeps the bab suggestions of the admin's review screen until the dictionary changes.
+	BabReviews *babguess.Cache
 	// Tasrif shows a verb's conjugation, made by the rules of package sarf, on its page. Off until a teacher has
 	// checked the rules.
 	Tasrif bool
@@ -67,6 +70,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Community:    env.Bool("COMMUNITY_ENABLED", false),
 		WordLists:    env.Bool("WORD_LISTS_ENABLED", false),
 		Tasrif:       env.Bool("TASRIF_ENABLED", false),
+		BabReviews:   &babguess.Cache{},
 		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
 		SignIn: SignIn{
 			ProjectID:  project,

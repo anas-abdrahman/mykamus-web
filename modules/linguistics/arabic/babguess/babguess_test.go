@@ -181,3 +181,23 @@ func TestCalibrationSoftensWithoutReordering(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCacheReviewsEachDictionaryOnce(t *testing.T) {
+	type dictionary struct{ name string }
+	first, second := &dictionary{"first"}, &dictionary{"second"}
+	reviews := 0
+	entriesOf := func() []Entry {
+		reviews++
+		return []Entry{{1, "كَتَبَ - يَكْتُبُ", "menulis"}, {2, "شَكَرَ", "berterima kasih"}}
+	}
+	cache := &Cache{}
+	cache.Review(first, entriesOf)
+	cache.Review(first, entriesOf)
+	if reviews != 1 {
+		t.Errorf("the same dictionary was reviewed %d times", reviews)
+	}
+	report := cache.Review(second, entriesOf)
+	if reviews != 2 || report.Known != 1 {
+		t.Errorf("a new dictionary: %d reviews, %d known verbs", reviews, report.Known)
+	}
+}

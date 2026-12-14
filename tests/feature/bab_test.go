@@ -112,6 +112,19 @@ func TestAnAdminChoosesTheBabOfAVerb(t *testing.T) {
 	if got := headwordOf(t, client, help); got != "نَجَدَ - يَنْجُدُ" {
 		t.Errorf("published headword %s", got)
 	}
+	// The list is worked out again for the new dictionary: the published verb is gone from it, the draft is marked.
+	again := browser.Get("/admin/bab?source=model")
+	want(t, 200, again.Status, again.Body)
+	for _, line := range list(props(t, again.Body, "admin/Bab")["lines"]) {
+		row := line.(map[string]any)
+		id := int64(row["id"].(float64))
+		if id == help {
+			t.Error("a published verb is still listed")
+		}
+		if id == thank && row["has_draft"] != true {
+			t.Error("the verb with a draft is not marked")
+		}
+	}
 
 	// A present the rules do not allow, or an entry that already gives its present, changes nothing.
 	browser.PostJSON(fmt.Sprintf("/admin/bab/%d", good), map[string]any{"vowel": "fatha", "publish": true})
