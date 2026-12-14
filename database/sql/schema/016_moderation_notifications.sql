@@ -1,8 +1,10 @@
 -- Reports about what members wrote. Reports about dictionary entries, which need no account, stay in knowledge.reports.
 CREATE TABLE moderation.reports (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    content_id  bigint NOT NULL REFERENCES community.contents (id) ON DELETE CASCADE,
-    reporter_id bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
+    content_id  bigint NOT NULL REFERENCES community.contents (id),
+    reporter_id bigint NOT NULL REFERENCES identity.users (id),
+    -- What the text said when it was reported, whatever happens to it afterwards.
+    snapshot    text NOT NULL,
     reason      text NOT NULL CHECK (reason IN ('spam', 'abuse', 'wrong', 'copyright', 'other')),
     details     text NOT NULL DEFAULT '' CHECK (char_length(details) <= 1000),
     status      text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'actioned', 'dismissed')),
@@ -11,6 +13,12 @@ CREATE TABLE moderation.reports (
 );
 CREATE UNIQUE INDEX reports_one_open ON moderation.reports (content_id, reporter_id) WHERE status = 'open';
 CREATE INDEX reports_queue ON moderation.reports (created_at) WHERE status = 'open';
+
+-- A moderator reaches a text they could not otherwise read only while there is something to decide about it.
+CREATE OR REPLACE FUNCTION moderation.may_review(content bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (SELECT 1 FROM moderation.reports r WHERE r.content_id = content AND r.status = 'open')
+        OR EXISTS (SELECT 1 FROM community.contents c WHERE c.id = content AND c.status = 'removed')
+$$;
 
 -- A suspended account can read, and nothing else, until the time given.
 CREATE TABLE moderation.suspensions (
@@ -48,10 +56,9 @@ CREATE TABLE notifications.notifications (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id    bigint NOT NULL REFERENCES identity.users (id) ON DELETE CASCADE,
     kind       text NOT NULL CHECK (kind IN
-        ('answer', 'comment', 'mention', 'follow', 'accepted', 'verified', 'proposal_reviewed', 'course', 'enrolled', 'achievement')),
+        ('answer', 'comment', 'mention', 'follow', 'accepted', 'verified', 'proposal_reviewed', 'achievement')),
     actor_id   bigint REFERENCES identity.users (id) ON DELETE CASCADE,
     content_id bigint REFERENCES community.contents (id) ON DELETE CASCADE,
-    course_id  bigint REFERENCES learning.courses (id) ON DELETE CASCADE,
     read_at    timestamptz,
     created_at timestamptz NOT NULL DEFAULT now()
 );

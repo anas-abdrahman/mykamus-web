@@ -6,16 +6,18 @@ The Arabic–Malay–English dictionary: website, public API and the admin where
 
 ## Layout
 
-New domain code goes in its module under `modules/`; `database`, `models`, `routes`, `services` are shared.
+The layout is Laravel for Go's own (see its directory structure doc): packages at the root, one for each kind of thing.
 
 | Path | Holds |
 | --- | --- |
 | `routes` | Which address reaches which handler. Public pages have no session or cookies |
-| `handlers` | HTTP only: read the request, call the domain, answer |
-| `modules/dictionary` | Reading and writing entries, search, import; `corrections`: draft, review, publish |
-| `modules/learning` | `assessment` (quizzes, attempts), `progress` (lessons, streaks, review cards), courses |
-| `modules/community` | Accounts and roles, questions and articles, reference knowledge, moderation, notifications |
-| `modules/assistant` | Asks Claude for suggestions, for staff only |
+| `handlers` | HTTP only, one package per resource with `Index`, `Show`, `Store`, `Update`, `Destroy` |
+| `policies` | Who may use a route; the rules themselves are also checked in `community` |
+| `actions` | The life of a correction: draft, review, publish (business rules) |
+| `dictionary` | Reading and writing entries, search, import |
+| `assessment`, `progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
+| `community` | Accounts and roles, what members write, reference knowledge, moderation, notifications |
+| `assistant` | Asks Claude for suggestions, for staff only |
 | `ogimage` | The share pictures |
 | `models`, `database` | Data and migrations. Never edit a migration that has been deployed |
 | `resources/js` | Pages and components (public in English, admin in Malay) |

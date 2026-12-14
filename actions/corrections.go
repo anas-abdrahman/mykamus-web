@@ -1,5 +1,5 @@
-// Package corrections is the life of a change to the dictionary: written as a draft, reviewed, then published.
-package corrections
+// Package actions is the life of a change to the dictionary: written as a draft, reviewed, then published.
+package actions
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/queries"
+	"app/dictionary"
 	"app/models"
-	"app/modules/dictionary"
 	"app/repository"
 	"app/services"
 )

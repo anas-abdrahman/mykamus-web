@@ -11,12 +11,12 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/assessment"
 	"app/database/factories"
 	"app/database/queries"
+	"app/dictionary"
 	"app/models"
-	"app/modules/dictionary"
-	"app/modules/learning/assessment"
-	"app/modules/learning/progress"
+	"app/progress"
 	"app/repository"
 )
 
@@ -321,8 +321,8 @@ func TestLinguisticsAndReferences(t *testing.T) {
 	}
 
 	source := id(w.q.CreateSource(w.ctx, queries.CreateSourceParams{Kind: "dictionary", Title: "المعجم الوسيط"}))
-	w.ok(w.q.CreateCitation(w.ctx, queries.CreateCitationParams{SourceID: source, EntryID: 1, Locator: "m/s 775"}))
-	if cited := must[[]queries.ListCitationsRow](t)(w.q.ListCitations(w.ctx, 1)); len(cited) != 1 {
+	w.ok(w.q.CreateCitation(w.ctx, queries.CreateCitationParams{SourceID: source, EntryID: repository.ID(1), Locator: "m/s 775"}))
+	if cited := must[[]queries.ListCitationsRow](t)(w.q.ListCitations(w.ctx, repository.ID(1))); len(cited) != 1 {
 		t.Errorf("citations = %+v", cited)
 	}
 	contributor := id(w.q.CreateContributor(w.ctx, queries.CreateContributorParams{Name: "Cikgu"}))

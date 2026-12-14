@@ -5,7 +5,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/modules/dictionary"
+	"app/dictionary"
 )
 
 // SeedFile is the dictionary a new database starts with.

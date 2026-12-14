@@ -14,8 +14,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/dictionary"
 	"app/models"
-	"app/modules/dictionary"
 	"app/repository"
 	"app/services"
 )

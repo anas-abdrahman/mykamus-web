@@ -8,8 +8,8 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
-	"app/modules/assistant"
-	"app/modules/dictionary"
+	"app/assistant"
+	"app/dictionary"
 	"app/ogimage"
 )
 
@@ -21,6 +21,8 @@ type Services struct {
 	Umami    Umami
 	// Assistant proposes what an entry is missing, to staff only; switched off without a key.
 	Assistant *assistant.Assistant
+	// Community opens the community API; it stays closed until the site is ready for members.
+	Community bool
 	// SeedPassword is the password of the local test staff; empty everywhere else.
 	SeedPassword string
 }
@@ -38,6 +40,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	return Services{
 		Dictionary:   &dictionary.Published{},
 		Assistant:    assistant.New(env.String("ANTHROPIC_API_KEY", "")),
+		Community:    env.Bool("COMMUNITY_ENABLED", false),
 		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
 		Pictures: sync.OnceValues(func() (*ogimage.Drawer, error) {
 			return ogimage.New(public)

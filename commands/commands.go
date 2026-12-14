@@ -7,4 +7,5 @@ import laravel "go.laravel.com"
 var All = []laravel.Command{
 	ImportDictionary{},
 	CreateAdmin{},
+	CorrectDictionary{},
 }

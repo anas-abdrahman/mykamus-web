@@ -11,9 +11,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/assistant"
 	"app/database/queries"
 	"app/models"
-	"app/modules/assistant"
 	"app/repository"
 	"app/services"
 )

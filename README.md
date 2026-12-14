@@ -34,6 +34,20 @@ With `ANTHROPIC_API_KEY` set, staff get a "Minta cadangan AI" button on the entr
 word type, root, plural and examples. Each use is billed to that key, at most 200 a day. A suggestion is only shown
 and recorded in `ai.suggestions`; a person copies what is right into a draft. Without the key the button is hidden.
 
+## Community API (off by default)
+
+`COMMUNITY_ENABLED=true` opens `/api/v1/community`: accounts and bearer tokens (`POST /accounts`, `POST /tokens`),
+questions, answers, comments, articles, votes, bookmarks, groups, follows, notifications, reports and moderation,
+sources, verification, proposals and reference knowledge. `routes/api.go` lists every address. There are no screens
+for it yet.
+
+The rules that must not break:
+
+- What a viewer may read is one function in the database, `community.can_view`; lists and single reads use it.
+- Members' and AI texts are `community` content. Only a proposal another editor accepted becomes `reference`.
+- Published texts, reports and the audit log are never erased; the author deletes, a moderator removes.
+- Deleting an account (`DELETE /account`) empties the personal data and keeps what others rely on, unsigned.
+
 ## Checks
 
 ```sh

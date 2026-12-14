@@ -12,9 +12,37 @@ import (
 	"github.com/google/uuid"
 )
 
+type AccessPermission struct {
+	Code        string `json:"code"`
+	Description string `json:"description"`
+}
+
 type AccessRole struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
+}
+
+type AccessRolePermission struct {
+	RoleCode       string `json:"role_code"`
+	PermissionCode string `json:"permission_code"`
+}
+
+type AccessUserExpertise struct {
+	UserID int64  `json:"user_id"`
+	Topic  string `json:"topic"`
+}
+
+type AccessUserRole struct {
+	UserID    int64         `json:"user_id"`
+	RoleCode  string        `json:"role_code"`
+	GrantedBy sql.NullInt64 `json:"granted_by"`
+	GrantedAt time.Time     `json:"granted_at"`
+}
+
+type AnalyticsContentView struct {
+	ContentID int64     `json:"content_id"`
+	Day       time.Time `json:"day"`
+	Views     int32     `json:"views"`
 }
 
 type AssessmentAcceptedAnswer struct {
@@ -133,12 +161,86 @@ type AssistantSuggestion struct {
 	CreatedAt    time.Time       `json:"created_at"`
 }
 
+type CommunityActivity struct {
+	ID        int64         `json:"id"`
+	ActorID   int64         `json:"actor_id"`
+	Verb      string        `json:"verb"`
+	ContentID sql.NullInt64 `json:"content_id"`
+	GroupID   sql.NullInt64 `json:"group_id"`
+	CreatedAt time.Time     `json:"created_at"`
+}
+
+type CommunityContent struct {
+	ID            int64         `json:"id"`
+	PublicID      uuid.UUID     `json:"public_id"`
+	Kind          string        `json:"kind"`
+	AuthorID      int64         `json:"author_id"`
+	RootID        sql.NullInt64 `json:"root_id"`
+	GroupID       sql.NullInt64 `json:"group_id"`
+	LanguageCode  string        `json:"language_code"`
+	TranslationOf sql.NullInt64 `json:"translation_of"`
+	Topic         string        `json:"topic"`
+	Title         string        `json:"title"`
+	Body          string        `json:"body"`
+	Visibility    string        `json:"visibility"`
+	Status        string        `json:"status"`
+	Normalized    string        `json:"normalized"`
+	PublishedAt   sql.NullTime  `json:"published_at"`
+	CreatedAt     time.Time     `json:"created_at"`
+	UpdatedAt     time.Time     `json:"updated_at"`
+}
+
+type CommunityContentRevision struct {
+	ID        int64     `json:"id"`
+	ContentID int64     `json:"content_id"`
+	Title     string    `json:"title"`
+	Body      string    `json:"body"`
+	EditedBy  int64     `json:"edited_by"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type CommunityGroup struct {
+	ID           int64     `json:"id"`
+	PublicID     uuid.UUID `json:"public_id"`
+	Slug         string    `json:"slug"`
+	Name         string    `json:"name"`
+	Description  string    `json:"description"`
+	LanguageCode string    `json:"language_code"`
+	Kind         string    `json:"kind"`
+	Visibility   string    `json:"visibility"`
+	OwnerID      int64     `json:"owner_id"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type CommunityGroupMember struct {
+	GroupID  int64     `json:"group_id"`
+	UserID   int64     `json:"user_id"`
+	Role     string    `json:"role"`
+	Status   string    `json:"status"`
+	JoinedAt time.Time `json:"joined_at"`
+}
+
+type CommunityProfile struct {
+	UserID      int64         `json:"user_id"`
+	Handle      string        `json:"handle"`
+	DisplayName string        `json:"display_name"`
+	Bio         string        `json:"bio"`
+	AvatarID    sql.NullInt64 `json:"avatar_id"`
+	CreatedAt   time.Time     `json:"created_at"`
+	UpdatedAt   time.Time     `json:"updated_at"`
+}
+
 type CorpusExample struct {
-	ID       int64         `json:"id"`
-	EntryID  sql.NullInt64 `json:"entry_id"`
-	SenseID  sql.NullInt64 `json:"sense_id"`
-	Position int16         `json:"position"`
-	AudioID  sql.NullInt64 `json:"audio_id"`
+	ID           int64         `json:"id"`
+	EntryID      sql.NullInt64 `json:"entry_id"`
+	SenseID      sql.NullInt64 `json:"sense_id"`
+	Position     int16         `json:"position"`
+	AudioID      sql.NullInt64 `json:"audio_id"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
 }
 
 type CorpusExampleText struct {
@@ -147,11 +249,33 @@ type CorpusExampleText struct {
 	Text         string `json:"text"`
 }
 
+type DiscussionComment struct {
+	ContentID int64 `json:"content_id"`
+	OnID      int64 `json:"on_id"`
+}
+
+type DiscussionQuestion struct {
+	ContentID        int64         `json:"content_id"`
+	AcceptedAnswerID sql.NullInt64 `json:"accepted_answer_id"`
+}
+
+type DiscussionVote struct {
+	ContentID int64     `json:"content_id"`
+	UserID    int64     `json:"user_id"`
+	Value     int16     `json:"value"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type GrammarAnalysis struct {
-	ID           int64     `json:"id"`
-	LanguageCode string    `json:"language_code"`
-	Sentence     string    `json:"sentence"`
-	CreatedAt    time.Time `json:"created_at"`
+	ID           int64         `json:"id"`
+	LanguageCode string        `json:"language_code"`
+	Sentence     string        `json:"sentence"`
+	CreatedAt    time.Time     `json:"created_at"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
 }
 
 type GrammarAnalysisToken struct {
@@ -171,12 +295,17 @@ type GrammarEntryRule struct {
 }
 
 type GrammarRule struct {
-	ID           int64  `json:"id"`
-	TopicID      int64  `json:"topic_id"`
-	LanguageCode string `json:"language_code"`
-	Position     int16  `json:"position"`
-	Title        string `json:"title"`
-	Body         string `json:"body"`
+	ID           int64         `json:"id"`
+	TopicID      int64         `json:"topic_id"`
+	LanguageCode string        `json:"language_code"`
+	Position     int16         `json:"position"`
+	Title        string        `json:"title"`
+	Body         string        `json:"body"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
 }
 
 type GrammarTopic struct {
@@ -187,6 +316,15 @@ type GrammarTopic struct {
 	TitleAr    string        `json:"title_ar"`
 	TitleMs    string        `json:"title_ms"`
 	TitleEn    string        `json:"title_en"`
+}
+
+type IdentityApiToken struct {
+	ID         int64        `json:"id"`
+	UserID     int64        `json:"user_id"`
+	TokenHash  string       `json:"token_hash"`
+	LastUsedAt sql.NullTime `json:"last_used_at"`
+	ExpiresAt  time.Time    `json:"expires_at"`
+	CreatedAt  time.Time    `json:"created_at"`
 }
 
 type IdentityUser struct {
@@ -200,6 +338,42 @@ type IdentityUser struct {
 	RememberToken   sql.NullString `json:"remember_token"`
 	CreatedAt       time.Time      `json:"created_at"`
 	UpdatedAt       time.Time      `json:"updated_at"`
+	AnonymisedAt    sql.NullTime   `json:"anonymised_at"`
+}
+
+type KnowledgeArticle struct {
+	ID              int64         `json:"id"`
+	PublicID        uuid.UUID     `json:"public_id"`
+	ContentID       int64         `json:"content_id"`
+	Version         int32         `json:"version"`
+	LanguageCode    string        `json:"language_code"`
+	Topic           string        `json:"topic"`
+	Title           string        `json:"title"`
+	Body            string        `json:"body"`
+	AuthorID        int64         `json:"author_id"`
+	PublishedBy     int64         `json:"published_by"`
+	ProposalID      int64         `json:"proposal_id"`
+	Status          string        `json:"status"`
+	WithdrawnBy     sql.NullInt64 `json:"withdrawn_by"`
+	WithdrawnAt     sql.NullTime  `json:"withdrawn_at"`
+	WithdrawnReason string        `json:"withdrawn_reason"`
+	CreatedAt       time.Time     `json:"created_at"`
+}
+
+type KnowledgeProposal struct {
+	ID           int64         `json:"id"`
+	PublicID     uuid.UUID     `json:"public_id"`
+	Kind         string        `json:"kind"`
+	EntryID      sql.NullInt64 `json:"entry_id"`
+	ContentID    sql.NullInt64 `json:"content_id"`
+	ProposedBy   int64         `json:"proposed_by"`
+	LanguageCode string        `json:"language_code"`
+	Body         string        `json:"body"`
+	Status       string        `json:"status"`
+	ReviewedBy   sql.NullInt64 `json:"reviewed_by"`
+	ReviewNote   string        `json:"review_note"`
+	CreatedAt    time.Time     `json:"created_at"`
+	ReviewedAt   sql.NullTime  `json:"reviewed_at"`
 }
 
 type KnowledgeReport struct {
@@ -223,6 +397,15 @@ type KnowledgeRevision struct {
 	PublisherID sql.NullInt64   `json:"publisher_id"`
 	CreatedAt   time.Time       `json:"created_at"`
 	UpdatedAt   time.Time       `json:"updated_at"`
+}
+
+type KnowledgeVerification struct {
+	ID         int64        `json:"id"`
+	ContentID  int64        `json:"content_id"`
+	VerifiedBy int64        `json:"verified_by"`
+	Note       string       `json:"note"`
+	CreatedAt  time.Time    `json:"created_at"`
+	RevokedAt  sql.NullTime `json:"revoked_at"`
 }
 
 type LanguageLanguage struct {
@@ -483,38 +666,99 @@ type MediaAsset struct {
 	CreatedAt    time.Time      `json:"created_at"`
 }
 
+type ModerationAuditLog struct {
+	ID          int64           `json:"id"`
+	ActorID     int64           `json:"actor_id"`
+	Action      string          `json:"action"`
+	SubjectType string          `json:"subject_type"`
+	SubjectID   int64           `json:"subject_id"`
+	Details     json.RawMessage `json:"details"`
+	CreatedAt   time.Time       `json:"created_at"`
+}
+
+type ModerationReport struct {
+	ID         int64        `json:"id"`
+	ContentID  int64        `json:"content_id"`
+	ReporterID int64        `json:"reporter_id"`
+	Snapshot   string       `json:"snapshot"`
+	Reason     string       `json:"reason"`
+	Details    string       `json:"details"`
+	Status     string       `json:"status"`
+	CreatedAt  time.Time    `json:"created_at"`
+	ClosedAt   sql.NullTime `json:"closed_at"`
+}
+
+type ModerationSuspension struct {
+	ID        int64     `json:"id"`
+	UserID    int64     `json:"user_id"`
+	Reason    string    `json:"reason"`
+	Until     time.Time `json:"until"`
+	CreatedBy int64     `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type MorphologyConjugation struct {
-	ID      int64  `json:"id"`
-	EntryID int64  `json:"entry_id"`
-	Tense   string `json:"tense"`
-	Voice   string `json:"voice"`
-	Mood    string `json:"mood"`
-	Person  int16  `json:"person"`
-	Gender  string `json:"gender"`
-	Number  string `json:"number"`
-	Text    string `json:"text"`
+	ID           int64         `json:"id"`
+	EntryID      int64         `json:"entry_id"`
+	Tense        string        `json:"tense"`
+	Voice        string        `json:"voice"`
+	Mood         string        `json:"mood"`
+	Person       int16         `json:"person"`
+	Gender       string        `json:"gender"`
+	Number       string        `json:"number"`
+	Text         string        `json:"text"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
 }
 
 type MorphologyEntryMorphology struct {
-	EntryID   int64         `json:"entry_id"`
-	RootID    sql.NullInt64 `json:"root_id"`
-	PatternID sql.NullInt64 `json:"pattern_id"`
-	VerbForm  sql.NullInt16 `json:"verb_form"`
+	EntryID      int64         `json:"entry_id"`
+	RootID       sql.NullInt64 `json:"root_id"`
+	PatternID    sql.NullInt64 `json:"pattern_id"`
+	VerbForm     sql.NullInt16 `json:"verb_form"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
 }
 
 type MorphologyPattern struct {
-	ID          int64         `json:"id"`
-	Pattern     string        `json:"pattern"`
-	Kind        string        `json:"kind"`
-	VerbForm    sql.NullInt16 `json:"verb_form"`
-	Description string        `json:"description"`
+	ID           int64         `json:"id"`
+	Pattern      string        `json:"pattern"`
+	Kind         string        `json:"kind"`
+	VerbForm     sql.NullInt16 `json:"verb_form"`
+	Description  string        `json:"description"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
 }
 
 type MorphologyRoot struct {
-	ID           int64  `json:"id"`
-	LanguageCode string `json:"language_code"`
-	Letters      string `json:"letters"`
-	Meaning      string `json:"meaning"`
+	ID           int64         `json:"id"`
+	LanguageCode string        `json:"language_code"`
+	Letters      string        `json:"letters"`
+	Meaning      string        `json:"meaning"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
+}
+
+type NotificationsNotification struct {
+	ID        int64         `json:"id"`
+	UserID    int64         `json:"user_id"`
+	Kind      string        `json:"kind"`
+	ActorID   sql.NullInt64 `json:"actor_id"`
+	ContentID sql.NullInt64 `json:"content_id"`
+	ReadAt    sql.NullTime  `json:"read_at"`
+	CreatedAt time.Time     `json:"created_at"`
 }
 
 type ProgressAchievement struct {
@@ -591,6 +835,23 @@ type ProgressUserAchievement struct {
 	EarnedAt      time.Time `json:"earned_at"`
 }
 
+type PublishingArticle struct {
+	ContentID int64  `json:"content_id"`
+	Kind      string `json:"kind"`
+	Summary   string `json:"summary"`
+}
+
+type ReputationEvent struct {
+	ID         int64         `json:"id"`
+	UserID     int64         `json:"user_id"`
+	Kind       string        `json:"kind"`
+	Points     int16         `json:"points"`
+	ActorID    int64         `json:"actor_id"`
+	ContentID  sql.NullInt64 `json:"content_id"`
+	ProposalID sql.NullInt64 `json:"proposal_id"`
+	CreatedAt  time.Time     `json:"created_at"`
+}
+
 type SearchTerm struct {
 	EntryID      int64          `json:"entry_id"`
 	LanguageCode string         `json:"language_code"`
@@ -615,21 +876,57 @@ type SemanticsEntryDomain struct {
 }
 
 type SemanticsRelation struct {
-	ID          int64     `json:"id"`
-	FromEntryID int64     `json:"from_entry_id"`
-	ToEntryID   int64     `json:"to_entry_id"`
-	TypeCode    string    `json:"type_code"`
-	Note        string    `json:"note"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID           int64         `json:"id"`
+	FromEntryID  int64         `json:"from_entry_id"`
+	ToEntryID    int64         `json:"to_entry_id"`
+	TypeCode     string        `json:"type_code"`
+	Note         string        `json:"note"`
+	CreatedAt    time.Time     `json:"created_at"`
+	Origin       string        `json:"origin"`
+	ReviewStatus string        `json:"review_status"`
+	SourceID     sql.NullInt64 `json:"source_id"`
+	VerifiedBy   sql.NullInt64 `json:"verified_by"`
+	VerifiedAt   sql.NullTime  `json:"verified_at"`
+}
+
+type SocialBookmark struct {
+	ID        int64         `json:"id"`
+	UserID    int64         `json:"user_id"`
+	ContentID sql.NullInt64 `json:"content_id"`
+	EntryID   sql.NullInt64 `json:"entry_id"`
+	CreatedAt time.Time     `json:"created_at"`
+}
+
+type SocialFollow struct {
+	FollowerID int64     `json:"follower_id"`
+	FolloweeID int64     `json:"followee_id"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type SocialLike struct {
+	ContentID int64     `json:"content_id"`
+	UserID    int64     `json:"user_id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type SocialShare struct {
+	ID        int64         `json:"id"`
+	ContentID int64         `json:"content_id"`
+	UserID    sql.NullInt64 `json:"user_id"`
+	Channel   string        `json:"channel"`
+	CreatedAt time.Time     `json:"created_at"`
 }
 
 type SourcesCitation struct {
-	ID       int64         `json:"id"`
-	SourceID int64         `json:"source_id"`
-	EntryID  int64         `json:"entry_id"`
-	SenseID  sql.NullInt64 `json:"sense_id"`
-	Locator  string        `json:"locator"`
-	Quote    string        `json:"quote"`
+	ID        int64         `json:"id"`
+	SourceID  int64         `json:"source_id"`
+	EntryID   sql.NullInt64 `json:"entry_id"`
+	SenseID   sql.NullInt64 `json:"sense_id"`
+	Locator   string        `json:"locator"`
+	Quote     string        `json:"quote"`
+	ContentID sql.NullInt64 `json:"content_id"`
+	ArticleID sql.NullInt64 `json:"article_id"`
+	AddedBy   sql.NullInt64 `json:"added_by"`
 }
 
 type SourcesContributor struct {

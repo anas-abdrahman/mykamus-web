@@ -24,7 +24,7 @@ import (
 	"golang.org/x/image/math/fixed"
 	"golang.org/x/image/vector"
 
-	"app/modules/dictionary"
+	"app/dictionary"
 )
 
 // Size of every picture.

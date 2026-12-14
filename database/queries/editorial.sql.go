@@ -76,10 +76,10 @@ INSERT INTO sources.citations (source_id, entry_id, locator, quote) VALUES ($1, 
 `
 
 type CreateCitationParams struct {
-	SourceID int64  `json:"source_id"`
-	EntryID  int64  `json:"entry_id"`
-	Locator  string `json:"locator"`
-	Quote    string `json:"quote"`
+	SourceID int64         `json:"source_id"`
+	EntryID  sql.NullInt64 `json:"entry_id"`
+	Locator  string        `json:"locator"`
+	Quote    string        `json:"quote"`
 }
 
 func (q *Queries) CreateCitation(ctx context.Context, arg CreateCitationParams) error {
@@ -259,7 +259,7 @@ type ListCitationsRow struct {
 	Quote   string `json:"quote"`
 }
 
-func (q *Queries) ListCitations(ctx context.Context, entryID int64) ([]ListCitationsRow, error) {
+func (q *Queries) ListCitations(ctx context.Context, entryID sql.NullInt64) ([]ListCitationsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listCitations, entryID)
 	if err != nil {
 		return nil, err

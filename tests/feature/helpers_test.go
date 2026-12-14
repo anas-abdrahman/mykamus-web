@@ -8,7 +8,7 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"app/modules/dictionary"
+	"app/dictionary"
 	"app/tests"
 )
 

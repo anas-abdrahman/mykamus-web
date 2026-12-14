@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"app/modules/dictionary"
+	"app/dictionary"
 )
 
 // The kinds of question.

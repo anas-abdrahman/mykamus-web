@@ -255,7 +255,7 @@ func (q *Queries) ListAnalysisTokens(ctx context.Context, analysisID int64) ([]G
 }
 
 const listConjugations = `-- name: ListConjugations :many
-SELECT id, entry_id, tense, voice, mood, person, gender, number, text FROM morphology.conjugations WHERE entry_id = $1 ORDER BY tense, voice, mood, person, gender, number
+SELECT id, entry_id, tense, voice, mood, person, gender, number, text, origin, review_status, source_id, verified_by, verified_at FROM morphology.conjugations WHERE entry_id = $1 ORDER BY tense, voice, mood, person, gender, number
 `
 
 func (q *Queries) ListConjugations(ctx context.Context, entryID int64) ([]MorphologyConjugation, error) {
@@ -277,6 +277,11 @@ func (q *Queries) ListConjugations(ctx context.Context, entryID int64) ([]Morpho
 			&i.Gender,
 			&i.Number,
 			&i.Text,
+			&i.Origin,
+			&i.ReviewStatus,
+			&i.SourceID,
+			&i.VerifiedBy,
+			&i.VerifiedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -385,7 +390,7 @@ func (q *Queries) ListRelations(ctx context.Context, entryID int64) ([]ListRelat
 }
 
 const listRules = `-- name: ListRules :many
-SELECT id, topic_id, language_code, position, title, body FROM grammar.rules WHERE topic_id = $1 AND language_code = $2 ORDER BY position, id
+SELECT id, topic_id, language_code, position, title, body, origin, review_status, source_id, verified_by, verified_at FROM grammar.rules WHERE topic_id = $1 AND language_code = $2 ORDER BY position, id
 `
 
 type ListRulesParams struct {
@@ -409,6 +414,11 @@ func (q *Queries) ListRules(ctx context.Context, arg ListRulesParams) ([]Grammar
 			&i.Position,
 			&i.Title,
 			&i.Body,
+			&i.Origin,
+			&i.ReviewStatus,
+			&i.SourceID,
+			&i.VerifiedBy,
+			&i.VerifiedAt,
 		); err != nil {
 			return nil, err
 		}

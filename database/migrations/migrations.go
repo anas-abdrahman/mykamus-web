@@ -23,4 +23,6 @@ var All = []db.Migration{
 	file("014_discussion_social_reputation"),
 	file("015_knowledge_review"),
 	file("016_moderation_notifications"),
+	file("017_verified_knowledge"),
+	file("018_account_deletion"),
 }
