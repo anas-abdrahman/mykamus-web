@@ -193,6 +193,10 @@ type Table struct {
 	// Emphatic is the present and the imperative with the emphatic nun (لَيَكْتُبَنَّ، اُكْتُبَنَّ).
 	Emphatic Emphatic `json:"emphatic"`
 
+	// ActiveForms and PassiveForms are the participles for one, two and many, men and women.
+	ActiveForms  *Declension `json:"active_forms,omitempty"`
+	PassiveForms *Declension `json:"passive_forms,omitempty"`
+
 	// Line is the tasrif istilahi, one word after the other.
 	Line []Part `json:"line,omitempty"`
 
@@ -553,6 +557,12 @@ func Conjugate(verb Verb) (Table, error) {
 		table.Noun = arabic.Normal(verb.Masdar)
 	}
 	table.Line = table.Istilahi()
+	if table.Active != "" {
+		table.ActiveForms = decline(table.Active)
+	}
+	if table.Passive != "" {
+		table.PassiveForms = decline(table.Passive)
+	}
 	if verb.WrittenMajhul {
 		table.Majhul = true
 		table.Notes = append([]Note{verb.majhulEntryNote(table)}, table.Notes...)

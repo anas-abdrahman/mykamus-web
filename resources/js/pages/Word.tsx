@@ -12,6 +12,7 @@ import {
     type Entry,
     type Lang,
     type RelatedWord,
+    type Declension,
     type Tasrif,
     type TasrifNote,
     wordTypes,
@@ -122,6 +123,51 @@ function Notes({ notes }: { notes: TasrifNote[] }) {
                 </details>
             ))}
         </div>
+    );
+}
+
+/** Ism fa'il and ism maf'ul for one, two and many, men and women. Broken plurals are heard, so they are not made. */
+function ParticipleTable({ active, passive }: { active?: Declension; passive?: Declension }) {
+    const rows = [
+        ['اسم الفاعل', active],
+        ['اسم المفعول', passive],
+    ].filter((row): row is [string, Declension] => row[1] !== undefined);
+    if (rows.length === 0) return null;
+
+    return (
+        <>
+            <p className="tasrif-about">
+                Participles for one, two and many (sound plurals; a broken plural such as كُتَّاب is in the dictionary).
+            </p>
+            <div className="tasrif-scroll">
+                <table lang="ar" dir="rtl">
+                    <thead>
+                        <tr>
+                            <th scope="col"></th>
+                            <th scope="col">المفرد</th>
+                            <th scope="col">المثنى</th>
+                            <th scope="col">الجمع</th>
+                            <th scope="col">المؤنث</th>
+                            <th scope="col">مثنى المؤنث</th>
+                            <th scope="col">جمع المؤنث</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map(([name, forms]) => (
+                            <tr key={name}>
+                                <th scope="row">{name}</th>
+                                <td>{forms.singular}</td>
+                                <td>{forms.dual}</td>
+                                <td>{forms.plural}</td>
+                                <td>{forms.feminine}</td>
+                                <td>{forms.feminine_dual}</td>
+                                <td>{forms.feminine_plural}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </>
     );
 }
 
@@ -298,6 +344,7 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                     </div>
                 </>
             )}
+            <ParticipleTable active={tasrif.active_forms} passive={tasrif.passive_forms} />
             {tasrif.emphatic && tasrif.emphatic.present.length > 0 && <EmphaticTable emphatic={tasrif.emphatic} />}
             <dl className="tasrif-nouns">
                 {nouns.map(([name, text]) => (

@@ -35,6 +35,15 @@ export const wordTypes: Record<string, string> = {
 export type RelatedWord = { relation: string; word: Entry };
 
 /** Why a verb is conjugated as it is: one rule, in Malay, with examples from the verb's own table. */
+export type Declension = {
+    singular: string;
+    dual: string;
+    plural: string;
+    feminine: string;
+    feminine_dual: string;
+    feminine_plural: string;
+};
+
 export type TasrifNote = { rule: string; text: string; examples: { before: string; after: string }[] };
 
 /** A verb conjugated by the rules of sarf (package sarf on the server). */
@@ -62,6 +71,9 @@ export type Tasrif = {
     phrase_verb?: string;
     /** The tasrif istilahi: the words made from the verb, one after the other, as a student learns them. */
     line?: { name: string; lead?: string; text: string }[];
+    /** The participles for one, two and many, men and women (sound plurals only). */
+    active_forms?: Declension;
+    passive_forms?: Declension;
     /** The present and the imperative with the emphatic nun (nun taukid), heavy and light. */
     emphatic?: {
         present: TasrifCell[];
