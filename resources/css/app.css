@@ -503,7 +503,7 @@ main {
     display: block;
     color: var(--text);
     font:
-        400 calc(2.1rem * var(--ts)) / 1.7 Amiri,
+        400 calc(1.6rem * var(--ts)) / 1.6 Amiri,
         serif;
     overflow-wrap: anywhere;
 }
@@ -2690,7 +2690,7 @@ main.wide,
     }
 
     .origins-verb {
-        font-size: 1.6rem;
+        font-size: 1.3rem;
     }
 
     p {
