@@ -80,6 +80,7 @@ const kinds: Record<string, string> = {
 /** The conjugation of a verb. It is made by rules and says so until a teacher has checked them. */
 function Conjugation({ tasrif }: { tasrif: Tasrif }) {
     const imperative = new Map(tasrif.imperative.map((cell) => [cell.person.key, cell.text]));
+    const prohibition = new Map(tasrif.prohibition.map((cell) => [cell.person.key, cell.text]));
     const nouns = [
         ['Ism fa\u2018il', tasrif.active],
         ['Ism maf\u2018ul', tasrif.passive],
@@ -111,6 +112,28 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                                 <td>{cell.text}</td>
                                 <td>{tasrif.present[index]?.text}</td>
                                 <td>{imperative.get(cell.person.key) ?? ''}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <div className="tasrif-scroll">
+                <table lang="ar" dir="rtl">
+                    <thead>
+                        <tr>
+                            <th scope="col">الضمير</th>
+                            <th scope="col">لَنْ (المنصوب)</th>
+                            <th scope="col">لَمْ (المجزوم)</th>
+                            <th scope="col">النهي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {tasrif.subjunctive.map((cell, index) => (
+                            <tr key={cell.person.key}>
+                                <th scope="row">{cell.person.arabic}</th>
+                                <td>{cell.text}</td>
+                                <td>{tasrif.jussive[index]?.text}</td>
+                                <td>{prohibition.get(cell.person.key) ?? ''}</td>
                             </tr>
                         ))}
                     </tbody>

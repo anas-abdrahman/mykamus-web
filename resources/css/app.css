@@ -2514,6 +2514,9 @@ main.wide,
 .tasrif-scroll {
     overflow-x: auto;
 }
+.tasrif-scroll + .tasrif-scroll {
+    margin-top: 14px;
+}
 .tasrif table {
     width: 100%;
     border-collapse: collapse;

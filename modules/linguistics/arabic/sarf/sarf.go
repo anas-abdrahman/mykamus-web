@@ -10,7 +10,8 @@
 //   - doubled verbs (mudha'af) of forms I, III, IV, VI, VII, VIII and X (مَدَّ، أَحَبَّ، اِسْتَمَرَّ);
 //   - lafif, a naqis verb with a second weak letter: وَقَى يَقِي قِ، رَوَى يَرْوِي، اِسْتَوْلَى، أَوْفَى.
 //
-// For each: the past, the present indicative and the imperative for every person, and the active and passive
+// For each: the past, the present (indicative, subjunctive and jussive), the imperative and the prohibition for every
+// person, and the active and passive
 // participles; the verbal noun too for the derived forms, whose verbal nouns follow a rule.
 //
 // The three root letters are called firstLetter, middleLetter and lastLetter: in sarf, fa', 'ain and lam al-fi'l.
@@ -107,6 +108,11 @@ type Table struct {
 	Past       []Cell `json:"past"`
 	Present    []Cell `json:"present"`
 	Imperative []Cell `json:"imperative"`
+	// Subjunctive is the present after لَنْ (mansub), Jussive after لَمْ (majzum), and Prohibition is لَا with the
+	// jussive of the second person (nahi).
+	Subjunctive []Cell `json:"subjunctive"`
+	Jussive     []Cell `json:"jussive"`
+	Prohibition []Cell `json:"prohibition"`
 	// Active is the active participle (ism fa'il), Passive the passive one (ism maf'ul), Noun the verbal noun (masdar).
 	// Noun is empty for form 1: its verbal nouns are learnt by hearing, not made by a rule. Passive is empty when it
 	// depends on a root letter the dictionary does not show.
@@ -437,6 +443,7 @@ func Conjugate(verb Verb) (Table, error) {
 			cells[index].Text = spellWord(cells[index].Text)
 		}
 	}
+	verb.addMoods(&table)
 	table.Active = spellWord(table.Active)
 	table.Passive = spellWord(table.Passive)
 	table.Noun = spellWord(table.Noun)
