@@ -113,7 +113,7 @@ func (d *Dictionary) ExamplesOf(entries []*Entry, query string, language Languag
 		if language == Arabic && !entry.writtenAs(query) {
 			continue
 		}
-		if phrases := d.phrasesOfWord(entry); len(phrases) > 0 {
+		if phrases := d.examplePhrases(entry, query, language); len(phrases) > 0 {
 			examples[entry.ID] = Examples{Total: len(phrases), Items: phrases[:min(shown, len(phrases))]}
 		}
 	}
@@ -141,4 +141,34 @@ func (e *Entry) writtenAs(query string) bool {
 		}
 	}
 	return false
+}
+
+// examplePhrases are the phrases a result card shows: those of the sense the search met before the word's others, and
+// of a Malay or English search, those whose meaning says what was searched first ("Dengan suara lantang" for suara).
+func (d *Dictionary) examplePhrases(entry *Entry, query string, language Language) []*Entry {
+	// A copy: the dictionary's own lists are shared by every request.
+	phrases := slices.Clone(d.phrasesOfWord(entry))
+	if senses := d.sensesOf[entry.ID]; len(senses) > 1 {
+		nearest, best := senses[0], -1
+		for _, sense := range senses {
+			if score := d.relevanceOf(sense, query, language); score > best {
+				nearest, best = sense, score
+			}
+		}
+		own := d.phrasesOf[nearest.ID]
+		phrases = append(slices.Clone(own), slices.DeleteFunc(slices.Clone(phrases), func(phrase *Entry) bool {
+			return slices.Contains(own, phrase)
+		})...)
+	}
+	if language != Arabic {
+		searched := NormalizeLatin(query)
+		saying := func(phrase *Entry) int {
+			if strings.Contains(phrase.searchText(language), searched) {
+				return 0
+			}
+			return 1
+		}
+		slices.SortStableFunc(phrases, func(a, b *Entry) int { return saying(a) - saying(b) })
+	}
+	return phrases
 }

@@ -33,84 +33,45 @@ function Highlight({ text, searchTerm }: { text: string; searchTerm?: string }) 
     );
 }
 
-/** The meanings of one entry, Malay then English. */
+/** The meanings of one entry: Malay as the answer, English quieter under it. */
 function Meanings({ entry, searchTerm }: { entry: Pick<Entry, 'malay' | 'english'>; searchTerm?: string }) {
     return (
-        <dl className="entry-meanings">
+        <div className="entry-meanings">
             {entry.malay && (
-                <div>
-                    <dt>MS</dt>
-                    <dd lang="ms">
-                        <Highlight text={entry.malay} searchTerm={searchTerm} />
-                    </dd>
-                </div>
+                <p className="meaning-malay" lang="ms">
+                    <Highlight text={entry.malay} searchTerm={searchTerm} />
+                </p>
             )}
             {entry.english && (
-                <div>
-                    <dt>EN</dt>
-                    <dd lang="en">
-                        <Highlight text={entry.english} searchTerm={searchTerm} />
-                    </dd>
-                </div>
+                <p className="meaning-english" lang="en">
+                    <Highlight text={entry.english} searchTerm={searchTerm} />
+                </p>
             )}
-        </dl>
+        </div>
     );
 }
 
-/** Senses shown on a card before the rest are left to the word's page. */
-const sensesShown = 3;
+/** Other meanings named on a card before the reader is sent to the word's page. */
+const otherMeaningsNamed = 3;
 
 /**
- * The senses of a word the dictionary wrote as several entries, numbered. The sense the search met is shown first,
- * keeping its number, so the reader sees at once why the word was found.
+ * The other meanings of a word the dictionary wrote as several entries, named in one quiet line: the card answers the
+ * search with one meaning, and the word's page lists them all.
  */
-function SenseList({
-    entry,
-    senses,
-    searchTerm,
-    first,
-}: {
-    entry: Entry;
-    senses: Sense[];
-    searchTerm?: string;
-    /** The sense nearest the search. */
-    first?: number;
-}) {
-    const ordered = [...senses.filter((sense) => sense.id === first), ...senses.filter((sense) => sense.id !== first)];
-    const shown = ordered.slice(0, sensesShown);
+function OtherMeanings({ entry, others }: { entry: Entry; others: Sense[] }) {
+    const named: string[] = [];
+    for (const sense of others) {
+        const first = (sense.malay || sense.english).split(/[,;]/)[0]?.trim();
+        if (first && !named.some((one) => one.toLowerCase() === first.toLowerCase())) named.push(first);
+    }
+    if (named.length === 0) return null;
+    const rest = named.length - otherMeaningsNamed;
 
     return (
-        <>
-            <ol className="entry-senses">
-                {shown.map((sense) => (
-                    <li key={sense.id} className={sense.id === first ? 'met' : undefined}>
-                        <span className="sense-number">{sense.position}.</span>
-                        <div className="sense-meanings">
-                            {sense.malay && (
-                                <p className="sense-malay" lang="ms">
-                                    <Highlight text={sense.malay} searchTerm={searchTerm} />
-                                </p>
-                            )}
-                            {sense.english && (
-                                <p className="sense-english" lang="en">
-                                    <Highlight text={sense.english} searchTerm={searchTerm} />
-                                </p>
-                            )}
-                        </div>
-                        {sense.form && sense.form !== entry.form && (
-                            <span className="sense-form" lang="ar" dir="rtl">
-                                <Highlight text={sense.form} searchTerm={searchTerm} />
-                            </span>
-                        )}
-                    </li>
-                ))}
-            </ol>
-            {senses.length > shown.length && (
-                <Link className="more-senses" href={`/word/${entry.slug}`}>
-                    + {senses.length - shown.length} more {senses.length - shown.length === 1 ? 'meaning' : 'meanings'}
-                </Link>
-            )}
-        </>
+        <Link className="other-meanings" href={`/word/${entry.slug}`} lang="en">
+            Other meanings: <span lang="ms">{named.slice(0, otherMeaningsNamed).join(' · ')}</span>
+            {rest > 0 && ` and ${rest} more`} ›
+        </Link>
     );
 }
 
@@ -135,6 +96,12 @@ export default function EntryCard({
 }) {
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
     const [heartClicks, setHeartClicks] = useState(0);
+    // A word the dictionary wrote as several entries answers with the sense the search met; the rest are only named.
+    const senses = entry.senses && entry.senses.length > 1 ? entry.senses : [];
+    const met = senses.find((sense) => sense.id === relevance?.sense) ?? senses[0];
+    const answer = met ?? entry;
+    const others = senses.filter((sense) => sense !== met);
+    const form = met ? met.form : entry.form;
 
     return (
         <article className="card entry" style={{ '--i': index } as CSSProperties}>
@@ -153,25 +120,15 @@ export default function EntryCard({
                 <Link className="entry-arabic" href={`/word/${entry.slug}`}>
                     <Highlight text={entry.arabic} searchTerm={searchTerm} />
                 </Link>
-                {entry.form && (
+                {form && (
                     <span className="entry-forms">
-                        <Highlight text={entry.form} searchTerm={searchTerm} />
+                        <Highlight text={form} searchTerm={searchTerm} />
                     </span>
                 )}
             </div>
-            {entry.senses && entry.senses.length > 1 ? (
-                <SenseList entry={entry} senses={entry.senses} searchTerm={searchTerm} first={relevance?.sense} />
-            ) : (
-                <Meanings entry={entry} searchTerm={searchTerm} />
-            )}
-            {examples && (
-                <PhraseExamples
-                    word={entry}
-                    phrases={examples.items}
-                    total={examples.total}
-                    more={`/word/${entry.slug}#contoh-ayat`}
-                />
-            )}
+            <Meanings entry={answer} searchTerm={searchTerm} />
+            {others.length > 0 && <OtherMeanings entry={entry} others={others} />}
+            {examples && <PhraseExamples word={entry} phrases={examples.items} total={examples.total} quiet />}
             <div className="acts">
                 <button
                     key={heartClicks}

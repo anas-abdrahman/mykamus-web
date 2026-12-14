@@ -18,7 +18,7 @@ import (
 const pageSize = 30
 
 // examplesShown is how many phrases a result card shows under its word.
-const examplesShown = 3
+const examplesShown = 2
 
 // Alternative is another language in which a fruitless search does match.
 type alternative struct {

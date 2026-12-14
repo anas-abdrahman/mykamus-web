@@ -159,7 +159,7 @@ func Search(r *web.Request) *web.Response {
 }
 
 // examplesShown is how many phrases a grouped result brings under its word.
-const examplesShown = 3
+const examplesShown = 2
 
 // examples are the first phrases of a word and how many it has.
 type examples struct {

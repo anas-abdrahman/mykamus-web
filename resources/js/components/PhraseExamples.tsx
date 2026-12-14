@@ -32,19 +32,22 @@ export default function PhraseExamples({
     phrases,
     total,
     more,
+    quiet = false,
 }: {
     word: Entry;
     phrases: Entry[];
     total: number;
     /** Where to see them all, when only some are shown. */
     more?: string;
+    /** On a result card: the phrases alone, without a title or a link to the rest. */
+    quiet?: boolean;
 }) {
     if (phrases.length === 0) return null;
     const bare = wordOf(word.arabic);
 
     return (
-        <div className="phrase-examples" lang="en">
-            <p className="phrase-examples-title">Example phrases ({total})</p>
+        <div className={`phrase-examples ${quiet ? 'quiet' : ''}`} lang="en">
+            {!quiet && <p className="phrase-examples-title">Example phrases ({total})</p>}
             <ul>
                 {phrases.map((phrase) => (
                     <li key={phrase.id}>
@@ -57,7 +60,7 @@ export default function PhraseExamples({
                     </li>
                 ))}
             </ul>
-            {more && total > phrases.length && (
+            {!quiet && more && total > phrases.length && (
                 <Link className="phrase-examples-more" href={more}>
                     See all ({total}) ›
                 </Link>

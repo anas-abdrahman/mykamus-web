@@ -544,35 +544,36 @@ main {
     margin: 8px 0 10px;
     padding-top: 10px;
     border-top: 1px dashed var(--line);
+
+    p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
 }
-.entry-meanings div {
-    display: flex;
-    gap: 10px;
-    align-items: baseline;
-}
-.entry-meanings div + div {
-    margin-top: 10px;
-}
-.entry-meanings dt {
-    flex: none;
-    width: 30px;
-    text-align: center;
-    border-radius: 6px;
-    background: var(--chip);
-    color: var(--primary);
-    font-size: 0.66rem;
-    font-weight: 700;
-    line-height: 1.8;
-}
-.entry-meanings dd {
-    margin: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: calc(1rem * var(--ts));
-}
-.entry-meanings div:first-child dd {
+.meaning-malay {
     font-weight: 600;
     font-size: calc(1.08rem * var(--ts));
+}
+.meaning-english {
+    margin-top: 4px !important;
+    color: var(--muted);
+    font-size: calc(0.95rem * var(--ts));
+}
+/* The other meanings of a word, named in one quiet line that leads to its page. */
+.other-meanings {
+    display: block;
+    margin: -2px 0 10px;
+    color: var(--muted);
+    font-size: 0.88rem;
+    text-decoration: none;
+
+    span {
+        color: var(--text);
+    }
+
+    &:hover span {
+        color: var(--primary);
+    }
 }
 mark {
     background: none;
@@ -2953,58 +2954,10 @@ main.wide,
 }
 
 /* A word the dictionary wrote as several entries: its senses numbered, on a card and on its page. */
-.entry-senses {
-    list-style: none;
-    margin: 8px 0 6px;
-    padding: 4px 0 0;
-    border-top: 1px dashed var(--line);
-}
-.entry-senses > li {
-    display: grid;
-    grid-template-columns: 22px 1fr auto;
-    gap: 2px 8px;
-    align-items: baseline;
-    padding: 8px 0;
-}
-.entry-senses > li + li {
-    border-top: 1px solid var(--line);
-}
 .sense-number {
     color: var(--primary);
     font-weight: 700;
     font-size: 0.92rem;
-}
-.sense-meanings {
-    min-width: 0;
-}
-.sense-meanings p {
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-.sense-malay {
-    font-weight: 600;
-    font-size: calc(1rem * var(--ts));
-}
-.sense-english {
-    margin-top: 2px;
-    color: var(--muted);
-    font-size: calc(0.92rem * var(--ts));
-}
-.sense-form {
-    max-width: 40vw;
-    color: var(--primary);
-    text-align: right;
-    font:
-        400 calc(1.05rem * var(--ts)) / 1.4 Amiri,
-        serif;
-}
-.more-senses {
-    display: inline-block;
-    margin: 2px 0 10px 30px;
-    color: var(--primary);
-    font-weight: 600;
-    font-size: 0.9rem;
-    text-decoration: none;
 }
 .sense-index ol {
     list-style: none;
@@ -3055,13 +3008,6 @@ main.wide,
     background: #eef1f5;
     color: var(--muted);
 }
-/* The sense the search met, shown first on its card. */
-.entry-senses > li.met {
-    margin: 0 -8px;
-    padding: 8px;
-    border-radius: 10px;
-    background: var(--tint);
-}
 
 /* Meanings the dictionary gives together with the one searched, above the results. */
 .similar {
@@ -3082,5 +3028,34 @@ main.wide,
 
     .chip {
         text-transform: capitalize;
+    }
+}
+
+/* On a result card the phrases stand alone: no box, no title, a line above. */
+.phrase-examples.quiet {
+    margin: 0 0 8px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+
+    li a {
+        display: flex;
+        flex-direction: row-reverse;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2px 12px;
+        padding: 4px 0;
+        border-bottom: 0;
+    }
+
+    .example-ar {
+        font-size: calc(1.1rem * var(--ts));
+    }
+
+    .example-ms {
+        color: var(--muted);
+        font-size: 0.9rem;
     }
 }
