@@ -2489,80 +2489,159 @@ main.wide,
     color: var(--mark);
 }
 
-/* Tasrif: a verb conjugated by rules. */
+/* Tasrif: a verb conjugated by rules. A summary, then one part at a time in tabs. */
 .tasrif {
-    padding: 16px 18px;
+    padding: 18px 18px 14px;
     margin-top: 14px;
 }
-.tasrif h2 {
-    margin: 0 4px 4px;
+.tasrif h2,
+.family h2 {
+    margin: 0 0 8px;
     font-size: 0.82rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
 }
-.tasrif-about,
-.tasrif-unchecked {
-    margin: 0 4px 6px;
+.tasrif-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.tasrif-chips span {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--tint);
     font-size: 0.85rem;
+    color: var(--text);
+}
+.tasrif-chips [lang='ar'],
+.tasrif-chips b[lang='ar'] {
+    font:
+        400 1.05rem/1.4 Amiri,
+        serif;
+}
+.tasrif-hint,
+.tasrif-unchecked {
+    margin: 8px 2px 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
     color: var(--muted);
 }
 .tasrif-unchecked {
+    margin-top: 14px;
     color: #8a5a00;
+}
+.tasrif-line {
+    margin: 14px 0 4px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--tint);
+    font:
+        400 calc(1.4rem * var(--ts)) / 2 Amiri,
+        serif;
+    color: var(--text);
+}
+.tasrif-line small {
+    font-size: 0.8em;
+    color: var(--muted);
+}
+.tasrif-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 10px;
+}
+.tasrif-tabs button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font: 600 0.85rem/1 inherit;
+    cursor: pointer;
+}
+.tasrif-tabs button[aria-pressed='true'] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
 }
 .tasrif-scroll {
     overflow-x: auto;
 }
-.tasrif-scroll + .tasrif-scroll {
-    margin-top: 14px;
-}
 .tasrif table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 1.15rem;
+    font:
+        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        serif;
 }
 .tasrif th,
 .tasrif td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--line);
+    padding: 4px 10px;
     text-align: right;
     white-space: nowrap;
 }
-.tasrif thead th,
+.tasrif thead th {
+    font-size: 0.95rem;
+    color: var(--muted);
+    border-bottom: 2px solid var(--line);
+}
 .tasrif tbody th {
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+.tasrif tbody + tbody tr:first-child > * {
+    border-top: 1px solid var(--line);
+}
+.tasrif tbody tr:nth-child(odd) td {
+    background: rgb(18 101 200 / 3%);
+}
+.tasrif h3 {
+    margin: 16px 2px 6px;
     font-size: 0.9rem;
-    font-weight: 600;
+}
+.tasrif-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+.tasrif-fact {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--tint);
+}
+.tasrif-fact span {
+    display: block;
+    font-size: 0.78rem;
     color: var(--muted);
 }
-.tasrif-nouns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 24px;
-    margin: 12px 4px 0;
+.tasrif-fact b {
+    display: block;
+    font:
+        400 calc(1.3rem * var(--ts)) / 1.6 Amiri,
+        serif;
+    text-align: right;
 }
-.tasrif-nouns dt {
-    font-size: 0.8rem;
-    color: var(--muted);
+.tasrif table.tasrif-declension {
+    font: 400 0.85rem/1.4 inherit;
 }
-.tasrif-nouns dd {
-    margin: 0;
-    font-size: 1.2rem;
+.tasrif-declension td {
+    font:
+        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        serif;
+}
+.tasrif-declension th {
+    text-align: left;
 }
 
 /* Why the verb is conjugated as it is. */
-.tasrif-notes {
-    margin-top: 18px;
-    border-top: 1px solid var(--line);
-    padding-top: 12px;
-}
-.tasrif-notes h3 {
-    margin: 0 4px 8px;
-    font-size: 1rem;
-}
 .tasrif-notes details {
     border-bottom: 1px solid var(--line);
-    padding: 8px 4px;
+    padding: 8px 2px;
 }
 .tasrif-notes summary {
     cursor: pointer;
@@ -2577,7 +2656,9 @@ main.wide,
     display: flex;
     flex-wrap: wrap;
     gap: 6px 18px;
-    font-size: 1.2rem;
+    font:
+        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        serif;
 }
 
 /* The verbs an Arabic word may come from, above the search results. */
@@ -2617,59 +2698,93 @@ main.wide,
     }
 }
 
-/* The tasrif istilahi: one line of Arabic the way a student learns it. */
-.tasrif-line {
-    margin: 12px 0;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: rgb(0 0 0 / 4%);
+/* The words of the same root: Arabic, meaning and tags lined up. */
+.family {
+    padding: 18px;
+    margin-top: 14px;
+
+    h2 [lang='ar'] {
+        font:
+            400 1.2rem/1 Amiri,
+            serif;
+        letter-spacing: 0;
+    }
 
     h3 {
-        margin: 0 0 6px;
+        margin: 12px 2px 4px;
         font-size: 0.9rem;
     }
 
-    p {
-        margin: 0;
-        font-size: 1.5rem;
-        line-height: 2;
-    }
-
-    small {
-        font-size: 0.8em;
-        opacity: 0.7;
-    }
-}
-
-/* The words of the same root. */
-.family {
     ul {
         list-style: none;
         margin: 0;
         padding: 0;
+    }
+
+    li a {
         display: grid;
-        gap: 4px;
-    }
-
-    a {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 6px 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'meaning word' 'tags word';
+        gap: 2px 14px;
+        align-items: center;
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--line);
         text-decoration: none;
-    }
-
-    a > [lang='ar'] {
-        font-size: 1.4rem;
-    }
-
-    small [lang='ar'] {
-        font-size: 1.1em;
+        color: var(--text);
     }
 
     li[aria-current] a {
-        font-weight: 700;
+        background: var(--tint);
+        border-radius: 10px;
+    }
+
+    .family-word {
+        grid-area: word;
+        font:
+            400 calc(1.45rem * var(--ts)) / 1.5 Amiri,
+            serif;
+    }
+
+    .family-meaning {
+        grid-area: meaning;
+        font-size: 0.95rem;
+    }
+
+    .family-tags {
+        grid-area: tags;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        align-items: center;
+    }
+
+    .family-mizan {
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--chip);
+        font:
+            400 1rem/1.6 Amiri,
+            serif;
+    }
+
+    .family-kind {
+        font-size: 0.78rem;
+        color: var(--muted);
+    }
+
+    .family-kind.guess {
+        font-style: italic;
+    }
+
+    .family-more {
+        margin-top: 10px;
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--primary);
+        font-weight: 600;
+        cursor: pointer;
     }
 }
