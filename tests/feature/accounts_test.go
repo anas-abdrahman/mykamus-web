@@ -96,6 +96,24 @@ func TestTheRetiredTeacherKindIsAUser(t *testing.T) {
 	}
 }
 
+// A grant of the admin group, which no code writes, gives a user nothing: being an admin is the kind of account.
+func TestAnAdminGrantGivesNothing(t *testing.T) {
+	client := open(t)
+	plain := permissionsOf(t, client, newAccount(client, models.Learner).ID)
+	granted := newAccount(client, models.Learner)
+	grant(t, client, granted.ID, "admin")
+	if got := permissionsOf(t, client, granted.ID); !slices.Equal(got, plain) {
+		t.Errorf("permissions %v, a user has %v", got, plain)
+	}
+	if slices.Contains(access.Grantable, "admin") {
+		t.Error("admin can be given")
+	}
+	admin := newAccount(client, models.Admin)
+	if got := permissionsOf(t, client, admin.ID); !slices.Contains(got, "roles.manage") {
+		t.Errorf("an admin has %v", got)
+	}
+}
+
 // Migration 024 renames what is left, keeps the accounts and their ids, and records it.
 func TestMigrationMakesTeachersUsers(t *testing.T) {
 	client := open(t)

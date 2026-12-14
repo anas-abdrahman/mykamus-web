@@ -70,9 +70,11 @@ coalesce(source_id, 0) from semantics.relations where id = $1`, id).Scan(&found)
 	// refused checks that nothing was written: not the relation, not what is shown, not a source.
 	refused := func(who string, id int64, status string) {
 		t.Helper()
-		before, public, sources := record(id), shown(), w.number("select count(*) from sources.sources")
+		audited := "select count(*) from moderation.audit_log"
+		before, public, sources, audit := record(id), shown(), w.number("select count(*) from sources.sources"), w.number(audited)
 		review(who, id, status, 403)
-		if record(id) != before || shown() != public || w.number("select count(*) from sources.sources") != sources {
+		if record(id) != before || shown() != public || w.number("select count(*) from sources.sources") != sources ||
+			w.number(audited) != audit {
 			t.Errorf("%s marking relation %d %s was refused but changed something", who, id, status)
 		}
 	}
@@ -93,7 +95,12 @@ coalesce(source_id, 0) from semantics.relations where id = $1`, id).Scan(&found)
 		refused(who, antonym, "rejected")
 	}
 
+	// An admin's review is recorded.
+	recorded := w.number("select count(*) from moderation.audit_log where action = 'data.verified' and subject_id = $1", antonym)
 	review("admin", antonym, "verified", 204)
+	if w.number("select count(*) from moderation.audit_log where action = 'data.verified' and subject_id = $1", antonym) != recorded+1 {
+		t.Error("the admin's review was not recorded")
+	}
 	if shown() != 2 {
 		t.Errorf("the admin verified: %d shown", shown())
 	}
