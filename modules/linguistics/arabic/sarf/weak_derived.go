@@ -29,7 +29,8 @@ func (verb Verb) keepsWeakLetter(rootIndex int) bool {
 	}
 	switch rootIndex {
 	case 0:
-		return slices.Contains(soundWeakFirstLetterForms, verb.Form)
+		// In form 8 the waw or ya is taken into the ta (اِتَّصَلَ، اِتَّسَرَ), which assimilateFormEight writes.
+		return slices.Contains(soundWeakFirstLetterForms, verb.Form) || verb.Form == 8
 	case 1:
 		return slices.Contains(soundWeakMiddleLetterForms, verb.Form)
 	}
@@ -44,7 +45,7 @@ func (verb Verb) checkAjwafDerived() error {
 	if isWeakOrHamza(verb.firstLetter()) || isWeakOrHamza(verb.lastLetter()) {
 		return ErrWeak
 	}
-	if verb.Form == 8 && slices.Contains(assimilatingFirstLetters, verb.firstLetter()) {
+	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
 		return ErrAssimilate
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
@@ -64,7 +65,7 @@ func (verb Verb) checkNaqisDerived() error {
 	if (isWeakOrHamza(first) && !firstKept) || (isWeakOrHamza(middle) && !middleKept) || (firstKept && middleKept) {
 		return ErrWeak
 	}
-	if verb.Form == 8 && slices.Contains(assimilatingFirstLetters, verb.firstLetter()) {
+	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
 		return ErrAssimilate
 	}
 	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {

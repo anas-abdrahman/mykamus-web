@@ -179,13 +179,10 @@ func TestRefusals(t *testing.T) {
 		"أَحْيَا - يُحْيِي":      ErrWeak,
 		"أَعْلَى":                ErrNeedsPresent, // also the noun "higher"
 		"أَدْنَى":                ErrNeedsPresent,
-		"اِتَّخَذَ":              ErrNotVerb,
 		"آمَنَ":                  ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
 		"وَدَّ - يَوَدُّ":        ErrDoubled,   // doubled and mithal at once
 		"رَدَّ":                  ErrNoPresent, // a doubled past alone does not show its bab
 		"شَدَدَ":                 ErrNoPresent,
-		"اِتَّصَلَ":              ErrNotVerb,   // assimilated form 8
-		"اِصْطَبَرَ":             ErrNotVerb,   // form 8 with ta changed to ṭa
 		"كَتَبَ":                 ErrNoPresent, // bab unknown
 		"كتب - يكتب":             ErrVowel,     // no vowels
 		"مَدْرَسَة":              ErrNotVerb,
@@ -203,8 +200,8 @@ func TestRefusals(t *testing.T) {
 			t.Errorf("%s: %v, want %v", headword, err, want)
 		}
 	}
-	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{arabic.Sad, arabic.Ba, arabic.Ra}}); !errors.Is(err, ErrAssimilate) {
-		t.Errorf("form 8 of ص ب ر: %v", err)
+	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{arabic.Tha, arabic.Ba, arabic.Ta}}); !errors.Is(err, ErrAssimilate) {
+		t.Errorf("form 8 of ث ب ت: %v", err)
 	}
 	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{arabic.Mim, arabic.Dal, arabic.Dal}, PastVowel: arabic.Fatha, PresentVowel: arabic.Damma}); !errors.Is(err, ErrDoubled) {
 		t.Errorf("doubled: %v", err)

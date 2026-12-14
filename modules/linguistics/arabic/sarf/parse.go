@@ -204,6 +204,20 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		if letterAt(0) == arabic.Ta && past[2].hasMark(arabic.Shadda) {
 			addSoundVerb(5, rootFrom(1, 2, 3))
 		}
+		// اِتَّصَلَ، اِطَّلَعَ، اِدَّعَى: form 8 whose first root letter was taken into its ta.
+		if isWaslAlif(letterAt(0)) && past[1].hasMark(arabic.Shadda) {
+			switch letterAt(1) {
+			case arabic.Tah, arabic.Dal:
+				addSoundVerb(8, [3]rune{letterAt(1), bareHamza(letterAt(2)), bareHamza(letterAt(3))})
+			case arabic.Ta:
+				// The first letter may have been a waw, a ya, a ta or a hamza; each is conjugated alike, so waw stands
+				// for them and the root says it is not known.
+				verb := classifyDerived(Verb{Form: 8, Kind: Sound,
+					Root: [3]rune{arabic.Waw, bareHamza(letterAt(2)), bareHamza(letterAt(3))}})
+				verb.FirstLetterUnknown = true
+				found = append(found, verb)
+			}
+		}
 		// دَحْرَجَ: four root letters, the second with sukun. A first hamza is form 4 (أَكْرَمَ), not this.
 		if past[1].hasMark(arabic.Sukun) && !arabic.IsHamza(letterAt(0)) && letterAt(1) != arabic.Alif {
 			found = append(found, Verb{Form: FormQuadriliteral, Kind: Sound,
@@ -221,13 +235,18 @@ func possibleVerbs(past []letter, present []letter) []Verb {
 		if letterAt(2) == arabic.Ta {
 			addSoundVerb(8, rootFrom(1, 3, 4))
 		}
+		// اِصْطَبَرَ، اِضْطَرَبَ، اِزْدَادَ: form 8 whose ta became ط or د after the first letter.
+		if ta, joined := formEightTa(bareHamza(letterAt(1))); !joined && ta != arabic.Ta && letterAt(2) == ta {
+			addSoundVerb(8, rootFrom(1, 3, 4))
+		}
 		if letterAt(1) == arabic.Nun {
 			addSoundVerb(7, rootFrom(2, 3, 4))
 		}
-		// اِحْمَرَّ: form 9, its last root letter doubled. اِنْ… is form 7 (اِنْضَمَّ), as form 9 has no root that starts
-		// with a nun in use.
-		if letterAt(1) != arabic.Nun && letterAt(2) != arabic.Ta && past[1].hasMark(arabic.Sukun) &&
-			letterAt(3) == letterAt(4) {
+		// اِحْمَرَّ: form 9, its last root letter doubled. اِنْ… is form 7 (اِنْضَمَّ) and اِصْطَ… form 8 (اِصْطَفَّ), as
+		// form 9 has no root in use that starts so.
+		formEight, _ := formEightTa(bareHamza(letterAt(1)))
+		if letterAt(1) != arabic.Nun && letterAt(2) != arabic.Ta && letterAt(2) != formEight &&
+			past[1].hasMark(arabic.Sukun) && letterAt(3) == letterAt(4) {
 			found = append(found, Verb{Form: 9, Kind: Mudaaf, Root: rootFrom(1, 2, 3)})
 		}
 	case letterCount == 6 && isWaslAlif(letterAt(0)) && letterAt(1) == arabic.Sin && letterAt(2) == arabic.Ta:

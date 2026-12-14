@@ -60,6 +60,9 @@ type Verb struct {
 	DropsWaw bool
 	// FourthLetter is the last root letter of a four-letter root (forms 11 and 12), whose first three are in Root.
 	FourthLetter rune
+	// FirstLetterUnknown says the first root letter was taken into the ta of form 8 (اِتَّصَلَ، اِتَّخَذَ), so the
+	// headword does not show whether it was a waw, a ya, a ta or a hamza. It is conjugated alike either way.
+	FirstLetterUnknown bool
 }
 
 // isQuadriliteral reports whether the verb has a four-letter root.
@@ -98,6 +101,9 @@ func (verb Verb) RootText() string {
 			written[index] = "و/ي"
 		}
 	}
+	if verb.FirstLetterUnknown {
+		written[0] = "و/ي/ت/ء"
+	}
 	return strings.Join(written, " ")
 }
 
@@ -125,6 +131,16 @@ var Persons = []Person{
 	{"2ms", "أَنْتَ"}, {"2md", "أَنْتُمَا"}, {"2mp", "أَنْتُمْ"},
 	{"2fs", "أَنْتِ"}, {"2fd", "أَنْتُمَا"}, {"2fp", "أَنْتُنَّ"},
 	{"1s", "أَنَا"}, {"1p", "نَحْنُ"},
+}
+
+// forEachWord rewrites every form of the table.
+func (table *Table) forEachWord(rewrite func(string) string) {
+	for _, cells := range [][]Cell{table.Past, table.Present, table.Imperative, table.PassivePast, table.PassivePresent} {
+		for index := range cells {
+			cells[index].Text = rewrite(cells[index].Text)
+		}
+	}
+	table.Active, table.Passive, table.Noun = rewrite(table.Active), rewrite(table.Passive), rewrite(table.Noun)
 }
 
 // Cell is one form and who it is for.
@@ -241,12 +257,9 @@ func isWeakRootLetter(rootLetter rune) bool {
 	return rootLetter == unknownWeakLetter || arabic.IsWeak(rootLetter)
 }
 
-// assimilatingFirstLetters are the first root letters that change the ta of form 8, or are taken into it:
-// اِصْطَبَرَ، اِدَّعَى، اِتَّصَلَ (from و ص ل).
-var assimilatingFirstLetters = []rune{
-	arabic.Ta, arabic.Tha, arabic.Dal, arabic.Thal, arabic.Zay, arabic.Sad, arabic.Dad, arabic.Tah, arabic.Zah, arabic.Hamza,
-	arabic.Waw, arabic.Ya,
-}
+// unassimilatedFirstLetters are the first root letters whose form 8 the rules do not write yet: ث، ذ and ظ change its
+// ta in ways that are written differently from book to book (اِدَّكَرَ and اِذَّكَرَ).
+var unassimilatedFirstLetters = []rune{arabic.Tha, arabic.Thal, arabic.Zah}
 
 // Check refuses what the rules do not yet cover.
 func (verb Verb) Check() error {
@@ -270,7 +283,7 @@ func (verb Verb) Check() error {
 	case verb.Kind == Mudaaf:
 		return verb.checkMudaaf()
 	}
-	if verb.Form == 8 && slices.Contains(assimilatingFirstLetters, verb.firstLetter()) {
+	if verb.Form == 8 && slices.Contains(unassimilatedFirstLetters, verb.firstLetter()) {
 		return ErrAssimilate
 	}
 	for rootIndex, rootLetter := range verb.Root {
@@ -499,20 +512,9 @@ func Conjugate(verb Verb) (Table, error) {
 		table = verb.conjugateSound()
 	}
 	table.Form, table.Kind, table.Root = verb.Form, verb.kindName(), verb.RootText()
-	for _, cells := range [][]Cell{table.Past, table.Present, table.Imperative} {
-		for index := range cells {
-			cells[index].Text = spellWord(cells[index].Text)
-		}
-	}
-	verb.addMoods(&table)
 	table.PassivePast, table.PassivePresent = verb.conjugatePassive()
-	for _, cells := range [][]Cell{table.PassivePast, table.PassivePresent} {
-		for index := range cells {
-			cells[index].Text = spellWord(cells[index].Text)
-		}
-	}
-	table.Active = spellWord(table.Active)
-	table.Passive = spellWord(table.Passive)
-	table.Noun = spellWord(table.Noun)
+	// Every form is written whole first; then the ta of form 8 takes in its first letter, and then each word is spelt.
+	table.forEachWord(func(word string) string { return spellWord(verb.assimilateFormEight(word)) })
+	verb.addMoods(&table)
 	return table, nil
 }
