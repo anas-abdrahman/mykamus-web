@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/http"
+	"strings"
 
 	"go.laravel.com/config"
 	"go.laravel.com/head"
@@ -29,10 +30,23 @@ func Show(r *web.Request) *web.Response {
 	}
 	entry := words.BySlug(r.PathValue("slug"))
 	if entry == nil {
+		// A copy hidden in favour of another entry leads to it.
+		if number, _, _ := strings.Cut(r.PathValue("slug"), "-"); number != "" {
+			if id, ok := dictionary.Number(number); ok {
+				if kept := words.CopyOf(id); kept != nil {
+					return web.Redirect("/word/" + kept.Slug)
+				}
+			}
+		}
 		return web.Abort(http.StatusNotFound)
 	}
 
-	head.Merge(r, describe(entry, config.From(r).App.URL))
+	described := describe(entry, config.From(r).App.URL)
+	// Every sense of a word has its page, but the word is one: search engines are pointed at the main entry's.
+	if main := words.MainOf(entry); main != entry {
+		described.Canonical = head.CanonicalURL("/word/" + main.Slug)
+	}
+	head.Merge(r, described)
 
 	related, err := Related(r, words, entry.ID)
 	if err != nil {
@@ -50,7 +64,7 @@ func Show(r *web.Request) *web.Response {
 		"entry": entry, "detail": words.Detail(entry), "related": related, "checked": checked,
 		"tasrif": Tasrif(r, entry), "family": Family(r, words, entry),
 		"phrases": firstOf(words.PhrasesOf(entry.ID), mostPhrases), "phrase_total": len(words.PhrasesOf(entry.ID)),
-		"built_on": words.WordsOf(entry.ID),
+		"built_on": words.WordsOf(entry.ID), "senses": words.SensesOf(entry.ID),
 	})
 }
 

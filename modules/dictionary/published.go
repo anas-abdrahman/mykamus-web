@@ -51,6 +51,11 @@ func (p *Published) load(ctx context.Context) (*Dictionary, error) {
 		return nil, err
 	}
 	loaded.withPhrases(phraseIDs, links)
+	senseRows, copies, err := readSenses(ctx)
+	if err != nil {
+		return nil, err
+	}
+	loaded.withSenses(senseRows, copies)
 	p.current.Store(loaded)
 	return loaded, nil
 }

@@ -9,6 +9,20 @@ export type Entry = {
     slug: string;
     /** Set for a phrase built on words of the dictionary, not a word. */
     phrase?: boolean;
+    /** On the main entry of a word written as several entries: all its senses, in order. */
+    senses?: Sense[];
+    /** The entry's own number among the senses of its word. */
+    sense?: number;
+};
+
+/** One sense of a word the dictionary wrote as several entries. */
+export type Sense = {
+    id: number;
+    position: number;
+    form?: string;
+    malay: string;
+    english: string;
+    slug: string;
 };
 
 /** Some phrases of a word, and how many it has. */

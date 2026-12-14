@@ -10,7 +10,7 @@ import RootFamily, { type Family } from '../components/RootFamily';
 import TasrifCard from '../components/Tasrif';
 import { copy, favorite, share, speak } from '../lib/actions';
 import { NONE, read, useStored, write } from '../lib/storage';
-import { type Detail, type Entry, type Lang, type RelatedWord, type Tasrif, wordTypes } from '../lib/types';
+import { type Detail, type Entry, type Lang, type RelatedWord, type Sense, type Tasrif, wordTypes } from '../lib/types';
 
 const relationNames: Record<string, string> = {
     synonym: 'Synonym',
@@ -80,7 +80,33 @@ type Props = {
     phrase_total: number;
     /** For a phrase, the words it is built on. */
     built_on: Entry[] | null;
+    /** For a word the dictionary wrote as several entries, all its senses; this page is one of them. */
+    senses: Sense[] | null;
 };
+
+/** The senses of the word, numbered: this page's sense is marked, the others lead to theirs. */
+function SenseIndex({ senses, current }: { senses: Sense[]; current: number }) {
+    return (
+        <section className="card sense-index">
+            <h2>This word has {senses.length} meanings</h2>
+            <ol>
+                {senses.map((sense) => {
+                    const meanings = [sense.malay, sense.english].filter(Boolean).join(' · ');
+                    return (
+                        <li key={sense.id} className={sense.id === current ? 'current' : undefined}>
+                            <span className="sense-number">{sense.position}</span>
+                            {sense.id === current ? (
+                                <span aria-current="page">{meanings}</span>
+                            ) : (
+                                <Link href={`/word/${sense.slug}`}>{meanings}</Link>
+                            )}
+                        </li>
+                    );
+                })}
+            </ol>
+        </section>
+    );
+}
 
 export default function Word({
     entry,
@@ -92,6 +118,7 @@ export default function Word({
     phrases,
     phrase_total: phraseTotal,
     built_on: builtOn,
+    senses,
 }: Props) {
     const { community } = usePage().props as { community?: boolean };
     const saved = useStored<number[]>('fav', NONE).includes(entry.id);
@@ -182,6 +209,8 @@ export default function Word({
                 </p>
             )}
 
+            {senses && senses.length > 1 && <SenseIndex senses={senses} current={entry.id} />}
+
             {detail.forms.length > 0 && (
                 <section className="related">
                     <h2>Related forms</h2>
@@ -198,7 +227,7 @@ export default function Word({
             <div className="meaning-grid">
                 {detail.malay_senses.length > 0 && (
                     <Meanings
-                        label="Melayu"
+                        label="Malay"
                         language="ms"
                         voice="ms-MY"
                         senses={detail.malay_senses}

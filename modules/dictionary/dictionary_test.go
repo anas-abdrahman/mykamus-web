@@ -104,23 +104,82 @@ func TestWrittenAs(t *testing.T) {
 	}
 }
 
-// An Arabic search meets words from their start, after the article or a joined letter, and never looks in a field label.
+// An Arabic search meets words from their start, after the article or a joined letter, and never looks in a field
+// label. A hamza typed is kept; a word met only in an entry's other forms comes after its headword.
 func TestArabicMatch(t *testing.T) {
 	for _, check := range []struct {
-		headword, query string
-		tier            int
-		found           bool
+		headword, forms, query string
+		tier                   int
+		found                  bool
 	}{
-		{"سَلَام", "سلام", 0, true},
-		{"السَّلَامُ عَلَيْكُم", "سلام", 1, true},
-		{"سَلَامَة", "سلام", 2, true},
-		{"وَسَلَام", "سلام", 3, true},
-		{"غُسْل [شريعة إسلامية]", "سلام", 0, false},
-		{"إِسْلَامِيّ", "سلام", insideWord, true},
+		{"سَلَام", "", "سلام", 0, true},
+		{"السَّلَامُ عَلَيْكُم", "", "سلام", 1, true},
+		{"سَلَامَة", "", "سلام", 2, true},
+		{"وَسَلَام", "", "سلام", 3, true},
+		{"غُسْل [شريعة إسلامية]", "", "سلام", 0, false},
+		{"إِسْلَامِيّ", "", "سلام", insideWord, true},
+		{"لِيَاقَة", "رَشَاقَة، سَلَامَة", "سلام", insideWord, true},
+		{"تَحِيَّة", "سَلَام", "سلام", formsTier, true},
+		{"بَأْس", "", "بَأْس", 0, true},
+		{"بَأْس", "", "باس", 0, true},
+		{"بَاسِل", "", "بَأْس", 0, false},
+		{"إلْبَاس", "", "باس", insideWord, true},
+		{"أَقْصَى", "", "اقصي", 0, true},
 	} {
-		tier, found := matchTier(arabicSearchText("", check.headword), check.query, Arabic)
+		entry := &Entry{searchHeadword: arabicText(check.headword), searchForms: arabicText(check.forms)}
+		tier, found := arabicMatch(entry, newArabicNeedle(check.query))
 		if found != check.found || found && tier != check.tier {
 			t.Errorf("%s by %s: %d %v, want %d %v", check.headword, check.query, tier, found, check.tier, check.found)
 		}
+	}
+}
+
+// A word written as several entries is one card in a grouped search, with its senses numbered.
+func TestSensesGroupedSearch(t *testing.T) {
+	words := New([]Record{
+		record(10, "بأس", models.Content{Arabic: "بَأْس", Malay: "Keberanian", English: "Courage"}),
+		record(11, "بأس", models.Content{Arabic: "بَأْس", Malay: "Kekuatan", English: "Strength"}),
+		record(12, "بأس", models.Content{Arabic: "بَأْس", Malay: "Bahaya", English: "Harm"}),
+		record(13, "يأس", models.Content{Arabic: "يَأْس", Malay: "Putus asa", English: "Despair"}),
+	})
+	words.withSenses([]senseRow{{10, 10, 1}, {11, 10, 2}, {12, 10, 3}}, []copyRow{{9, 11}})
+
+	got, total := words.Grouped("بأس", Arabic, 0, 10)
+	if total != 1 || !slices.Equal(ids(got), []int64{10}) || len(got[0].Senses) != 3 {
+		t.Fatalf("grouped: %v (%d)", ids(got), total)
+	}
+	// A sense found by its meaning brings its word, listed once.
+	if got, _ := words.Grouped("bahaya", Malay, 0, 10); !slices.Equal(ids(got), []int64{10}) {
+		t.Errorf("by meaning: %v", ids(got))
+	}
+	if senses := words.SensesOf(12); len(senses) != 3 || senses[2].Position != 3 || senses[2].Malay != "Bahaya" {
+		t.Errorf("senses of the third: %+v", senses)
+	}
+	if words.SensesOf(13) != nil || words.MainOf(words.Find(13)).ID != 13 {
+		t.Error("a word written once has no senses")
+	}
+	if words.MainOf(words.Find(11)).ID != 10 || words.CopyOf(9).ID != 11 {
+		t.Error("main or copy")
+	}
+	if slugs := words.Slugs(0, 10); len(slugs) != 2 {
+		t.Errorf("sitemap: %v", slugs)
+	}
+}
+
+// A search typed with marks keeps the words whose marks fit them.
+func TestSearchWithMarks(t *testing.T) {
+	words := New([]Record{
+		record(1, "بأس", models.Content{Arabic: "بَأْس", Malay: "Keberanian"}),
+		record(2, "بأسره", models.Content{Arabic: "بِأَسْرِهِ", Malay: "Seluruhnya"}),
+		record(3, "لا بأس", models.Content{Arabic: "لاَ بَأْسَ", Malay: "Tidak mengapa"}),
+		record(4, "بؤس", models.Content{Arabic: "بُؤْس", Malay: "Kesengsaraan"}),
+		record(5, "البأس", models.Content{Arabic: "شَدِيدُ البَأْس", Malay: "Sangat kuat"}),
+	})
+	got, _ := words.Search("بَأْس", Arabic, 0, 10)
+	if !slices.Equal(ids(got), []int64{1, 3, 5}) {
+		t.Errorf("بَأْس: %v", ids(got))
+	}
+	if got, _ := words.Search("بأس", Arabic, 0, 10); len(got) != 4 {
+		t.Errorf("بأس without marks: %v", ids(got))
 	}
 }

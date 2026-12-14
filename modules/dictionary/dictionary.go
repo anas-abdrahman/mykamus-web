@@ -39,9 +39,16 @@ type Entry struct {
 	Slug    string `json:"slug"`
 	// Phrase says the entry is a phrase built on words of the dictionary, not a word.
 	Phrase bool `json:"phrase,omitempty"`
+	// Senses are, on the main entry of a word written as several entries, all its senses in order; SenseNumber is the
+	// entry's own number among them.
+	Senses      []Sense `json:"senses,omitempty"`
+	SenseNumber int     `json:"sense,omitempty"`
 
 	record                                   Record
 	searchArabic, searchMalay, searchEnglish string
+	// searchHeadword and searchForms are the headword, and the spelling with the other forms, as an Arabic search
+	// compares them (arabicText).
+	searchHeadword, searchForms string
 }
 
 // Text is the entry's words in one language.
@@ -88,6 +95,10 @@ type Dictionary struct {
 
 	// The phrases built on each word, and the words of each phrase.
 	phrasesOf, wordsOf map[int64][]*Entry
+	// sensesOf are the senses of each word written as several entries, by its main entry; mainOf the main entry of
+	// each sense, and copyOf the entry kept in place of each hidden copy.
+	sensesOf       map[int64][]*Entry
+	mainOf, copyOf map[int64]int64
 }
 
 // New builds a dictionary from records ordered by id.
@@ -96,16 +107,18 @@ func New(records []Record) *Dictionary {
 	for i, record := range records {
 		content := record.Content()
 		entries[i] = Entry{
-			ID:            record.Entry.ID,
-			Arabic:        content.Arabic,
-			Form:          content.Form,
-			Malay:         content.Malay,
-			English:       content.English,
-			Slug:          slug(record.Entry.ID, content.Malay, content.English),
-			record:        record,
-			searchArabic:  arabicSearchText(record.Entry.Spelling, content.Arabic),
-			searchMalay:   NormalizeLatin(content.Malay),
-			searchEnglish: NormalizeLatin(content.English),
+			ID:             record.Entry.ID,
+			Arabic:         content.Arabic,
+			Form:           content.Form,
+			Malay:          content.Malay,
+			English:        content.English,
+			Slug:           slug(record.Entry.ID, content.Malay, content.English),
+			record:         record,
+			searchArabic:   NormalizeArabic(record.Entry.Spelling) + " " + NormalizeArabic(content.Arabic),
+			searchHeadword: arabicText(content.Arabic),
+			searchForms:    arabicText(record.Entry.Spelling + " " + content.Form),
+			searchMalay:    NormalizeLatin(content.Malay),
+			searchEnglish:  NormalizeLatin(content.English),
 		}
 	}
 	return &Dictionary{entries: entries}
@@ -131,13 +144,18 @@ func (d *Dictionary) At(position uint64) *Entry {
 	return &d.entries[position%uint64(len(d.entries))]
 }
 
-// Slugs returns the page addresses of a run of entries, for the sitemap.
+// Slugs returns the page addresses of a run of entries, for the sitemap. A sense other than a word's first is left
+// out: its page points search engines at the first.
 func (d *Dictionary) Slugs(start, count int) []string {
 	start = min(start, len(d.entries))
 	end := min(start+count, len(d.entries))
 
 	slugs := make([]string, 0, end-start)
-	for _, entry := range d.entries[start:end] {
+	for index := range d.entries[start:end] {
+		entry := &d.entries[start+index]
+		if d.MainOf(entry) != entry {
+			continue
+		}
 		slugs = append(slugs, entry.Slug)
 	}
 	return slugs
@@ -230,12 +248,10 @@ func (d *Dictionary) DidYouMean(query string, language Language, limit int) []st
 }
 
 func (d *Dictionary) rank(query string, language Language) []*Entry {
-	var needle string
 	if language == Arabic {
-		needle = stripArticle(NormalizeArabic(query))
-	} else {
-		needle = NormalizeLatin(query)
+		return d.rankArabic(query)
 	}
+	needle := NormalizeLatin(query)
 	if needle == "" {
 		return []*Entry{}
 	}
@@ -253,10 +269,6 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 		}
 	}
 
-	// An Arabic word found only inside another word (سلام in إسلامية) is listed only when nothing better was.
-	if language == Arabic && slices.ContainsFunc(hits, func(found hit) bool { return found.tier < insideWord }) {
-		hits = slices.DeleteFunc(hits, func(found hit) bool { return found.tier == insideWord })
-	}
 	slices.SortFunc(hits, func(a, b hit) int {
 		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
 	})
@@ -268,17 +280,48 @@ func (d *Dictionary) rank(query string, language Language) []*Entry {
 	return entries
 }
 
-// insideWord is the tier of an Arabic search found only inside a word.
-const insideWord = 4
+// rankArabic ranks the entries an Arabic search meets. A word found only inside another word (سلام in إسلامية) is
+// listed only when nothing better was.
+func (d *Dictionary) rankArabic(query string) []*Entry {
+	needle := newArabicNeedle(query)
+	if needle.text == "" {
+		return []*Entry{}
+	}
+	type hit struct {
+		tier, length int
+		entry        *Entry
+	}
+	var hits []hit
+	better := false
+	searched := markedLetters(strings.TrimSpace(query))
+	withVowels := hasVowels(searched) && !strings.Contains(strings.TrimSpace(query), " ")
+	for index := range d.entries {
+		entry := &d.entries[index]
+		if tier, ok := arabicMatch(entry, needle); ok {
+			if withVowels && tier < insideWord && !needle.marksAgree(searched, entry) {
+				continue
+			}
+			hits = append(hits, hit{tier, len(entry.searchHeadword), entry})
+			better = better || tier < insideWord
+		}
+	}
+	if better {
+		hits = slices.DeleteFunc(hits, func(found hit) bool { return found.tier == insideWord })
+	}
+	slices.SortFunc(hits, func(a, b hit) int {
+		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.length, b.length), cmp.Compare(a.entry.ID, b.entry.ID))
+	})
+	entries := make([]*Entry, len(hits))
+	for index, found := range hits {
+		entries[index] = found.entry
+	}
+	return entries
+}
 
 // matchTier ranks a match: 0 exact, 1 a whole meaning equals it, 2 starts with it, 3 a word starts with it, 4 contains it.
 func matchTier(haystack, needle string, language Language) (int, bool) {
 	if !strings.Contains(haystack, needle) {
 		return 0, false
-	}
-
-	if language == Arabic {
-		return arabicMatch(haystack, needle)
 	}
 
 	switch {

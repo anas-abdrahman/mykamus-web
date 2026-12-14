@@ -70,7 +70,8 @@ func (d *Dictionary) PhrasesOf(id int64) []*Entry { return d.phrasesOf[id] }
 func (d *Dictionary) WordsOf(id int64) []*Entry { return d.wordsOf[id] }
 
 // Grouped is a page of search results in which a phrase whose word was found too is not listed: it is shown under
-// that word instead. A phrase none of whose words was found is listed as before.
+// that word instead. A phrase none of whose words was found is listed as before. A word written as several entries is
+// listed once, as its main entry with its senses numbered.
 func (d *Dictionary) Grouped(query string, language Language, offset, limit int) ([]*Entry, int) {
 	ranked := d.rank(query, language)
 	found := make(map[int64]bool, len(ranked))
@@ -84,6 +85,7 @@ func (d *Dictionary) Grouped(query string, language Language, offset, limit int)
 		}
 		listed = append(listed, entry)
 	}
+	listed = d.byWord(listed)
 	start := min(max(offset, 0), len(listed))
 	end := start + min(max(limit, 0), len(listed)-start)
 	return listed[start:end], len(listed)
@@ -104,7 +106,7 @@ func (d *Dictionary) ExamplesOf(entries []*Entry, query string, language Languag
 		if language == Arabic && !entry.writtenAs(query) {
 			continue
 		}
-		if phrases := d.phrasesOf[entry.ID]; len(phrases) > 0 {
+		if phrases := d.phrasesOfWord(entry); len(phrases) > 0 {
 			examples[entry.ID] = Examples{Total: len(phrases), Items: phrases[:min(shown, len(phrases))]}
 		}
 	}
