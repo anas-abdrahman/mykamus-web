@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 )
 
 // Relevance is how near an entry is to what was searched, from 0 to 100: 100 when a meaning is the word searched
@@ -36,6 +35,23 @@ func meaningWordsOf(meaning string) []string {
 		}
 	}
 	return words
+}
+
+// innerStopWords counts the small words after a meaning's first word that counts: "to" before write says nothing, but
+// "write to" is not write.
+func innerStopWords(meaning string) int {
+	count, started := 0, false
+	for _, word := range strings.FieldsFunc(meaning, func(character rune) bool {
+		return !(character >= 'a' && character <= 'z' || character >= '0' && character <= '9' || character == '-')
+	}) {
+		switch {
+		case !relevanceStopWords[word]:
+			started = true
+		case started:
+			count++
+		}
+	}
+	return count
 }
 
 // wordNearness is how well a word of a meaning stands for a word searched: 1 the word itself, 0.7 the word with more
@@ -81,7 +97,7 @@ func (d *Dictionary) meaningNearness(meaning string, searched []string, language
 		}
 	}
 	recall := held / float64(len(searched))
-	precision := float64(about) / float64(max(len(words), len(searched)))
+	precision := float64(about) / float64(max(len(words)+innerStopWords(meaning), len(searched)))
 	return recall * (0.4 + 0.6*precision)
 }
 
@@ -214,41 +230,6 @@ func (d *Dictionary) Relevance(entries []*Entry, query string, language Language
 	return matches
 }
 
-// commonness is how much a word is used in the dictionary itself: the entries whose Arabic writes it (in a phrase, a
-// related form, a plural) and the phrases built on it. Of two words that mean what was searched (صَغِير and دَقِيق for
-// "kecil"), the one more used is the more likely answer: صَغِير is written in 69 entries, دَقِيق in 32.
-func (d *Dictionary) commonness(entry *Entry) int {
-	main := d.MainOf(entry)
-	return d.arabicUse[usedKey(main.Arabic)] + len(d.phrasesOfWord(main))
-}
-
-// usedKey is the word of a headword as its use is counted: its first word, without marks or the article.
-func usedKey(headword string) string {
-	words := strings.Fields(NormalizeArabic(wordOf(headword)))
-	if len(words) == 0 {
-		return ""
-	}
-	return stripArticle(words[0])
-}
-
-// countArabicUse counts, for each Arabic word, the entries whose headword or forms write it.
-func countArabicUse(entries []Entry) map[string]int {
-	use := map[string]int{}
-	for index := range entries {
-		seen := map[string]bool{}
-		for _, word := range strings.FieldsFunc(NormalizeArabic(entries[index].Arabic+" "+entries[index].Form),
-			func(character rune) bool { return !unicode.Is(unicode.Arabic, character) }) {
-			for _, key := range []string{word, stripArticle(word)} {
-				if !seen[key] {
-					seen[key] = true
-					use[key]++
-				}
-			}
-		}
-	}
-	return use
-}
-
 // exactness is 1 when an entry's meanings write every word searched as it was typed (Dering for dering), 0 when they
 // write only words changed from it (Deringan) or built on its root: a word as typed comes first. An Arabic search is
 // already ranked by how its word is met.
@@ -269,7 +250,7 @@ func (d *Dictionary) exactness(entry *Entry, searched []string, language Languag
 // "Menulis"; وَضَعَ is "Meletak", and "Menulis" only in its fourth sense). Of words as exact, those that mean it first
 // come first. An Arabic search is ranked by how its word is met.
 func (d *Dictionary) primary(entry *Entry, searched []string, language Language) int {
-	if language == Arabic || len(searched) == 0 || entry.SenseNumber > 1 {
+	if language == Arabic || len(searched) == 0 || d.senseIn(entry, language) > 1 {
 		return 0
 	}
 	meanings := strings.FieldsFunc(bracketedNote.ReplaceAllString(entry.searchText(language), " "),
@@ -281,6 +262,40 @@ func (d *Dictionary) primary(entry *Entry, searched []string, language Language)
 		return 1
 	}
 	return 0
+}
+
+// senseIn is an entry's place among the senses of its word, from 1, as a search in a language weighs it. A word whose
+// first sense has no meaning in that language may give it again further on: قَدِيْم is first "Yang Tua, Kuno, Antik",
+// in Malay only, and its second sense, "Yang Lama, Yang Antik", is the one in English, "Old, Ancient". A later sense
+// that shares a meaning in the other language with the first sense is the first sense for that language.
+func (d *Dictionary) senseIn(entry *Entry, language Language) int {
+	place := max(entry.SenseNumber, 1)
+	senses := d.sensesOf[d.MainOf(entry).ID]
+	if place == 1 || len(senses) == 0 || language == Arabic || senses[0].searchText(language) != "" {
+		return place
+	}
+	other := English
+	if language == English {
+		other = Malay
+	}
+	first := meaningsSaid(senses[0].searchText(other))
+	for meaning := range meaningsSaid(entry.searchText(other)) {
+		if first[meaning] {
+			return 1
+		}
+	}
+	return place
+}
+
+// meaningsSaid are the meanings of a text, each as its words that count: "Yang Antik" is antik.
+func meaningsSaid(text string) map[string]bool {
+	said := map[string]bool{}
+	for _, meaning := range meaningsOf(text) {
+		if words := meaningWordsOf(meaning); len(words) > 0 {
+			said[strings.Join(words, " ")] = true
+		}
+	}
+	return said
 }
 
 // verbNearness is how near the verb of a root is to the root searched: Malay dictionaries give a verb's meaning as
@@ -301,8 +316,9 @@ func (d *Dictionary) isVerbOf(word, searched string, language Language) bool {
 // chosen searches: 6 points, among results within 5 of the nearest, put the right answer in the first three most often.
 const mostUsedBonus = 6.0
 
-// primaryBonus is how many points a word adds when what was searched is its main meaning.
-const primaryBonus = 2
+// primaryBonus is how many points a word adds when what was searched is its main meaning: كَتَبَ is first "write",
+// خَطَّ is "draw" and "write" only in its second sense.
+const primaryBonus = 3
 
 // contenders is how many points below the nearest result a word still competes with it for the bonus of use.
 const contenders = 5
@@ -320,7 +336,7 @@ func (d *Dictionary) byRelevance(entries []*Entry, query string, language Langua
 	best := 0
 	for index, entry := range entries {
 		all[index] = scored{entry, d.exactness(entry, searched, language), d.primary(entry, searched, language),
-			d.relevanceOf(entry, query, language), max(entry.SenseNumber, 1), d.commonness(entry),
+			d.relevanceOf(entry, query, language), d.senseIn(entry, language), d.commonness(entry),
 			len(entry.searchText(language))}
 		best = max(best, all[index].score)
 	}
