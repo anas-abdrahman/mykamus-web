@@ -54,8 +54,14 @@ func (verb Verb) checkAjwafDerived() error {
 }
 
 // checkNaqisDerived: سَمَّى، نَادَى، أَعْطَى، تَلَقَّى، تَنَاسَى، اِنْقَضَى، اِشْتَرَى، اِسْتَدْعَى.
+//
+// A second weak letter (lafif) is taken when it keeps its place: a waw or ya first in the forms that keep one
+// (أَوْفَى يُوفِي إِيفَاء), or a waw in the middle (سَوَّى، اِحْتَوَى، اِسْتَوْلَى اِسْتِيلَاء). Not both.
 func (verb Verb) checkNaqisDerived() error {
-	if isWeakOrHamza(verb.firstLetter()) || isWeakOrHamza(verb.middleLetter()) {
+	first, middle := verb.firstLetter(), verb.middleLetter()
+	firstKept := verb.keepsWeakLetter(0)
+	middleKept := middle == arabic.Waw
+	if (isWeakOrHamza(first) && !firstKept) || (isWeakOrHamza(middle) && !middleKept) || (firstKept && middleKept) {
 		return ErrWeak
 	}
 	if verb.Form == 8 && slices.Contains(assimilatingFirstLetters, verb.firstLetter()) {

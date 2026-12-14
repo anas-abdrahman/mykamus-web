@@ -74,6 +74,7 @@ const kinds: Record<string, string> = {
     ajwaf: 'middle letter weak (ajwaf)',
     naqis: 'last letter weak (naqis)',
     mudhaaf: 'doubled (mudha\u2018af)',
+    lafif: 'two weak letters (lafif)',
 };
 
 /** The conjugation of a verb. It is made by rules and says so until a teacher has checked them. */

@@ -136,10 +136,16 @@ func readBareTriliteral(past, present []letter) Verb {
 		verb.Root[2] = map[rune]rune{
 			arabic.Alif: arabic.Waw, arabic.AlifMaqsura: arabic.Ya, arabic.Ya: unknownWeakLetter,
 		}[last]
-		if presentStartsWithYa && presentLength == 4 {
-			verb.PresentVowel = map[rune]rune{
-				arabic.Waw: arabic.Damma, arabic.Ya: arabic.Kasra, arabic.AlifMaqsura: arabic.Fatha,
-			}[present[3].character]
+		presentVowelByLastLetter := map[rune]rune{
+			arabic.Waw: arabic.Damma, arabic.Ya: arabic.Kasra, arabic.AlifMaqsura: arabic.Fatha,
+		}
+		switch {
+		case presentStartsWithYa && presentLength == 4:
+			verb.PresentVowel = presentVowelByLastLetter[present[3].character]
+		case presentStartsWithYa && presentLength == 3 && first == arabic.Waw:
+			// وَقَى يَقِي، وَلِيَ يَلِي: lafif mafruq, which loses its waw in the present as mithal verbs do.
+			verb.DropsWaw = true
+			verb.PresentVowel = presentVowelByLastLetter[present[2].character]
 		}
 	case first == arabic.Waw:
 		// وَعَدَ يَعِدُ، وَجِلَ يَوْجَلُ

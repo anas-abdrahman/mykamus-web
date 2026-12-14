@@ -172,32 +172,31 @@ func checkGoldens(t *testing.T, goldens []golden) {
 // What the rules do not cover is refused, never guessed.
 func TestRefusals(t *testing.T) {
 	for headword, want := range map[string]error{
-		"وَقَى - يَقِي":             ErrWeak, // lafif: two weak letters
-		"رَوَى - يَرْوِي":           ErrWeak, // lafif
-		"أَتَى - يَأْتِي":           ErrWeak, // weak and hamzated
-		"جَاءَ - يَجِيءُ":           ErrWeak,
-		"اِسْتَوْلَى - يَسْتَوْلِي": ErrWeak, // lafif: two weak letters
-		"أَحْيَا - يُحْيِي":         ErrWeak,
-		"أَعْلَى":                   ErrNeedsPresent, // also the noun "higher"
-		"أَدْنَى":                   ErrNeedsPresent,
-		"اِتَّخَذَ":                 ErrNotVerb,
-		"آمَنَ":                     ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
-		"وَدَّ - يَوَدُّ":           ErrDoubled,   // doubled and mithal at once
-		"رَدَّ":                     ErrNoPresent, // a doubled past alone does not show its bab
-		"شَدَدَ":                    ErrNoPresent,
-		"اِتَّصَلَ":                 ErrNotVerb,   // assimilated form 8
-		"اِصْطَبَرَ":                ErrNotVerb,   // form 8 with ta changed to ṭa
-		"كَتَبَ":                    ErrNoPresent, // bab unknown
-		"كتب - يكتب":                ErrVowel,     // no vowels
-		"مَدْرَسَة":                 ErrNotVerb,
-		"أَكْبَر":                   ErrNotVerb, // a noun written like form 4
-		"أَحْمَدُ":                  ErrNotVerb,
-		"كَرَّة":                    ErrNotVerb, // a noun: no verb ends in ta marbuta
-		"طَابَة":                    ErrNotVerb,
-		"عَالَم":                    ErrNotVerb, // a noun written like form 3
-		"اِسْتَبْرَق":               ErrNotVerb, // a noun written like form 10
-		"قَلَم":                     ErrNoPresent,
-		"أَخْلَى الطَّرِيقَ لِـ":    ErrNotVerb,
+		"حَيِيَ - يَحْيَا":       ErrWeak, // lafif with a ya in the middle, written irregularly
+		"رَأَى - يَرَى":          ErrWeak, // the present drops its hamza
+		"أَتَى - يَأْتِي":        ErrWeak, // weak and hamzated
+		"جَاءَ - يَجِيءُ":        ErrWeak,
+		"أَحْيَا - يُحْيِي":      ErrWeak,
+		"أَعْلَى":                ErrNeedsPresent, // also the noun "higher"
+		"أَدْنَى":                ErrNeedsPresent,
+		"اِتَّخَذَ":              ErrNotVerb,
+		"آمَنَ":                  ErrAmbiguous, // form 3 or form 4 of أ م ن: the present tells
+		"وَدَّ - يَوَدُّ":        ErrDoubled,   // doubled and mithal at once
+		"رَدَّ":                  ErrNoPresent, // a doubled past alone does not show its bab
+		"شَدَدَ":                 ErrNoPresent,
+		"اِتَّصَلَ":              ErrNotVerb,   // assimilated form 8
+		"اِصْطَبَرَ":             ErrNotVerb,   // form 8 with ta changed to ṭa
+		"كَتَبَ":                 ErrNoPresent, // bab unknown
+		"كتب - يكتب":             ErrVowel,     // no vowels
+		"مَدْرَسَة":              ErrNotVerb,
+		"أَكْبَر":                ErrNotVerb, // a noun written like form 4
+		"أَحْمَدُ":               ErrNotVerb,
+		"كَرَّة":                 ErrNotVerb, // a noun: no verb ends in ta marbuta
+		"طَابَة":                 ErrNotVerb,
+		"عَالَم":                 ErrNotVerb, // a noun written like form 3
+		"اِسْتَبْرَق":            ErrNotVerb, // a noun written like form 10
+		"قَلَم":                  ErrNoPresent,
+		"أَخْلَى الطَّرِيقَ لِـ": ErrNotVerb,
 	} {
 		_, err := Parse(headword)
 		if !errors.Is(err, want) {

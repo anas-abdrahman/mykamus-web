@@ -7,7 +7,8 @@
 //   - weak verbs of the bare triliteral: mithal (وَعَدَ), ajwaf (قَالَ، بَاعَ، خَافَ) and naqis (دَعَا، رَمَى، سَعَى، رَضِيَ);
 //   - weak verbs of the derived forms: ajwaf in IV, VII, VIII and X (أَقَامَ، اِخْتَارَ), naqis in II to X (أَعْطَى،
 //     اِشْتَرَى), and a weak letter that keeps its place (قَوَّمَ، أَوْجَدَ);
-//   - doubled verbs (mudha'af) of forms I, III, IV, VI, VII, VIII and X (مَدَّ، أَحَبَّ، اِسْتَمَرَّ).
+//   - doubled verbs (mudha'af) of forms I, III, IV, VI, VII, VIII and X (مَدَّ، أَحَبَّ، اِسْتَمَرَّ);
+//   - lafif, a naqis verb with a second weak letter: وَقَى يَقِي قِ، رَوَى يَرْوِي، اِسْتَوْلَى، أَوْفَى.
 //
 // For each: the past, the present indicative and the imperative for every person, and the active and passive
 // participles; the verbal noun too for the derived forms, whose verbal nouns follow a rule.
@@ -30,6 +31,8 @@ const (
 	Ajwaf  = "ajwaf"
 	Naqis  = "naqis"
 	Mudaaf = "mudhaaf"
+	// Lafif names a naqis verb with a second weak letter (وَقَى، رَوَى، اِسْتَوْلَى); it is conjugated as naqis.
+	Lafif = "lafif"
 
 	// unknownWeakLetter is a root letter that is waw or ya, when the dictionary does not show which.
 	unknownWeakLetter = 0
@@ -68,6 +71,9 @@ func (verb Verb) RootText() string {
 func (verb Verb) kindName() string {
 	if verb.Kind == Sound && slices.Contains(verb.Root[:], arabic.Hamza) {
 		return Hamzah
+	}
+	if verb.Kind == Naqis && (arabic.IsWeak(verb.firstLetter()) || arabic.IsWeak(verb.middleLetter())) {
+		return Lafif
 	}
 	return verb.Kind
 }
