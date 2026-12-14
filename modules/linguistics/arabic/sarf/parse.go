@@ -91,6 +91,20 @@ func matchesWritten(made, written string) bool {
 	return true
 }
 
+// lettersOf is a word without its marks, a hamza that drops written as a bare alif.
+func lettersOf(word string) string {
+	letters := []rune{}
+	for _, character := range arabic.Normal(strings.TrimSpace(word)) {
+		if !arabic.IsMark(character) {
+			letters = append(letters, character)
+		}
+	}
+	if len(letters) > 0 && isWaslAlif(letters[0]) {
+		letters[0] = arabic.Alif
+	}
+	return string(letters)
+}
+
 // fathaBeforeAlif puts a fatha typed after an alif back on the letter before it, where it is read: لاَمَسَ is لَامَسَ.
 // Lam and alif are drawn as one shape (لا), so the fatha is often typed after both. An alif never carries a vowel.
 func fathaBeforeAlif(text string) string {
@@ -359,7 +373,7 @@ func Parse(headword string) (Verb, error) {
 	}
 
 	// اِسْتَحَى is form 10 of ح ي ي with one ya dropped; read by the rules it would be form 8 of س ح ي, which is wrong.
-	if comparisonKey(pastText) == comparisonKey(string([]rune{arabic.HamzaUnderAlif, arabic.Sin, arabic.Ta, arabic.Hah, arabic.AlifMaqsura})) {
+	if lettersOf(pastText) == lettersOf(string([]rune{arabic.Alif, arabic.Sin, arabic.Ta, arabic.Hah, arabic.AlifMaqsura})) {
 		return Verb{}, ErrIrregular
 	}
 

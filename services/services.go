@@ -13,6 +13,7 @@ import (
 	"app/modules/integrations/claude"
 	"app/modules/integrations/firebase"
 	"app/modules/linguistics/arabic/babguess"
+	"app/modules/linguistics/arabic/tasrifcheck"
 )
 
 // Services is what the application builds once and shares.
@@ -30,6 +31,8 @@ type Services struct {
 	WordLists bool
 	// BabReviews keeps the bab suggestions of the admin's review screen until the dictionary changes.
 	BabReviews *babguess.Cache
+	// TasrifProblems keeps the list of entries whose verb the rules refuse for how they are written.
+	TasrifProblems *tasrifcheck.Cache
 	// Tasrif shows a verb's conjugation, made by the rules of package sarf, on its page. Off until a teacher has
 	// checked the rules.
 	Tasrif bool
@@ -65,13 +68,14 @@ func New(env *config.Env, app *laravel.App) Services {
 	}
 
 	return Services{
-		Dictionary:   &dictionary.Published{},
-		Assistant:    claude.New(env.String("ANTHROPIC_API_KEY", "")),
-		Community:    env.Bool("COMMUNITY_ENABLED", false),
-		WordLists:    env.Bool("WORD_LISTS_ENABLED", false),
-		Tasrif:       env.Bool("TASRIF_ENABLED", false),
-		BabReviews:   &babguess.Cache{},
-		SeedPassword: env.String("SEED_ADMIN_PASSWORD", ""),
+		Dictionary:     &dictionary.Published{},
+		Assistant:      claude.New(env.String("ANTHROPIC_API_KEY", "")),
+		Community:      env.Bool("COMMUNITY_ENABLED", false),
+		WordLists:      env.Bool("WORD_LISTS_ENABLED", false),
+		Tasrif:         env.Bool("TASRIF_ENABLED", false),
+		BabReviews:     &babguess.Cache{},
+		TasrifProblems: &tasrifcheck.Cache{},
+		SeedPassword:   env.String("SEED_ADMIN_PASSWORD", ""),
 		SignIn: SignIn{
 			ProjectID:  project,
 			APIKey:     env.String("FIREBASE_WEB_API_KEY", ""),

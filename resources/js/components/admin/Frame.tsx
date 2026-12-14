@@ -17,6 +17,7 @@ const tabs = [
     { href: '/admin/reports', label: 'Laporan', icon: Flag, active: /^\/admin\/reports/ },
     { href: '/admin/check', label: 'Semakan data', icon: ListChecks, active: /^\/admin\/check/ },
     { href: '/admin/bab', label: 'Semakan bab', icon: SpellCheck, active: /^\/admin\/bab/ },
+    { href: '/admin/tasrif', label: 'Masalah tasrif', icon: SpellCheck, active: /^\/admin\/tasrif/ },
 ];
 
 /** A short confirmation after saving, publishing and the like. */

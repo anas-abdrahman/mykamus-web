@@ -140,3 +140,42 @@ func TestAnAdminChoosesTheBabOfAVerb(t *testing.T) {
 		t.Errorf("an unknown vowel was accepted: %d", invalid.Status)
 	}
 }
+
+// An admin sees the verbs whose entries the rules refuse for how they are written, each under its kind.
+func TestAnAdminSeesTheEntriesTheRulesRefuse(t *testing.T) {
+	client := open(t)
+	admin := newAccount(client, models.Admin)
+	wrongMarks := publishWord(t, client, admin, "كَادَ - يَكِادُ", "nyaris")
+	twoForms := publishWord(t, client, admin, "آثَرَ", "mengutamakan")
+	lacksVowel := publishWord(t, client, admin, "دَحَضَ - يَدْحضُ", "menyangkal")
+
+	browser := client.NewBrowser().ActingAs(&admin)
+	idsOn := func(kind string) map[int64]bool {
+		page := browser.Get("/admin/tasrif?kind=" + kind)
+		want(t, 200, page.Status, page.Body)
+		ids := map[int64]bool{}
+		for _, line := range list(props(t, page.Body, "admin/TasrifProblems")["lines"]) {
+			ids[int64(line.(map[string]any)["id"].(float64))] = true
+		}
+		return ids
+	}
+	if !idsOn("baris")[wrongMarks] || !idsOn("dua-wazan")[twoForms] {
+		t.Error("an entry is missing from its list")
+	}
+	if idsOn("baris")[lacksVowel] {
+		t.Error("a present without its bab vowel belongs on the bab screen, not with wrong marks")
+	}
+	// It goes to the bab screen instead.
+	found := false
+	for _, source := range []string{"kamus", "kaedah", "model"} {
+		page := browser.Get("/admin/bab?source=" + source)
+		for _, line := range list(props(t, page.Body, "admin/Bab")["lines"]) {
+			if int64(line.(map[string]any)["id"].(float64)) == lacksVowel {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Error("the verb whose present lacks its bab vowel is not on the bab screen")
+	}
+}

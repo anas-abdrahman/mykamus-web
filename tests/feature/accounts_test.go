@@ -37,7 +37,8 @@ func permissionsOf(t *testing.T, client *laraveltest.Client, userID int64) []str
 	return viewer.Permissions
 }
 
-var adminPages = []string{"/admin", "/admin/new", "/admin/entries/1", "/admin/export", "/admin/check", "/admin/reports"}
+var adminPages = []string{"/admin", "/admin/new", "/admin/entries/1", "/admin/export", "/admin/check", "/admin/reports",
+	"/admin/bab", "/admin/tasrif"}
 
 func TestOnlyAdminsReachTheAdminPages(t *testing.T) {
 	client := open(t)

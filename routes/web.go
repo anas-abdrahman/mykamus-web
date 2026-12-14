@@ -134,6 +134,7 @@ func staff(route *routing.Router) {
 	signedIn.Get("/check", admin.Quality)
 	signedIn.Get("/bab", admin.BabReview)
 	signedIn.Post("/bab/{id}", admin.ChooseBab)
+	signedIn.Get("/tasrif", admin.TasrifProblems)
 	signedIn.Get("/reports", admin.Reports)
 	signedIn.Post("/reports/{id}/resolve", admin.ResolveReport)
 }
