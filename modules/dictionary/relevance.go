@@ -93,7 +93,8 @@ const (
 	laterMeaningFloor = 0.75
 	phraseWeight      = 0.9
 	// moreMeanings is what each meaning beside the one met takes off, down to moreMeaningsFloor: "Bunyi" alone is the
-	// surest answer to bunyi; "Bunyi, Suara, Denting, Dering, Resonansi" may or may not be what was meant.
+	// surest answer to bunyi; "Bunyi, Suara, Denting, Dering, Resonansi" may or may not be what was meant. A meaning
+	// that says the search too takes nothing off: "To Write, Pen, Inscribe, Write Down" is all about write.
 	moreMeanings      = 0.01
 	moreMeaningsFloor = 0.95
 )
@@ -118,11 +119,16 @@ func (d *Dictionary) latinRelevance(text, query string, language Language) float
 	meanings := strings.FieldsFunc(bracketedNote.ReplaceAllString(text, " "), func(character rune) bool {
 		return character == ',' || character == ';'
 	})
+	// The meanings that say the search: the others are what the entry says besides it.
+	holding := 0
 	for index, meaning := range meanings {
 		nearness := d.meaningNearness(strings.TrimSpace(meaning), searched, language)
+		if nearness > 0 {
+			holding++
+		}
 		best = max(best, nearness*placeWeight(index, laterMeaning, laterMeaningFloor))
 	}
-	return best * placeWeight(len(meanings)-1, moreMeanings, moreMeaningsFloor)
+	return best * placeWeight(len(meanings)-holding, moreMeanings, moreMeaningsFloor)
 }
 
 // arabicTierNearness is how near each tier of an Arabic search is.

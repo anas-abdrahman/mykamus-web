@@ -254,6 +254,19 @@ func TestRelevanceOfFewMeanings(t *testing.T) {
 	}
 }
 
+// A meaning that says the search again is not a meaning besides it: "Write Down" is still about write.
+func TestRelevanceOfMeaningsThatRepeatTheSearch(t *testing.T) {
+	words := New([]Record{
+		record(1, "سطر", models.Content{Arabic: "سَطَرَ", English: "To Write, Pen, Inscribe"}),
+		record(2, "كتب", models.Content{Arabic: "كَتَبَ", English: "To Write, Pen, Write Down"}),
+	})
+	got, _ := words.Search("write", English, 0, 10)
+	scores := words.Relevance(got, "write", English)
+	if !slices.Equal(ids(got), []int64{2, 1}) || scores[2].Score != 99 || scores[1].Score != 98 {
+		t.Errorf("%v %v", ids(got), scores)
+	}
+}
+
 // An Arabic word's synonyms are the Arabic words that share its meanings.
 func TestArabicSynonyms(t *testing.T) {
 	words := New([]Record{
