@@ -229,3 +229,46 @@ func TestWrittenVariantsOfTheSameVerb(t *testing.T) {
 		t.Error("a mismatched present was accepted")
 	}
 }
+
+// A bare verb whose present lacks the vowel of its bab goes to the admin with its past, as one without a present does.
+func TestBabUnknown(t *testing.T) {
+	for headword, want := range map[string]string{
+		"أَبَرَ":           "أَبَرَ",
+		"دَحَضَ - يَدْحضُ": "دَحَضَ",
+		"نَسَخَ - ينسخ":    "نَسَخَ",
+		"كَلَّ - يكلّ":     "كَلَّ",
+	} {
+		if pastText, ok := BabUnknown(headword); !ok || pastText != want {
+			t.Errorf("%s: %q %v, want %q", headword, pastText, ok, want)
+		}
+	}
+	for _, headword := range []string{"كَتَبَ - يَكْتُبُ", "كتب - يكتب", "أَكْرَمَ", "قَلَم"} {
+		if pastText, ok := BabUnknown(headword); ok {
+			t.Errorf("%s: sent to the admin as %q", headword, pastText)
+		}
+	}
+	// Marks left out are not held against a verb whose form fixes them; marks written must be right.
+	for headword, want := range map[string]error{
+		"أتْقَنَ - يُتْقِنُ": nil,
+		"أكْرَمَ":            nil,
+		"نَاوَرَ - يناور":    nil,
+		"عَلِمَ - يُعَلِّمُ": ErrVowel,
+		"كَادَ - يَكِادُ":    ErrVowel,
+	} {
+		if _, err := Parse(headword); !errors.Is(err, want) && !(want == nil && err == nil) {
+			t.Errorf("%s: %v, want %v", headword, err, want)
+		}
+	}
+}
+
+// A fatha typed after the alif of لا belongs to the lam.
+func TestFathaTypedAfterAlif(t *testing.T) {
+	for _, headword := range []string{"لاَمَسَ - يُلاَمِسُ", "تَلاَعَبَ - يَتَلاَعَبُ", "لاَمَ - يَلُوْمُ"} {
+		if _, err := Parse(headword); err != nil {
+			t.Errorf("%s: %v", headword, err)
+		}
+	}
+	if got := fathaBeforeAlif("لاَمَسَ"); got != "لَامَسَ" {
+		t.Errorf("لاَمَسَ is written %s", got)
+	}
+}

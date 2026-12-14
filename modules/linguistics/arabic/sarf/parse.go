@@ -1,6 +1,7 @@
 package sarf
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
@@ -13,6 +14,8 @@ var (
 	ErrNotVerb = Refusal{"Bukan kata kerja yang dikenali."}
 	// ErrNoPresent says a bare triliteral verb came without its present, so its bab is not known.
 	ErrNoPresent = Refusal{"Bab tidak diketahui: entri perlu menulis fi'il mudari' (contoh: كَتَبَ - يَكْتُبُ)."}
+	// ErrPresentVowel is for a bare verb whose present is written without the vowel that names its bab (يَدْحضُ).
+	ErrPresentVowel = Refusal{"Bab tidak diketahui: baris 'ain fi'il dalam mudari' tidak ditulis (contoh: يَكْتُبُ, bukan يَكْتبُ)."}
 	// ErrNeedsPresent says the headword is written like a noun as well as a verb, so only its present can tell.
 	// ErrIrregular is for verbs written in a way the rules do not follow, which a teacher must decide.
 	ErrIrregular    = Refusal{"Kata kerja ini ejaannya tidak teratur (contoh: اِسْتَحَى, satu ya gugur): belum disokong."}
@@ -53,6 +56,47 @@ func (written letter) vowelMark() rune {
 		}
 	}
 	return 0
+}
+
+// matchesWritten says whether a word the rules made is the one written, as comparisonKey reads both, except that a
+// vowel or sukun the dictionary left out is not held against it (أتْقَنَ for أَتْقَنَ، يقُوْلُ for يَقُولُ). Every mark
+// written must be there, and a shadda must be written where the rules write one, so عَلِمَ never passes for عَلَّمَ.
+// A bare verb still needs the vowels that name its bab: Parse reads them from what is written.
+func matchesWritten(made, written string) bool {
+	madeLetters, writtenLetters := splitLetters(comparisonKey(made)), splitLetters(comparisonKey(written))
+	if len(madeLetters) != len(writtenLetters) {
+		return false
+	}
+	for index, madeLetter := range madeLetters {
+		writtenLetter := writtenLetters[index]
+		if madeLetter.character != writtenLetter.character ||
+			madeLetter.hasMark(arabic.Shadda) != writtenLetter.hasMark(arabic.Shadda) {
+			return false
+		}
+		for _, mark := range writtenLetter.marks {
+			if !madeLetter.hasMark(mark) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// fathaBeforeAlif puts a fatha typed after an alif back on the letter before it, where it is read: لاَمَسَ is لَامَسَ.
+// Lam and alif are drawn as one shape (لا), so the fatha is often typed after both. An alif never carries a vowel.
+func fathaBeforeAlif(text string) string {
+	characters := []rune(text)
+	for index := 2; index < len(characters); index++ {
+		if characters[index] != arabic.Fatha || characters[index-1] != arabic.Alif {
+			continue
+		}
+		before := characters[index-2]
+		characters = slices.Delete(characters, index, index+1)
+		if !arabic.IsMark(before) {
+			characters = slices.Insert(characters, index-1, arabic.Fatha)
+		}
+	}
+	return string(characters)
 }
 
 // comparisonKey is how a written verb is compared with one the rules wrote: the same marks in the same order; the
@@ -286,10 +330,10 @@ func Parse(headword string) (Verb, error) {
 	if len(parts) > 2 {
 		return Verb{}, ErrNotVerb
 	}
-	pastText := strings.TrimSpace(parts[0])
+	pastText := fathaBeforeAlif(strings.TrimSpace(parts[0]))
 	presentText := ""
 	if len(parts) == 2 {
-		presentText = strings.TrimSpace(parts[1])
+		presentText = fathaBeforeAlif(strings.TrimSpace(parts[1]))
 	}
 	if pastText == "" || strings.ContainsAny(pastText, " ()،,") || strings.ContainsAny(presentText, " ()،,") {
 		return Verb{}, ErrNotVerb
@@ -339,6 +383,13 @@ func Parse(headword string) (Verb, error) {
 			refusal = ErrNoPresent
 			continue
 		}
+		// A present without the vowel of its bab: the past, if written well, lets an admin choose it.
+		if verb.Form == 1 && verb.PresentVowel == 0 {
+			if _, err := ReadPast(pastText); err == nil {
+				refusal = ErrPresentVowel
+			}
+			continue
+		}
 		if looksLikeElative(verb, presentText) {
 			refusal = ErrNeedsPresent
 			continue
@@ -348,10 +399,10 @@ func Parse(headword string) (Verb, error) {
 			refusal = err
 			continue
 		}
-		if comparisonKey(table.Past[0].Text) != comparisonKey(pastText) {
+		if !matchesWritten(table.Past[0].Text, pastText) {
 			continue
 		}
-		if presentText != "" && comparisonKey(table.Present[0].Text) != comparisonKey(presentText) {
+		if presentText != "" && !matchesWritten(table.Present[0].Text, presentText) {
 			continue
 		}
 		if chosen == nil {
@@ -370,10 +421,29 @@ func Parse(headword string) (Verb, error) {
 // were written (see comparisonKey).
 func WritingKey(word string) string { return comparisonKey(word) }
 
+// BabUnknown says whether a headword is a bare triliteral verb whose bab is not known, because its present is not
+// written (أَبَرَ) or is written without the vowel that names the bab (دَحَضَ - يَدْحضُ). It gives the past, from which an
+// admin chooses the present.
+func BabUnknown(headword string) (pastText string, ok bool) {
+	_, err := Parse(headword)
+	switch {
+	case errors.Is(err, ErrNoPresent):
+		pastText = strings.TrimSpace(headword)
+	case errors.Is(err, ErrPresentVowel):
+		pastText = strings.TrimSpace(strings.Split(headword, " - ")[0])
+	default:
+		return "", false
+	}
+	if _, err := ReadPast(pastText); err != nil {
+		return "", false
+	}
+	return pastText, true
+}
+
 // ReadPast reads the past of a bare triliteral verb written alone (كَتَبَ، قَالَ، دَعَا، مَدَّ), as a dictionary does
 // when it leaves out the present. The verb has no bab yet: WithPresentVowel completes it.
 func ReadPast(pastText string) (Verb, error) {
-	pastText = strings.TrimSpace(pastText)
+	pastText = fathaBeforeAlif(strings.TrimSpace(pastText))
 	if pastText == "" || strings.ContainsAny(pastText, " ()،,-") {
 		return Verb{}, ErrNotVerb
 	}

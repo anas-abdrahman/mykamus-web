@@ -1,7 +1,6 @@
 package babguess
 
 import (
-	"errors"
 	"strings"
 
 	"app/modules/linguistics/arabic/sarf"
@@ -65,10 +64,10 @@ func Review(entries []Entry) Report {
 	model.temperature = report.Accuracy.Temperature
 
 	for _, entry := range entries {
-		if _, err := sarf.Parse(entry.Headword); !errors.Is(err, sarf.ErrNoPresent) {
+		pastText, babUnknown := sarf.BabUnknown(entry.Headword)
+		if !babUnknown {
 			continue
 		}
-		pastText := strings.TrimSpace(entry.Headword)
 		verb, err := sarf.ReadPast(pastText)
 		if err != nil {
 			continue

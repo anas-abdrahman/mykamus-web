@@ -3,7 +3,6 @@ package editorial
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"go.laravel.com/db"
 
@@ -21,7 +20,8 @@ var (
 )
 
 // ChoosePresent writes the present an admin chose into an entry that gives its past alone, as "past - present"
-// (أَبَرَ becomes أَبَرَ - يَأْبُرُ), so its bab is known and its tasrif can be shown. It goes through the usual steps:
+// (أَبَرَ becomes أَبَرَ - يَأْبُرُ), or whose present lacks the vowel of its bab, which it replaces (دَحَضَ - يَدْحضُ
+// becomes دَحَضَ - يَدْحَضُ), so its bab is known and its tasrif can be shown. It goes through the usual steps:
 // a draft with a note, published at once only when publish is set. The present must be one the rules of sarf allow,
 // and an entry with a draft already is left for the admin to finish. It returns the new headword.
 func ChoosePresent(ctx context.Context, admin models.User, entryID int64, presentVowel rune, publish bool) (string, error) {
@@ -30,8 +30,8 @@ func ChoosePresent(ctx context.Context, admin models.User, entryID int64, presen
 		return "", err
 	}
 	content := record.Content()
-	pastText := strings.TrimSpace(content.Arabic)
-	if _, err := sarf.Parse(pastText); !errors.Is(err, sarf.ErrNoPresent) {
+	pastText, babUnknown := sarf.BabUnknown(content.Arabic)
+	if !babUnknown {
 		return "", ErrHasPresent
 	}
 	verb, err := sarf.ReadPast(pastText)
