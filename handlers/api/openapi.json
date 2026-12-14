@@ -88,10 +88,41 @@
                 "summary": "Words related to one entry",
                 "description": "Words a person has verified as synonym, antonym, feminine form, plural and so on. Sharing a translation is not a relation, so most entries have none.",
                 "tags": ["Dictionary"],
-                "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "The entry id.",
+                        "required": true,
+                        "schema": { "type": "integer" },
+                        "example": 8419
+                    }
+                ],
                 "responses": {
-                    "200": { "description": "results: a list of {relation, word}" },
-                    "404": { "description": "No such entry" }
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "results": [
+                                        {
+                                            "relation": "feminine_of",
+                                            "word": {
+                                                "id": 29426,
+                                                "arabic": "حَمْراء",
+                                                "form": "",
+                                                "malay": "Merah",
+                                                "english": "Red, Ruddy, Pink, Scarlet",
+                                                "slug": "29426-merah",
+                                                "url": "https://example.com/word/29426-merah"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": { "$ref": "#/components/responses/NotFound" }
                 }
             }
         },

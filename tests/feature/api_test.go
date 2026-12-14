@@ -104,3 +104,32 @@ func TestAWordCanBeReportedThroughTheAPI(t *testing.T) {
 		t.Errorf("unknown word: %d", response.Status)
 	}
 }
+
+// The developer page draws an example from every endpoint, so each one must have it.
+func TestEveryEndpointInTheSpecHasAnExample(t *testing.T) {
+	client := open(t)
+	response := client.Get("/api/v1/openapi.json")
+	want(t, 200, response.Status, response.Body)
+	for path, item := range decode(t, response.Body)["paths"].(map[string]any) {
+		get, ok := item.(map[string]any)["get"].(map[string]any)
+		if !ok {
+			t.Fatalf("%s: the developer page only draws GET endpoints", path)
+		}
+		success, _ := get["responses"].(map[string]any)["200"].(map[string]any)
+		content, _ := success["content"].(map[string]any)
+		body, _ := content["application/json"].(map[string]any)
+		if body["example"] == nil {
+			t.Errorf("%s has no example", path)
+		}
+		if get["description"] == nil {
+			t.Errorf("%s has no description", path)
+		}
+		parameters, _ := get["parameters"].([]any)
+		for _, one := range parameters {
+			parameter := one.(map[string]any)
+			if parameter["$ref"] == nil && parameter["description"] == nil {
+				t.Errorf("%s: parameter %v has no description", path, parameter["name"])
+			}
+		}
+	}
+}

@@ -174,7 +174,12 @@ func Related(r *web.Request) *web.Response {
 	for i, one := range related {
 		results[i] = relatedWord{one.Relation, s.wordOf(one.Word)}
 	}
-	return cached(fiveMinutes, map[string]any{"results": results})
+	body := map[string]any{"results": results}
+	// Where to suggest a correction, only while the community takes them; the Android app shows its button by this.
+	if services.From(r).Community {
+		body["suggest_url"] = fmt.Sprintf("%s/community/words/%d/suggest", s.url, id)
+	}
+	return cached(fiveMinutes, body)
 }
 
 // Words returns several entries by their ids.
