@@ -206,6 +206,9 @@ export default function Index({ items, tab, page, more, needed, blocked }: Props
                 Anyone can suggest a correction from a word’s page. When others agree enough ({needed} points), it
                 becomes part of the dictionary.
             </p>
+            <p className="intro">
+                Teaching? <Link href="/community/lists">Make a word list for your class</Link>.
+            </p>
             <nav className="tabs">
                 {[...tabs, ...(me?.staff ? [['reported', 'Reported']] : [])].map(([value, label]) => (
                     <Link

@@ -28,11 +28,37 @@ import (
 // The address a visitor was on their way to when asked to sign in.
 const nextKey = "community.next"
 
-// Pages hides these pages while the community is switched off, and says who is signed in.
+// Pages hides the pages of suggestions and votes while the community is switched off.
 func Pages(r *web.Request, next web.Next) *web.Response {
 	if !services.From(r).Community {
 		return web.Abort(http.StatusNotFound)
 	}
+	return signedPage(r, next, "en")
+}
+
+// ListPages hides a teacher's pages while word lists are switched off. They are in Malay.
+func ListPages(r *web.Request, next web.Next) *web.Response {
+	if !services.From(r).TeacherLists {
+		return web.Abort(http.StatusNotFound)
+	}
+	return signedPage(r, next, "ms")
+}
+
+// AccountPages are signing in and out, the terms and deleting an account: open when either of the above is.
+func AccountPages(r *web.Request, next web.Next) *web.Response {
+	open := services.From(r)
+	switch {
+	case open.TeacherLists:
+		return signedPage(r, next, "ms")
+	case open.Community:
+		return signedPage(r, next, "en")
+	}
+	return web.Abort(http.StatusNotFound)
+}
+
+// signedPage says who is signed in and in which language the page speaks.
+func signedPage(r *web.Request, next web.Next, locale string) *web.Response {
+	inertia.Share(r, "locale", locale)
 	if user := models.CurrentUser(r); user != nil {
 		accepted := user.IsStaff()
 		if !accepted {
@@ -54,6 +80,14 @@ func Pages(r *web.Request, next web.Next) *web.Response {
 type item struct {
 	corrections.Correction
 	Slug string `json:"slug"`
+}
+
+// home is where a member lands when no other page was asked for.
+func home(r *web.Request) string {
+	if services.From(r).Community {
+		return "/community"
+	}
+	return "/community/lists"
 }
 
 // Index lists the suggestions of one state.
@@ -210,7 +244,7 @@ func onSuggestion(r *web.Request, act func(context.Context, rules.Viewer, int64)
 func member(r *web.Request, act func(rules.Viewer) error) *web.Response {
 	user := models.CurrentUser(r)
 	if user == nil {
-		return askToSignIn(r, "/community")
+		return askToSignIn(r, home(r))
 	}
 	viewer, err := corrections.ViewerOf(r, user)
 	if err != nil {
@@ -225,7 +259,7 @@ func member(r *web.Request, act func(rules.Viewer) error) *web.Response {
 // LoginPage shows the Google sign-in button.
 func LoginPage(r *web.Request) *web.Response {
 	if models.CurrentUser(r) != nil {
-		return web.Redirect("/community")
+		return web.Redirect(home(r))
 	}
 	setup := services.From(r).SignIn
 	var project any
@@ -272,7 +306,7 @@ func DeleteAccount(r *web.Request) *web.Response {
 		return refuse(err)
 	}
 	inertia.ClearHistory(r)
-	return web.Redirect("/community").With("status", "Your account is deleted.")
+	return web.Redirect("/").With("status", "Your account is deleted.")
 }
 
 func signIn(r *web.Request, user *models.User) *web.Response {
@@ -281,7 +315,7 @@ func signIn(r *web.Request, user *models.User) *web.Response {
 		return web.Fail(err)
 	}
 	if next == "" {
-		next = "/community"
+		next = home(r)
 	}
 	return web.Redirect(next)
 }
@@ -292,7 +326,7 @@ func SignOut(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	inertia.ClearHistory(r)
-	return web.Redirect("/community")
+	return web.Redirect(home(r))
 }
 
 // askToSignIn sends a visitor to the sign-in page and brings them back afterwards.

@@ -40,9 +40,9 @@ func Accept(ctx context.Context, viewer community.Viewer) error {
 	return err
 }
 
-// mayTakePart checks that a member may write: signed in, not suspended and agreed to the terms. Staff write under
+// MayTakePart checks that a member may write: signed in, not suspended and agreed to the terms. Staff write under
 // their own rules.
-func mayTakePart(ctx context.Context, viewer community.Viewer) error {
+func MayTakePart(ctx context.Context, viewer community.Viewer) error {
 	if err := viewer.May(community.CreateContent); err != nil {
 		return err
 	}

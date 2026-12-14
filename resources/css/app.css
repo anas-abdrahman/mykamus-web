@@ -2369,3 +2369,122 @@ main.wide,
     background: none;
     color: var(--primary);
 }
+
+/* Word lists and their practice. */
+.word-list,
+.word-row {
+    display: grid;
+    gap: 4px;
+    padding: 14px 18px;
+    margin-top: 10px;
+    color: var(--text);
+    text-decoration: none;
+}
+.word-list span,
+.word-row small {
+    color: var(--muted);
+}
+.word-row span[lang='ar'] {
+    font:
+        400 1.6rem / 1.8 Amiri,
+        serif;
+}
+.word-row .soft {
+    justify-self: end;
+}
+.share-link {
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+.send.wide {
+    width: 100%;
+    margin-top: 6px;
+}
+.practice {
+    text-align: center;
+}
+.practice progress {
+    width: 100%;
+}
+.practice-word {
+    font:
+        400 3rem / 1.8 Amiri,
+        serif;
+}
+.practice-answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.practice .tabs {
+    justify-content: center;
+}
+.practice .tabs button {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 14px;
+    background: var(--chip);
+    color: var(--text);
+}
+.practice .tabs button[aria-pressed='true'] {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.practice .tabs button:disabled {
+    opacity: 0.4;
+}
+.choice {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    text-align: left;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+}
+.choice b {
+    color: var(--primary);
+}
+.choice.right {
+    border-color: #0b6b3a;
+    background: #e3f6ea;
+}
+.choice.wrong {
+    border-color: var(--mark);
+    background: #fdecea;
+}
+.written {
+    padding: 0;
+    text-align: left;
+}
+.verdict {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0b6b3a;
+}
+.verdict.wrong {
+    color: var(--mark);
+}
+.practice .ask {
+    color: var(--primary);
+    font-weight: 600;
+}
+.choice span[lang='ar'] {
+    flex: 1;
+    font:
+        400 1.6rem / 1.8 Amiri,
+        serif;
+}
+.countdown {
+    justify-self: end;
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+.countdown.ending {
+    color: var(--mark);
+}

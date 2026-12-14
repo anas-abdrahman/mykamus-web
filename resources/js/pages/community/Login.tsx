@@ -1,9 +1,10 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import type { Auth, GoogleAuthProvider } from 'firebase/auth';
 import { useEffect, useRef, useState } from 'react';
 
 import CommunityHead from '../../components/CommunityHead';
 import { withLayout } from '../../components/Layout';
+import { useText } from '../../lib/text';
 
 type Project = { projectId: string; apiKey: string; authDomain: string };
 
@@ -13,7 +14,9 @@ export default function Login({ firebase }: { firebase: Project | null }) {
     const google = useRef<Google>(null);
     const [ready, setReady] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [problem, setProblem] = useState('');
+    const [problem, setProblem] = useState<'googleNotLoaded' | 'googleNotDone' | null>(null);
+    const { text, locale } = useText();
+    const { community } = usePage().props as { community?: boolean };
 
     // The library is loaded only on this page, and before the click: browsers block a window that opens late.
     useEffect(() => {
@@ -30,7 +33,7 @@ export default function Login({ firebase }: { firebase: Project | null }) {
             await open.setPersistence(auth, open.inMemoryPersistence);
             google.current = { auth, open, provider: new open.GoogleAuthProvider() };
             setReady(true);
-        })().catch(() => setProblem('Google sign-in could not be loaded.'));
+        })().catch(() => setProblem('googleNotLoaded'));
     }, [firebase]);
 
     async function signIn() {
@@ -38,7 +41,7 @@ export default function Login({ firebase }: { firebase: Project | null }) {
         if (!loaded) return;
 
         setBusy(true);
-        setProblem('');
+        setProblem(null);
         try {
             const result = await loaded.open.signInWithPopup(loaded.auth, loaded.provider);
             const token = await result.user.getIdToken();
@@ -46,30 +49,29 @@ export default function Login({ firebase }: { firebase: Project | null }) {
             router.post('/community/login', { id_token: token }, { onFinish: () => setBusy(false) });
         } catch {
             setBusy(false);
-            setProblem('Google sign-in was not completed.');
+            setProblem('googleNotDone');
         }
     }
 
     return (
-        <section className="page community">
-            <CommunityHead title="Sign in" back="/community" />
+        <section className="page community" lang={locale}>
+            <CommunityHead title={text.signIn} back={community ? '/community' : '/'} />
             <div className="card community-form">
                 {firebase ? (
                     <button type="button" className="send" disabled={!ready || busy} onClick={() => void signIn()}>
-                        {busy ? 'Signing in…' : 'Continue with Google'}
+                        {busy ? text.signingIn : text.continueGoogle}
                     </button>
                 ) : (
-                    <p>Sign-in is not set up yet.</p>
+                    <p>{text.signInNotReady}</p>
                 )}
                 {problem && (
                     <p className="notice problem" role="alert">
-                        {problem}
+                        {text[problem]}
                     </p>
                 )}
                 <small>
-                    We keep your name and e-mail address. Others see only a user name made from your name. See the{' '}
-                    <Link href="/privacy">privacy policy</Link> and the{' '}
-                    <Link href="/community/terms">terms of use</Link>.
+                    {text.keptBefore} <Link href="/privacy">{text.privacy}</Link> {text.and}{' '}
+                    <Link href="/community/terms">{text.terms}</Link>.
                 </small>
             </div>
         </section>

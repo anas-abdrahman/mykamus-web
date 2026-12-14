@@ -13,7 +13,8 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
 }
 
 export default function Privacy() {
-    const { community } = usePage().props as { community?: boolean };
+    const { community, teacherLists } = usePage().props as { community?: boolean; teacherLists?: boolean };
+    const accounts = community || teacherLists;
 
     return (
         <section className="page privacy">
@@ -30,7 +31,7 @@ export default function Privacy() {
                     MyNasmah (Anas Abdrahman). Last updated: 14 December 2026.
                 </p>
                 <p>
-                    {community
+                    {accounts
                         ? 'You can use the dictionary without an account. We never ask for your phone number or a password.'
                         : 'MyKamus has no accounts. We never ask for your name, phone number or password.'}
                 </p>
@@ -70,7 +71,7 @@ export default function Privacy() {
             <Part title="Website">
                 <p>
                     Your favorites, history and text size are kept in your browser only.{' '}
-                    {community ? 'Outside the community pages the' : 'The'} website sets no cookies and shows no ads.
+                    {accounts ? 'Outside the account pages the' : 'The'} website sets no cookies and shows no ads.
                 </p>
                 <p>
                     The words you search for are sent to our server to find results. The server and hosting may keep
@@ -86,21 +87,23 @@ export default function Privacy() {
                 </p>
             </Part>
 
-            {community && (
-                <Part title="Community accounts">
+            {accounts && (
+                <Part title="Accounts">
                     <p>
-                        An account is only needed to suggest corrections and vote. You sign in with Google, through
-                        Firebase Authentication. We keep your name, e-mail address and a user name made from your name,
-                        together with your suggestions, votes, reports, who you blocked and when you agreed to the terms
-                        of use.
+                        An account is only needed to make word lists for a class, or to suggest corrections and vote.
+                        You sign in with Google, through Firebase Authentication. We keep your name, e-mail address and
+                        a user name made from your name, together with your suggestions, votes, word lists, reports, who
+                        you blocked and when you agreed to the terms of use.
                     </p>
                     <p>
-                        Others see your user name, not your e-mail address. Signing in uses cookies on the community
-                        pages.
+                        Others see your user name, not your e-mail address. We keep nothing about who opens or practises
+                        a word list. Signing in uses cookies on the account pages. Your practice progress is kept in
+                        your browser only. If you choose to speak a quiz answer, your browser turns the speech into text
+                        with its own speech service (for example Google’s); we receive no recording.
                     </p>
                     <p>
-                        You can delete your account on the Community page. Your name and e-mail address are erased;
-                        corrections that became part of the dictionary stay, without your name.
+                        You can delete your account on the page where you signed in. Your name and e-mail address are
+                        erased; corrections that became part of the dictionary stay, without your name.
                     </p>
                 </Part>
             )}

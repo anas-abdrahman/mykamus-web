@@ -196,7 +196,7 @@ var errLocked = community.Invalid{Field: "entry", Message: "This word is locked 
 
 // Suggest keeps a member's correction for others to vote on. The dictionary does not change yet.
 func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change Change) error {
-	if err := mayTakePart(ctx, viewer); err != nil {
+	if err := MayTakePart(ctx, viewer); err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -252,7 +252,7 @@ func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change
 
 // Vote records that a member agrees or disagrees, and decides the suggestion when the score is far enough either way.
 func Vote(ctx context.Context, viewer community.Viewer, id int64, agree bool) error {
-	if err := mayTakePart(ctx, viewer); err != nil {
+	if err := MayTakePart(ctx, viewer); err != nil {
 		return err
 	}
 	return decide(ctx, id, func(ctx context.Context, suggestion Correction) (bool, error) {

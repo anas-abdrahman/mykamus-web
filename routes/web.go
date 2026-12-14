@@ -36,6 +36,8 @@ func Web(route *routing.Router, _ *config.Config) {
 	public.Get("/word/{slug}", words.Show)
 	public.Post("/word/{id}/report", words.Report).Middleware(middleware.ThrottlePerMinute(5))
 	public.Get("/random", words.Random)
+	public.Get("/list/{code}", community.SharedList).WithHead(head.Head{Title: "Senarai perkataan", Robots: "noindex, follow"})
+	public.Post("/list/{code}/report", community.ReportList).Middleware(middleware.ThrottlePerMinute(5))
 	public.Get("/favorites", pages.Favorites).WithHead(head.Head{Title: "Favorites", Robots: "noindex, follow"})
 	public.Inertia("/about", "About").WithHead(head.Head{Title: "About"})
 	public.Inertia("/privacy", "Privacy").WithHead(head.Head{
@@ -60,17 +62,23 @@ func Web(route *routing.Router, _ *config.Config) {
 	})
 }
 
-// members is where people suggest corrections and vote on them. It is closed until COMMUNITY_ENABLED is set.
+// members holds the pages that need an account. Suggestions and votes are closed until COMMUNITY_ENABLED is set,
+// word lists until TEACHER_LISTS_ENABLED is; the account pages open with either.
 func members(route *routing.Router) {
-	area := route.Prefix("/community").
-		Middleware(web.MiddlewareFunc(community.Pages)).
-		WithHead(head.Head{Title: "Community", Robots: "noindex, follow"})
+	group := func(gate web.MiddlewareFunc, title string) *routing.Router {
+		return route.Prefix("/community").Middleware(gate).WithHead(head.Head{Title: title, Robots: "noindex, follow"})
+	}
 
+	accounts := group(community.AccountPages, "Account")
+	accounts.Get("/login", community.LoginPage)
+	accounts.Post("/login", community.SignIn).Middleware(middleware.ThrottlePerMinute(10))
+	accounts.Post("/account/delete", community.DeleteAccount)
+	accounts.Post("/logout", community.SignOut)
+	accounts.Get("/terms", community.Terms).WithHead(head.Head{Title: "Terma penggunaan"})
+	accounts.Post("/terms", community.AcceptTerms)
+
+	area := group(community.Pages, "Community")
 	area.Get("/", community.Index)
-	area.Get("/login", community.LoginPage)
-	area.Post("/login", community.SignIn).Middleware(middleware.ThrottlePerMinute(10))
-	area.Post("/account/delete", community.DeleteAccount)
-	area.Post("/logout", community.SignOut)
 	area.Get("/words/{id}/suggest", community.SuggestPage)
 	area.Post("/words/{id}/suggest", community.Suggest).Middleware(middleware.ThrottlePerMinute(10))
 	area.Post("/words/{id}/lock", community.Lock)
@@ -78,14 +86,23 @@ func members(route *routing.Router) {
 	area.Post("/suggestions/{id}/approve", community.Approve)
 	area.Post("/suggestions/{id}/reject", community.Reject)
 	area.Post("/suggestions/{id}/undo", community.Undo)
-	area.Get("/terms", community.Terms).WithHead(head.Head{Title: "Community terms of use"})
-	area.Post("/terms", community.AcceptTerms)
 	area.Post("/suggestions/{id}/report", community.Report).Middleware(middleware.ThrottlePerMinute(10))
 	area.Post("/suggestions/{id}/block", community.Block)
 	area.Post("/unblock", community.Unblock)
 	area.Post("/suggestions/{id}/dismiss", community.Dismiss)
 	area.Post("/suggestions/{id}/remove", community.Remove)
 	area.Post("/suspend", community.Suspend)
+
+	teachers := group(community.ListPages, "Senarai perkataan")
+	teachers.Get("/lists", community.Lists).WithHead(head.Head{Title: "Senarai perkataan"})
+	teachers.Post("/lists", community.CreateList).Middleware(middleware.ThrottlePerMinute(10))
+	teachers.Get("/lists/{code}", community.EditList).WithHead(head.Head{Title: "Senarai perkataan"})
+	teachers.Post("/lists/{code}", community.RenameList).Middleware(middleware.ThrottlePerMinute(30))
+	teachers.Post("/lists/{code}/words", community.AddToList).Middleware(middleware.ThrottlePerMinute(120))
+	teachers.Post("/lists/{code}/words/{id}/delete", community.DropFromList)
+	teachers.Post("/lists/{code}/delete", community.DeleteList)
+	teachers.Post("/lists/{code}/keep", community.KeepList)
+	teachers.Post("/lists/{code}/remove", community.RemoveList)
 }
 
 // staff is where the dictionary is corrected.

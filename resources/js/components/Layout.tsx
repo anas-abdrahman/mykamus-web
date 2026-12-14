@@ -19,7 +19,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
     const textScale = useStored<number>('textScale', 1);
     const { canInstall, install } = useInstall();
     const page = usePage();
-    const { community } = page.props as { community?: boolean };
+    const { community, teacherLists } = page.props as { community?: boolean; teacherLists?: boolean };
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -116,6 +116,11 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                                 <Icon name="check" /> Community
                             </Link>
                         )}
+                        {teacherLists && (
+                            <Link href="/community/lists" lang="ms">
+                                <Icon name="check" /> Senarai guru
+                            </Link>
+                        )}
                         <Link href="/developers">
                             <Icon name="code" /> API for developers
                         </Link>
@@ -150,7 +155,7 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                 <p>© MyNasmah · Arabic · Malay · English dictionary</p>
             </footer>
             {/* The banner would sit on top of the forms' buttons. */}
-            {!page.url.startsWith('/community') && <AppPromo />}
+            {!/^\/(community|list\/)/.test(page.url) && <AppPromo />}
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
             </div>

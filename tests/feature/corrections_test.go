@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -20,7 +21,7 @@ import (
 func openCommunity(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	client := tests.New(t, laraveltest.Env(map[string]string{
-		"APP_URL": "https://kamus.test", "COMMUNITY_ENABLED": "true", "ANTHROPIC_API_KEY": "",
+		"APP_URL": "https://kamus.test", "COMMUNITY_ENABLED": "true", "TEACHER_LISTS_ENABLED": "true", "ANTHROPIC_API_KEY": "",
 	}))
 	if _, err := dictionary.Import(client.Context(), "../testdata/dictionary.jsonl.gz"); err != nil {
 		t.Fatal(err)
@@ -212,8 +213,17 @@ func TestTheThanksIsShownOnTheList(t *testing.T) {
 	}
 }
 
+// The app is told where to suggest a correction only while the community is open.
+func TestTheAppLearnsWhereToSuggest(t *testing.T) {
+	client := openCommunity(t)
+	contains(t, client.Get("/api/v1/words/1/related").Body, "/community/words/1/suggest")
+}
+
 func TestCommunityIsClosedByDefault(t *testing.T) {
 	client := open(t)
+	if body := client.Get("/api/v1/words/1/related").Body; strings.Contains(body, "suggest_url") {
+		t.Errorf("a closed community offers suggestions: %s", body)
+	}
 	for _, path := range []string{"/community", "/community/login"} {
 		if response := client.Get(path); response.Status != 404 {
 			t.Errorf("%s answered %d", path, response.Status)
