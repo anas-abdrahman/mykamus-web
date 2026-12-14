@@ -12,4 +12,5 @@ var All = []laravel.Command{
 	&MeasurePhrases{},
 	&GroupSenses{},
 	&EvaluateSearch{},
+	&CarryData{},
 }
