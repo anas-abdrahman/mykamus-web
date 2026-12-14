@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"app/modules/linguistics/arabic"
 )
 
 // golden is a verb as a sarf book writes it. Past and present list the fourteen persons in the order of Persons,
@@ -119,7 +121,7 @@ func same(t *testing.T, what, want, got string) {
 	if want == "" {
 		return
 	}
-	wanted, gotten := strings.Fields(Normal(want)), strings.Fields(got)
+	wanted, gotten := strings.Fields(arabic.Normal(want)), strings.Fields(got)
 	if len(wanted) != len(gotten) {
 		t.Errorf("%s: %d forms, want %d: %s", what, len(gotten), len(wanted), got)
 		return
@@ -195,13 +197,13 @@ func TestRefusals(t *testing.T) {
 			t.Errorf("%s: %v, want %v", headword, err, want)
 		}
 	}
-	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{'ص', 'ب', 'ر'}}); !errors.Is(err, ErrAssimilate) {
+	if _, err := Conjugate(Verb{Form: 8, Root: [3]rune{arabic.Sad, arabic.Ba, arabic.Ra}}); !errors.Is(err, ErrAssimilate) {
 		t.Errorf("form 8 of ص ب ر: %v", err)
 	}
-	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{'م', 'د', 'د'}, Past: fatha, Present: damma}); !errors.Is(err, ErrDoubled) {
+	if _, err := Conjugate(Verb{Form: 1, Root: [3]rune{arabic.Mim, arabic.Dal, arabic.Dal}, Past: arabic.Fatha, Present: arabic.Damma}); !errors.Is(err, ErrDoubled) {
 		t.Errorf("doubled: %v", err)
 	}
-	if _, err := Conjugate(Verb{Form: 9, Root: [3]rune{'ح', 'م', 'ر'}}); !errors.Is(err, ErrForm) {
+	if _, err := Conjugate(Verb{Form: 9, Root: [3]rune{arabic.Hah, arabic.Mim, arabic.Ra}}); !errors.Is(err, ErrForm) {
 		t.Errorf("form 9: %v", err)
 	}
 }

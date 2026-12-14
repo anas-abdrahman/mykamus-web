@@ -19,7 +19,7 @@ the product gets a folder there, never at the root.
 | `modules/dictionary` | Reading and writing entries, search, import |
 | `modules/dictionary/editorial` | The life of a change: draft, review, publish (business rules) |
 | `modules/dictionary/relations`, `modules/dictionary/ogimage` | Verified word relations; the share pictures |
-| `modules/linguistics/<language>/…` | Language engines, one folder per language: `modules/linguistics/arabic/sarf` now; nahu, i'rab, and Malay and English grammar later go beside it |
+| `modules/linguistics/<language>/…` | Language engines, one folder per language: `modules/linguistics/arabic/sarf` now; nahu, i'rab, and Malay and English grammar later go beside it. `modules/linguistics/arabic` names every Arabic letter and mark: write `arabic.Ta`, `arabic.Fatha`, never a typed character in code (tables a teacher reads stay in Arabic) |
 | `modules/learning/assessment`, `modules/learning/progress` | Quiz grading and attempts; lesson progress, streaks, review cards |
 | `modules/community` | Accounts and roles, what members write, word lists, reference knowledge, moderation, notifications |
 | `modules/integrations/claude`, `modules/integrations/firebase` | Outside services: Claude suggestions for staff only; Google sign-in tokens |

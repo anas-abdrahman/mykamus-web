@@ -13,24 +13,8 @@ package sarf
 import (
 	"slices"
 	"strings"
-)
 
-// Marks.
-const (
-	fatha       = 'َ'
-	damma       = 'ُ'
-	kasra       = 'ِ'
-	shadda      = 'ّ'
-	sukun       = 'ْ'
-	tanwinKasra = 'ٍ'
-)
-
-// Letters that the rules write. hamza is written bare while a word is made; spell gives it its seat at the end.
-const (
-	alif  = 'ا'
-	hamza = 'ء'
-	waw   = 'و'
-	ya    = 'ي'
+	"app/modules/linguistics/arabic"
 )
 
 // Kinds of verb, by their root letters.
@@ -69,7 +53,7 @@ func (v Verb) RootText() string {
 }
 
 func (v Verb) kind() string {
-	if v.Kind == Sound && slices.Contains(v.Root[:], hamza) {
+	if v.Kind == Sound && slices.Contains(v.Root[:], arabic.Hamza) {
 		return Hamzah
 	}
 	return v.Kind
@@ -113,14 +97,17 @@ type Table struct {
 }
 
 // An ending: the vowel on the last root letter, then what follows it.
-type ending struct{ vowel, rest string }
+type ending struct {
+	vowel rune
+	rest  string
+}
 
 var pastEndings = map[string]ending{
-	"3ms": {"َ", ""}, "3md": {"َ", "ا"}, "3mp": {"ُ", "وا"},
-	"3fs": {"َ", "تْ"}, "3fd": {"َ", "تَا"}, "3fp": {"ْ", "نَ"},
-	"2ms": {"ْ", "تَ"}, "2md": {"ْ", "تُمَا"}, "2mp": {"ْ", "تُمْ"},
-	"2fs": {"ْ", "تِ"}, "2fd": {"ْ", "تُمَا"}, "2fp": {"ْ", "تُنَّ"},
-	"1s": {"ْ", "تُ"}, "1p": {"ْ", "نَا"},
+	"3ms": {arabic.Fatha, ""}, "3md": {arabic.Fatha, "ا"}, "3mp": {arabic.Damma, "وا"},
+	"3fs": {arabic.Fatha, "تْ"}, "3fd": {arabic.Fatha, "تَا"}, "3fp": {arabic.Sukun, "نَ"},
+	"2ms": {arabic.Sukun, "تَ"}, "2md": {arabic.Sukun, "تُمَا"}, "2mp": {arabic.Sukun, "تُمْ"},
+	"2fs": {arabic.Sukun, "تِ"}, "2fd": {arabic.Sukun, "تُمَا"}, "2fp": {arabic.Sukun, "تُنَّ"},
+	"1s": {arabic.Sukun, "تُ"}, "1p": {arabic.Sukun, "نَا"},
 }
 
 // presentEndings also say which letter comes first.
@@ -128,26 +115,26 @@ var presentEndings = map[string]struct {
 	prefix rune
 	ending
 }{
-	"3ms": {'ي', ending{"ُ", ""}}, "3md": {'ي', ending{"َ", "انِ"}}, "3mp": {'ي', ending{"ُ", "ونَ"}},
-	"3fs": {'ت', ending{"ُ", ""}}, "3fd": {'ت', ending{"َ", "انِ"}}, "3fp": {'ي', ending{"ْ", "نَ"}},
-	"2ms": {'ت', ending{"ُ", ""}}, "2md": {'ت', ending{"َ", "انِ"}}, "2mp": {'ت', ending{"ُ", "ونَ"}},
-	"2fs": {'ت', ending{"ِ", "ينَ"}}, "2fd": {'ت', ending{"َ", "انِ"}}, "2fp": {'ت', ending{"ْ", "نَ"}},
-	"1s": {hamza, ending{"ُ", ""}}, "1p": {'ن', ending{"ُ", ""}},
+	"3ms": {arabic.Ya, ending{arabic.Damma, ""}}, "3md": {arabic.Ya, ending{arabic.Fatha, "انِ"}}, "3mp": {arabic.Ya, ending{arabic.Damma, "ونَ"}},
+	"3fs": {arabic.Ta, ending{arabic.Damma, ""}}, "3fd": {arabic.Ta, ending{arabic.Fatha, "انِ"}}, "3fp": {arabic.Ya, ending{arabic.Sukun, "نَ"}},
+	"2ms": {arabic.Ta, ending{arabic.Damma, ""}}, "2md": {arabic.Ta, ending{arabic.Fatha, "انِ"}}, "2mp": {arabic.Ta, ending{arabic.Damma, "ونَ"}},
+	"2fs": {arabic.Ta, ending{arabic.Kasra, "ينَ"}}, "2fd": {arabic.Ta, ending{arabic.Fatha, "انِ"}}, "2fp": {arabic.Ta, ending{arabic.Sukun, "نَ"}},
+	"1s": {arabic.Hamza, ending{arabic.Damma, ""}}, "1p": {arabic.Nun, ending{arabic.Damma, ""}},
 }
 
 var imperativeEndings = map[string]ending{
-	"2ms": {"ْ", ""}, "2md": {"َ", "ا"}, "2mp": {"ُ", "وا"},
-	"2fs": {"ِ", "ي"}, "2fd": {"َ", "ا"}, "2fp": {"ْ", "نَ"},
+	"2ms": {arabic.Sukun, ""}, "2md": {arabic.Fatha, "ا"}, "2mp": {arabic.Damma, "وا"},
+	"2fs": {arabic.Kasra, "ي"}, "2fd": {arabic.Fatha, "ا"}, "2fp": {arabic.Sukun, "نَ"},
 }
 
 // attach writes the last root letter with its ending. When the letter is the one the ending starts with and would carry
 // a sukun (سَكَنَ + ـْنَا), the two are written once with a shadda: سَكَنَّا.
 func attach(before string, last rune, e ending) string {
 	rest := []rune(e.rest)
-	if e.vowel == string(sukun) && len(rest) > 0 && rest[0] == last {
-		return before + string(last) + string(shadda) + string(rest[1:])
+	if e.vowel == arabic.Sukun && len(rest) > 0 && rest[0] == last {
+		return s(before, last, arabic.Shadda, string(rest[1:]))
 	}
-	return before + string(last) + e.vowel + e.rest
+	return s(before, last, e.vowel, e.rest)
 }
 
 func s(parts ...any) string {
@@ -177,10 +164,7 @@ var (
 	ErrVowel      = Refusal{"Baris kata kerja tidak lengkap atau tidak dikenali."}
 )
 
-// weak letters.
-const weak = "اويى"
-
-func isWeak(r rune) bool { return r == unknown || strings.ContainsRune(weak, r) }
+func isWeak(r rune) bool { return r == unknown || arabic.IsWeak(r) }
 
 // Check refuses what the rules do not yet cover.
 func (v Verb) Check() error {
@@ -203,19 +187,22 @@ func (v Verb) Check() error {
 	if v.Root[1] == v.Root[2] {
 		return ErrDoubled
 	}
-	if v.Form == 8 && strings.ContainsRune("تثدذزصضطظء", v.Root[0]) {
+	if v.Form == 8 && slices.Contains(assimilating, v.Root[0]) {
 		return ErrAssimilate
 	}
-	if v.Form == 7 && v.Root[0] == 'ن' {
+	if v.Form == 7 && v.Root[0] == arabic.Nun {
 		return ErrForm
 	}
-	if v.Form == 1 && (!vowel(v.Past) || !vowel(v.Present)) {
+	if v.Form == 1 && (!arabic.IsVowel(v.Past) || !arabic.IsVowel(v.Present)) {
 		return ErrVowel
 	}
 	return nil
 }
 
-func vowel(r rune) bool { return r == fatha || r == damma || r == kasra }
+// assimilating are the first root letters that change the ta of form 8 (اِصْطَبَرَ، اِتَّصَلَ، اِدَّعَى).
+var assimilating = []rune{
+	arabic.Ta, arabic.Tha, arabic.Dal, arabic.Thal, arabic.Zay, arabic.Sad, arabic.Dad, arabic.Tah, arabic.Zah, arabic.Hamza,
+}
 
 // stem is the present stem without its first letter and without the last root letter: كْتُ in يَكْتُبُ. middle is
 // the vowel of the middle root letter, which the participles change.
@@ -223,23 +210,23 @@ func (v Verb) stem(middle rune) string {
 	f, a := v.Root[0], v.Root[1]
 	switch v.Form {
 	case 1:
-		return s(f, sukun, a, middle)
+		return s(f, arabic.Sukun, a, middle)
 	case 2:
-		return s(f, fatha, a, shadda, middle)
+		return s(f, arabic.Fatha, a, arabic.Shadda, middle)
 	case 3:
-		return s(f, fatha, alif, a, middle)
+		return s(f, arabic.Fatha, arabic.Alif, a, middle)
 	case 4:
-		return s(f, sukun, a, middle)
+		return s(f, arabic.Sukun, a, middle)
 	case 5:
-		return s('ت', fatha, f, fatha, a, shadda, middle)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Fatha, a, arabic.Shadda, middle)
 	case 6:
-		return s('ت', fatha, f, fatha, alif, a, middle)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Fatha, arabic.Alif, a, middle)
 	case 7:
-		return s('ن', sukun, f, fatha, a, middle)
+		return s(arabic.Nun, arabic.Sukun, f, arabic.Fatha, a, middle)
 	case 8:
-		return s(f, sukun, 'ت', fatha, a, middle)
+		return s(f, arabic.Sukun, arabic.Ta, arabic.Fatha, a, middle)
 	case 10:
-		return s('س', sukun, 'ت', fatha, f, sukun, a, middle)
+		return s(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, f, arabic.Sukun, a, middle)
 	}
 	return ""
 }
@@ -250,9 +237,9 @@ func (v Verb) presentMiddle() rune {
 	case 1:
 		return v.Present
 	case 5, 6:
-		return fatha
+		return arabic.Fatha
 	}
-	return kasra
+	return arabic.Kasra
 }
 
 // past is the past without the last root letter: كَتَ in كَتَبَ.
@@ -260,23 +247,23 @@ func (v Verb) past() string {
 	f, a := v.Root[0], v.Root[1]
 	switch v.Form {
 	case 1:
-		return s(f, fatha, a, v.Past)
+		return s(f, arabic.Fatha, a, v.Past)
 	case 2:
-		return s(f, fatha, a, shadda, fatha)
+		return s(f, arabic.Fatha, a, arabic.Shadda, arabic.Fatha)
 	case 3:
-		return s(f, fatha, alif, a, fatha)
+		return s(f, arabic.Fatha, arabic.Alif, a, arabic.Fatha)
 	case 4:
-		return s(hamza, fatha, f, sukun, a, fatha)
+		return s(arabic.Hamza, arabic.Fatha, f, arabic.Sukun, a, arabic.Fatha)
 	case 5:
-		return s('ت', fatha, f, fatha, a, shadda, fatha)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Fatha, a, arabic.Shadda, arabic.Fatha)
 	case 6:
-		return s('ت', fatha, f, fatha, alif, a, fatha)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Fatha, arabic.Alif, a, arabic.Fatha)
 	case 7:
-		return s(alif, kasra, 'ن', sukun, f, fatha, a, fatha)
+		return s(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, f, arabic.Fatha, a, arabic.Fatha)
 	case 8:
-		return s(alif, kasra, f, sukun, 'ت', fatha, a, fatha)
+		return s(arabic.Alif, arabic.Kasra, f, arabic.Sukun, arabic.Ta, arabic.Fatha, a, arabic.Fatha)
 	case 10:
-		return s(alif, kasra, 'س', sukun, 'ت', fatha, f, sukun, a, fatha)
+		return s(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, f, arabic.Sukun, a, arabic.Fatha)
 	}
 	return ""
 }
@@ -284,18 +271,18 @@ func (v Verb) past() string {
 // presentVowel is the vowel of the letter that marks the person: يُ for forms 2 to 4, يَ for the rest.
 func (v Verb) presentVowel() rune {
 	if v.Form >= 2 && v.Form <= 4 {
-		return damma
+		return arabic.Damma
 	}
-	return fatha
+	return arabic.Fatha
 }
 
 // shortImperatives are the imperatives heard without their hamza: خُذْ، كُلْ، مُرْ.
-var shortImperatives = [][3]rune{{hamza, 'خ', 'ذ'}, {hamza, 'ك', 'ل'}, {hamza, 'م', 'ر'}}
+var shortImperatives = [][3]rune{{arabic.Hamza, arabic.Kha, arabic.Thal}, {arabic.Hamza, arabic.Kaf, arabic.Lam}, {arabic.Hamza, arabic.Mim, arabic.Ra}}
 
 // imperative is the imperative without the last root letter.
 func (v Verb) imperative() string {
 	if v.Form == 1 && slices.Contains(shortImperatives, v.Root) {
-		return s(v.Root[1], damma)
+		return s(v.Root[1], arabic.Damma)
 	}
 	if v.Kind == Mithal && v.Drops {
 		return s(v.Root[1], v.Present)
@@ -303,14 +290,14 @@ func (v Verb) imperative() string {
 	stem := v.stem(v.presentMiddle())
 	switch v.Form {
 	case 1:
-		if v.Present == damma {
-			return s(alif, damma, stem)
+		if v.Present == arabic.Damma {
+			return s(arabic.Alif, arabic.Damma, stem)
 		}
-		return s(alif, kasra, stem)
+		return s(arabic.Alif, arabic.Kasra, stem)
 	case 4:
-		return s(hamza, fatha, stem)
+		return s(arabic.Hamza, arabic.Fatha, stem)
 	case 7, 8, 10:
-		return s(alif, kasra, stem)
+		return s(arabic.Alif, arabic.Kasra, stem)
 	}
 	return stem
 }
@@ -319,21 +306,21 @@ func (v Verb) noun() string {
 	f, a, l := v.Root[0], v.Root[1], v.Root[2]
 	switch v.Form {
 	case 2:
-		return s('ت', fatha, f, sukun, a, kasra, 'ي', l)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Sukun, a, arabic.Kasra, arabic.Ya, l)
 	case 3:
-		return s('م', damma, f, fatha, alif, a, fatha, l, fatha, 'ة')
+		return s(arabic.Mim, arabic.Damma, f, arabic.Fatha, arabic.Alif, a, arabic.Fatha, l, arabic.Fatha, arabic.TaMarbuta)
 	case 4:
-		return s(hamza, kasra, f, sukun, a, fatha, alif, l)
+		return s(arabic.Hamza, arabic.Kasra, f, arabic.Sukun, a, arabic.Fatha, arabic.Alif, l)
 	case 5:
-		return s('ت', fatha, f, fatha, a, shadda, damma, l)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Fatha, a, arabic.Shadda, arabic.Damma, l)
 	case 6:
-		return s('ت', fatha, f, fatha, alif, a, damma, l)
+		return s(arabic.Ta, arabic.Fatha, f, arabic.Fatha, arabic.Alif, a, arabic.Damma, l)
 	case 7:
-		return s(alif, kasra, 'ن', sukun, f, kasra, a, fatha, alif, l)
+		return s(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, f, arabic.Kasra, a, arabic.Fatha, arabic.Alif, l)
 	case 8:
-		return s(alif, kasra, f, sukun, 'ت', kasra, a, fatha, alif, l)
+		return s(arabic.Alif, arabic.Kasra, f, arabic.Sukun, arabic.Ta, arabic.Kasra, a, arabic.Fatha, arabic.Alif, l)
 	case 10:
-		return s(alif, kasra, 'س', sukun, 'ت', kasra, f, sukun, a, fatha, alif, l)
+		return s(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Kasra, f, arabic.Sukun, a, arabic.Fatha, arabic.Alif, l)
 	}
 	return ""
 }
@@ -358,11 +345,11 @@ func (v Verb) sound() Table {
 
 	f, a := v.Root[0], v.Root[1]
 	if v.Form == 1 {
-		table.Active = s(f, fatha, alif, a, kasra, l)
-		table.Passive = s('م', fatha, f, sukun, a, damma, 'و', l)
+		table.Active = s(f, arabic.Fatha, arabic.Alif, a, arabic.Kasra, l)
+		table.Passive = s(arabic.Mim, arabic.Fatha, f, arabic.Sukun, a, arabic.Damma, arabic.Waw, l)
 	} else {
-		table.Active = s('م', damma, v.stem(kasra), l)
-		table.Passive = s('م', damma, v.stem(fatha), l)
+		table.Active = s(arabic.Mim, arabic.Damma, v.stem(arabic.Kasra), l)
+		table.Passive = s(arabic.Mim, arabic.Damma, v.stem(arabic.Fatha), l)
 		table.Noun = v.noun()
 	}
 	return table
@@ -393,32 +380,4 @@ func Conjugate(v Verb) (Table, error) {
 	}
 	table.Active, table.Passive, table.Noun = spell(table.Active), spell(table.Passive), spell(table.Noun)
 	return table, nil
-}
-
-func isMark(r rune) bool { return r >= 'ً' && r <= 'ْ' }
-
-// Normal writes the marks on each letter in one order, shadda first, so that the same word is always the same text.
-func Normal(text string) string {
-	runes := []rune(text)
-	out := make([]rune, 0, len(runes))
-	for i := 0; i < len(runes); {
-		out = append(out, runes[i])
-		j := i + 1
-		for j < len(runes) && isMark(runes[j]) {
-			j++
-		}
-		marks := slices.Clone(runes[i+1 : j])
-		slices.SortStableFunc(marks, func(x, y rune) int {
-			if x == shadda {
-				return -1
-			}
-			if y == shadda {
-				return 1
-			}
-			return 0
-		})
-		out = append(out, marks...)
-		i = j
-	}
-	return string(out)
 }
