@@ -156,4 +156,3 @@ func TestSignInLeavesStaffAlone(t *testing.T) {
 		t.Fatal("the admin pages opened")
 	}
 }
-
