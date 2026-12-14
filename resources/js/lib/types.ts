@@ -71,6 +71,8 @@ export type Tasrif = {
     phrase_verb?: string;
     /** The tasrif istilahi: the words made from the verb, one after the other, as a student learns them. */
     line?: { name: string; lead?: string; text: string }[];
+    /** The verb of wonder: مَا أَكْرَمَهُ، أَكْرِمْ بِهِ. */
+    wonder?: { first: string; second: string };
     /** The participles for one, two and many, men and women (sound plurals only). */
     active_forms?: Declension;
     passive_forms?: Declension;

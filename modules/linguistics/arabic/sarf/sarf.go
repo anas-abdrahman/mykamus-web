@@ -197,6 +197,9 @@ type Table struct {
 	ActiveForms  *Declension `json:"active_forms,omitempty"`
 	PassiveForms *Declension `json:"passive_forms,omitempty"`
 
+	// Wonder is the verb of wonder (مَا أَكْرَمَهُ، أَكْرِمْ بِهِ), said only of a meaning that can be more or less.
+	Wonder *Wonder `json:"wonder,omitempty"`
+
 	// Line is the tasrif istilahi, one word after the other.
 	Line []Part `json:"line,omitempty"`
 
@@ -557,6 +560,7 @@ func Conjugate(verb Verb) (Table, error) {
 		table.Noun = arabic.Normal(verb.Masdar)
 	}
 	table.Line = table.Istilahi()
+	table.Wonder = verb.wonder(table)
 	if table.Active != "" {
 		table.ActiveForms = decline(table.Active)
 	}

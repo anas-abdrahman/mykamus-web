@@ -345,6 +345,14 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
                 </>
             )}
             <ParticipleTable active={tasrif.active_forms} passive={tasrif.passive_forms} />
+            {tasrif.wonder && (
+                <p className="tasrif-about">
+                    Fi&lsquo;il ta&lsquo;ajjub (how much it is so), only for a meaning that can be more or less:{' '}
+                    <span lang="ar" dir="rtl">
+                        {tasrif.wonder.first} · {tasrif.wonder.second}
+                    </span>
+                </p>
+            )}
             {tasrif.emphatic && tasrif.emphatic.present.length > 0 && <EmphaticTable emphatic={tasrif.emphatic} />}
             <dl className="tasrif-nouns">
                 {nouns.map(([name, text]) => (
