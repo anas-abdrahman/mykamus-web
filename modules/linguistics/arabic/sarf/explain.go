@@ -275,8 +275,9 @@ func (verb Verb) nounNote(table Table) Note {
 		text += " Masdar wazan mazid mengikut kaedah wazannya."
 	}
 	text += " Ism alat (alat perbuatan) juga sama'i, biasanya pada wazan مِفْعَال، مِفْعَل atau مِفْعَلَة, jadi ia tidak dijana."
+	text += " Masdar mimi (masdar bermula dengan mim) mengikut wazan مَفْعَل bagi thulathi (مَفْعِل bagi mithal), dan sama bentuknya dengan ism maf'ul bagi mazid; ia sering sama tulisan dengan ism makan dan zaman."
 	examples := []Example{}
-	for _, form := range []string{table.Active, table.Passive, table.Noun, table.Place} {
+	for _, form := range []string{table.Active, table.Passive, table.Noun, table.Place, table.MimiMasdar} {
 		if form != "" {
 			examples = append(examples, show(form))
 		}

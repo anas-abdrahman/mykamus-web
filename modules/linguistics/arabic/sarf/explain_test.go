@@ -10,7 +10,8 @@ import (
 
 // allForms lists every form written in a table.
 func allForms(table Table) []string {
-	forms := []string{table.Active, table.Passive, table.Noun, table.Place, table.Instance, table.Manner, table.Elative}
+	forms := []string{table.Active, table.Passive, table.Noun, table.Place, table.MimiMasdar, table.Instance,
+		table.Manner, table.Elative}
 	for _, cells := range [][]Cell{table.Past, table.Present, table.Imperative, table.Subjunctive, table.Jussive,
 		table.PassivePast, table.PassivePresent, table.Emphatic.Present, table.Emphatic.PresentLight,
 		table.Emphatic.Imperative, table.Emphatic.ImperativeLight} {

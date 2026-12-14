@@ -32,11 +32,12 @@ const (
 	PassiveParticiple
 	VerbalNoun
 	PlaceNoun
+	MimiMasdar
 )
 
 var kindNames = []string{
 	"madi", "mudari'", "amr", "mudari' mansub", "mudari' majzum", "madi majhul", "mudari' majhul", "ism fa'il",
-	"ism maf'ul", "masdar", "ism makan / zaman",
+	"ism maf'ul", "masdar", "ism makan / zaman", "masdar mimi",
 }
 
 // Match is a verb that has the word among its forms.
@@ -130,8 +131,10 @@ func Build(entries []Entry) *Index {
 		add(table.Passive, PassiveParticiple, noPerson)
 		add(table.Noun, VerbalNoun, noPerson)
 		add(table.Place, PlaceNoun, noPerson)
+		add(table.MimiMasdar, MimiMasdar, noPerson)
 		index.nouns[number] = map[uint8]string{
 			ActiveParticiple: table.Active, PassiveParticiple: table.Passive, VerbalNoun: table.Noun, PlaceNoun: table.Place,
+			MimiMasdar: table.MimiMasdar,
 		}
 	}
 	index.addNouns(entries)
@@ -154,15 +157,19 @@ func (index *Index) addNouns(entries []Entry) {
 		if _, known := index.rootOf[entry.ID]; known || headword == "" || strings.ContainsAny(headword, " -()،,") {
 			continue
 		}
-		roots, label := map[string]bool{}, ""
+		roots, labels := map[string]bool{}, []string{}
 		for _, at := range index.places[key(headword)] {
 			text, isNoun := index.nouns[at.entry][at.kind]
 			if !isNoun || at.kind < ActiveParticiple || !carriesMarks(text, headword) {
 				continue
 			}
 			roots[index.rootOf[index.entries[at.entry].ID]] = true
-			label = kindNames[at.kind]
+			// One word may be two nouns of one verb, as مَذْهَب is a place and a masdar mimi.
+			if !slices.Contains(labels, kindNames[at.kind]) {
+				labels = append(labels, kindNames[at.kind])
+			}
 		}
+		label := strings.Join(labels, " atau ")
 		if len(roots) != 1 {
 			continue
 		}
@@ -412,6 +419,8 @@ func formAt(table sarf.Table, kind, person int) (text, pronoun string) {
 		return table.Noun, ""
 	case PlaceNoun:
 		return table.Place, ""
+	case MimiMasdar:
+		return table.MimiMasdar, ""
 	}
 	cells := [][]sarf.Cell{table.Past, table.Present, table.Imperative, table.Subjunctive, table.Jussive,
 		table.PassivePast, table.PassivePresent}[kind]

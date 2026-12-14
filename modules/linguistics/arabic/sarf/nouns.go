@@ -54,11 +54,30 @@ func (verb Verb) placeNoun(table Table) string {
 		}
 		return table.Passive
 	}
-	first, middle, last := verb.firstLetter(), verb.middleLetter(), verb.lastLetter()
 	vowel := arabic.Fatha
 	if (verb.PresentVowel == arabic.Kasra || verb.Kind == Mithal) && verb.Kind != Naqis && verb.Kind != Mudaaf {
 		vowel = arabic.Kasra
 	}
+	return verb.onMafal(vowel)
+}
+
+// mimiMasdar is the masdar that starts with a mim (al-masdar al-mimi). Of a bare verb it is مَفْعَل (مَذْهَب، مَرْجِع،
+// مَقَال، مَرْمًى), or مَفْعِل for a mithal verb (مَوْعِد); unlike the noun of place it does not follow the present. Of a
+// derived verb it is written as the passive participle (مُنْطَلَق، مُسْتَخْرَج).
+func (verb Verb) mimiMasdar(table Table) string {
+	if verb.Form != 1 {
+		return table.Passive
+	}
+	vowel := arabic.Fatha
+	if verb.Kind == Mithal {
+		vowel = arabic.Kasra
+	}
+	return verb.onMafal(vowel)
+}
+
+// onMafal writes a bare verb on مَفْعَل or مَفْعِل, by the vowel of its middle root letter.
+func (verb Verb) onMafal(vowel rune) string {
+	first, middle, last := verb.firstLetter(), verb.middleLetter(), verb.lastLetter()
 	switch verb.Kind {
 	case Ajwaf:
 		long := map[rune]rune{arabic.Fatha: arabic.Alif, arabic.Kasra: arabic.Ya}[vowel]
@@ -138,6 +157,7 @@ func (verb Verb) elative() (masculine, feminine string) {
 func (verb Verb) addNouns(table *Table) {
 	table.Pattern = verb.Pattern()
 	table.Place = verb.placeNoun(*table)
+	table.MimiMasdar = verb.mimiMasdar(*table)
 	table.Instance = verb.instanceNoun(*table)
 	table.Manner = verb.mannerNoun()
 	table.Elative, table.ElativeFeminine = verb.elative()

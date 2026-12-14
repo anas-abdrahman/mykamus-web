@@ -183,6 +183,7 @@ type Table struct {
 	// Place is the noun of place and time (مَكْتَب), Instance the noun of once (ضَرْبَة), Manner the noun of manner
 	// (جِلْسَة), Elative and ElativeFeminine the noun of preference (أَكْبَر، كُبْرَى). Empty where no rule makes one.
 	Place           string `json:"place"`
+	MimiMasdar      string `json:"mimi_masdar"`
 	Instance        string `json:"instance"`
 	Manner          string `json:"manner"`
 	Elative         string `json:"elative"`

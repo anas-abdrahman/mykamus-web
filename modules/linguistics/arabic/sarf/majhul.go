@@ -151,6 +151,7 @@ func (table *Table) keepPassiveOnly() {
 	table.Past, table.Present, table.Imperative = []Cell{}, []Cell{}, []Cell{}
 	table.Subjunctive, table.Jussive, table.Prohibition = []Cell{}, []Cell{}, []Cell{}
 	table.Active, table.Noun, table.Place, table.Instance, table.Manner = "", "", "", "", ""
+	table.MimiMasdar = ""
 	table.Elative, table.ElativeFeminine, table.Pattern = "", "", ""
 }
 

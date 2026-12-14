@@ -29,6 +29,12 @@ func (table Table) Istilahi() []Part {
 		}
 	}
 	add("masdar", "", accusative(table.Noun))
+	// The masdar mimi follows the masdar with و (نَصْرًا وَمَنْصَرًا), or stands alone when the masdar is not known.
+	if mimi := accusative(table.MimiMasdar); mimi != "" && table.Noun != "" && mimi != accusative(table.Noun) {
+		add("masdar mimi", "", string([]rune{arabic.Waw, arabic.Fatha})+mimi)
+	} else if mimi != "" && table.Noun == "" {
+		add("masdar mimi", "", mimi)
+	}
 	add("ism fa'il", string([]rune{arabic.Fa, arabic.Fatha, arabic.Heh, arabic.Damma, arabic.Waw, arabic.Fatha}), nominative(table.Active))
 	add("ism maf'ul", string([]rune{arabic.Waw, arabic.Fatha, arabic.Thal, arabic.Fatha, arabic.Alif, arabic.Kaf, arabic.Fatha}), nominative(table.Passive))
 	add("amr", "", cellOf(table.Imperative, "2ms"))

@@ -217,6 +217,7 @@ function Conjugation({ tasrif }: { tasrif: Tasrif }) {
         ['Ism maf\u2018ul', tasrif.passive],
         ['Masdar', tasrif.noun],
         ['Ism makan / zaman', tasrif.place],
+        ['Masdar mimi', tasrif.mimi_masdar ?? ''],
         ['Ism marrah', tasrif.instance],
         ['Ism hay\u2019ah', tasrif.manner],
         ['Ism tafdil', [tasrif.elative, tasrif.elative_feminine].filter(Boolean).join(' / ')],

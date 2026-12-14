@@ -69,6 +69,7 @@ export type Tasrif = {
     notes: TasrifNote[];
     /** Set when the headword is a verb with its preposition or object: the words that are the verb. */
     phrase_verb?: string;
+    mimi_masdar?: string;
     /** The tasrif istilahi: the words made from the verb, one after the other, as a student learns them. */
     line?: { name: string; lead?: string; text: string }[];
     /** The verb of wonder: مَا أَكْرَمَهُ، أَكْرِمْ بِهِ. */
