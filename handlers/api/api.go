@@ -75,15 +75,15 @@ func cached(seconds int, body any) *web.Response {
 	return web.JSON(body).WithHeader("Cache-Control", fmt.Sprintf("public, max-age=%d", seconds))
 }
 
-// wordQuery reads the required "query" and its language, guessed from the script when not said.
-func wordQuery(r *web.Request, languageParameter string) (string, dictionary.Language, *web.Response) {
+// wordQuery reads the required "query" and its language, guessed from the words when not said.
+func (s site) wordQuery(r *web.Request, languageParameter string) (string, dictionary.Language, *web.Response) {
 	query := strings.TrimSpace(r.URL.Query().Get("query"))
 	if query == "" {
 		return "", "", failure(http.StatusUnprocessableEntity, "The `query` parameter is required.")
 	}
 
 	if !r.URL.Query().Has(languageParameter) {
-		return query, dictionary.ChosenLanguage(query, ""), nil
+		return query, s.words.LanguageOf(query), nil
 	}
 	language, ok := dictionary.ParseLanguage(r.URL.Query().Get(languageParameter))
 	if !ok {
@@ -111,7 +111,7 @@ func Search(r *web.Request) *web.Response {
 	if failed != nil {
 		return failed
 	}
-	query, language, failed := wordQuery(r, "language")
+	query, language, failed := s.wordQuery(r, "language")
 	if failed != nil {
 		return failed
 	}
@@ -292,7 +292,7 @@ func Suggest(r *web.Request) *web.Response {
 	if failed != nil {
 		return failed
 	}
-	query, language, failed := wordQuery(r, "language")
+	query, language, failed := s.wordQuery(r, "language")
 	if failed != nil {
 		return failed
 	}
@@ -314,7 +314,7 @@ func Translate(r *web.Request) *web.Response {
 	if failed != nil {
 		return failed
 	}
-	query, from, failed := wordQuery(r, "from")
+	query, from, failed := s.wordQuery(r, "from")
 	if failed != nil {
 		return failed
 	}
@@ -355,7 +355,7 @@ func Spellcheck(r *web.Request) *web.Response {
 	if failed != nil {
 		return failed
 	}
-	query, language, failed := wordQuery(r, "language")
+	query, language, failed := s.wordQuery(r, "language")
 	if failed != nil {
 		return failed
 	}

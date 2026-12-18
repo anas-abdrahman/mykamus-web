@@ -22,6 +22,12 @@ func TestAPI(t *testing.T) {
 	}
 	contains(t, get("/api/v1/search?query=kitab&language=ms&offset=25", 200), `"next_offset":null`)
 	contains(t, get("/api/v1/search?query="+url.QueryEscape("كتاب"), 200), `"language":"ar"`)
+	// Without a language, Latin letters are Malay unless only the English meanings have them.
+	contains(t, get("/api/v1/search?query=kitab", 200), `"language":"ms"`)
+	english := decode(t, get("/api/v1/search?query=book", 200))
+	if english["language"] != "en" || english["total"] == 0.0 {
+		t.Errorf("search for book = %v in %v, want English results", english["total"], english["language"])
+	}
 	contains(t, get("/api/v1/search?query=a&language=en&limit=5000", 200), `"limit":100`)
 	contains(t, get("/api/v1/search", 422), "query")
 	get("/api/v1/search?query=kitab&language=fr", 422)

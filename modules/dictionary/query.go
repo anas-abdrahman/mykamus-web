@@ -16,6 +16,20 @@ func ChosenLanguage(query, requested string) Language {
 	return Malay
 }
 
+// LanguageOf is the language of a search whose language was not given: Arabic for Arabic script, otherwise Malay,
+// unless the words are found only among the English meanings.
+func (d *Dictionary) LanguageOf(query string) Language {
+	if IsArabic(query) {
+		return Arabic
+	}
+	if _, inMalay := d.Search(query, Malay, 0, 0); inMalay == 0 {
+		if _, inEnglish := d.Search(query, English, 0, 0); inEnglish > 0 {
+			return English
+		}
+	}
+	return Malay
+}
+
 // Number reads a non-negative whole number, such as an id in an address.
 func Number(text string) (int64, bool) {
 	value, err := strconv.ParseInt(text, 10, 64)
