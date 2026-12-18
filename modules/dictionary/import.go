@@ -11,6 +11,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
 )
 
@@ -87,7 +88,7 @@ func ReadSeeds(path string) ([]Seed, error) {
 // Import fills an empty database from a seed file. It returns how many words were added: none when there are words
 // already.
 func Import(ctx context.Context, path string) (int, error) {
-	exists, err := entries().Exists(ctx)
+	exists, err := Entries().Exists(ctx)
 	if err != nil || exists {
 		return 0, err
 	}
@@ -102,8 +103,13 @@ func Import(ctx context.Context, path string) (int, error) {
 				return err
 			}
 		}
-		// The entries brought their own ids, so new ones are numbered after the last.
-		_, err := db.Exec(ctx, "SELECT setval(pg_get_serial_sequence('lexicon.entries', 'id'), (SELECT max(id) FROM lexicon.entries))")
+		// The entries brought their own ids, so new ones are numbered after the last. Raw: the builder has no way to move
+		// a sequence.
+		last, err := Entries().Max[int64](ctx, "id")
+		if err != nil {
+			return err
+		}
+		_, err = db.Exec(ctx, "SELECT setval(pg_get_serial_sequence(?, 'id'), ?)", tables.Entries, last)
 		return err
 	})
 	if err != nil {
@@ -115,8 +121,9 @@ func Import(ctx context.Context, path string) (int, error) {
 // insertBatch is how many entries are read into one batch of an import.
 const insertBatch = 5000
 
-// rowsPerInsert keeps each statement well under PostgreSQL's limit of 65,535 parameters.
-const rowsPerInsert = 2000
+// RowsPerStatement is the most rows, or ids, one statement carries: with up to ten columns a row, it stays under
+// PostgreSQL's limit of 65,535 parameters.
+const RowsPerStatement = 5000
 
 func importBatch(ctx context.Context, seeds []Seed) error {
 	var entryRows, formRows, translationRows []db.Values
@@ -144,8 +151,8 @@ func importBatch(ctx context.Context, seeds []Seed) error {
 	for _, table := range []struct {
 		name string
 		rows []db.Values
-	}{{"lexicon.entries", entryRows}, {"lexicon.forms", formRows}, {"translation.translations", translationRows}} {
-		for chunk := range slices.Chunk(table.rows, rowsPerInsert) {
+	}{{tables.Entries, entryRows}, {tables.Forms, formRows}, {tables.Translations, translationRows}} {
+		for chunk := range slices.Chunk(table.rows, RowsPerStatement) {
 			if err := db.Table(table.name).Insert(ctx, chunk...); err != nil {
 				return err
 			}

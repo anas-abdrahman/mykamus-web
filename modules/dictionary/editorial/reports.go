@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
 )
 
@@ -18,12 +19,12 @@ type reportRow struct {
 }
 
 func openReports() *db.Query {
-	return db.Table("knowledge.reports").Select("id", "entry_id", "message", "created_at").WhereNull("resolved_at")
+	return db.Table(tables.Reports).Select("id", "entry_id", "message", "created_at").WhereNull("resolved_at")
 }
 
 // CreateReport keeps what a visitor says is wrong with an entry.
 func CreateReport(ctx context.Context, entryID int64, message string) error {
-	return db.Table("knowledge.reports").Insert(ctx, db.Values{"entry_id": entryID, "message": message})
+	return db.Table(tables.Reports).Insert(ctx, db.Values{"entry_id": entryID, "message": message})
 }
 
 // CountOpenReports is how many reports nobody has dealt with yet.

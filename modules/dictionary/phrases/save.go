@@ -2,9 +2,13 @@ package phrases
 
 import (
 	"context"
-	"strings"
+	"slices"
 
 	"go.laravel.com/db"
+
+	"app/database/tables"
+	"app/models"
+	"app/modules/dictionary"
 )
 
 // Saved is what Save wrote.
@@ -12,8 +16,12 @@ type Saved struct {
 	Words, Phrases, Links int
 }
 
-// rowsPerStatement is how many rows one statement writes, to keep each well under the database's limit of parameters.
-const rowsPerStatement = 500
+// link is a word a phrase is built on, as it is written.
+type link struct {
+	phrase, word int64
+	position     int
+	basis        models.PhraseBasis
+}
 
 // Save writes what the rules find for every entry: its kind, and for a phrase the words it is built on. What a person
 // decided stays: a kind a person set, and a link a person made, verified or rejected. The rules' own unchecked links
@@ -21,68 +29,80 @@ const rowsPerStatement = 500
 func Save(ctx context.Context, entries []Entry) (Saved, error) {
 	linker := NewLinker(entries)
 	saved := Saved{}
-	type kindRow struct {
-		id   int64
-		kind string
-	}
-	type linkRow struct {
-		phrase, word int64
-		position     int
-		basis        string
-	}
-	kinds, links := []kindRow{}, []linkRow{}
+	idsOfKind := map[models.EntryKind][]int64{}
+	links := []link{}
 	for _, entry := range entries {
 		kind := linker.Kind(entry.Headword)
-		kinds = append(kinds, kindRow{entry.ID, kind})
-		if kind == Word {
+		idsOfKind[kind] = append(idsOfKind[kind], entry.ID)
+		if kind == models.EntryWord {
 			saved.Words++
 			continue
 		}
 		saved.Phrases++
 		seen := map[int64]bool{}
-		for _, link := range linker.Links(entry) {
-			if link.WordID != entry.ID && !seen[link.WordID] {
-				seen[link.WordID] = true
-				links = append(links, linkRow{entry.ID, link.WordID, link.Position, link.Basis})
+		for _, found := range linker.Links(entry) {
+			if found.WordID != entry.ID && !seen[found.WordID] {
+				seen[found.WordID] = true
+				links = append(links, link{entry.ID, found.WordID, found.Position, found.Basis})
 			}
 		}
 	}
 	saved.Links = len(links)
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		for start := 0; start < len(kinds); start += rowsPerStatement {
-			chunk := kinds[start:min(start+rowsPerStatement, len(kinds))]
-			values, arguments := make([]string, len(chunk)), []any{}
-			for index, row := range chunk {
-				values[index] = "(?::bigint, ?::text)"
-				arguments = append(arguments, row.id, row.kind)
-			}
-			if _, err := db.Exec(ctx, `UPDATE lexicon.entries e SET entry_kind = v.kind
-FROM (VALUES `+strings.Join(values, ", ")+`) AS v (id, kind)
-WHERE e.id = v.id AND e.entry_kind_origin = 'rule' AND e.entry_kind <> v.kind`, arguments...); err != nil {
+		for _, kind := range models.EntryKinds() {
+			if err := saveKind(ctx, kind, idsOfKind[kind]); err != nil {
 				return err
 			}
 		}
-		if _, err := db.Exec(ctx, `DELETE FROM lexicon.phrase_words WHERE origin = 'rule' AND review_status = 'unverified'`); err != nil {
+		_, err := db.Table(tables.PhraseWords).
+			WhereEq("origin", models.OriginRule).WhereEq("review_status", models.ReviewUnverified).Delete(ctx)
+		if err != nil {
 			return err
 		}
-		for start := 0; start < len(links); start += rowsPerStatement {
-			chunk := links[start:min(start+rowsPerStatement, len(links))]
-			values, arguments := make([]string, len(chunk)), []any{}
-			for index, row := range chunk {
-				values[index] = "(?::bigint, ?::bigint, ?::smallint, ?::text)"
-				arguments = append(arguments, row.phrase, row.word, row.position, row.basis)
-			}
-			// A link a person kept or rejected is left as it is.
-			if _, err := db.Exec(ctx, `INSERT INTO lexicon.phrase_words (phrase_entry_id, word_entry_id, position, basis)
-SELECT v.phrase, v.word, v.position, v.basis
-FROM (VALUES `+strings.Join(values, ", ")+`) AS v (phrase, word, position, basis)
-JOIN lexicon.entries p ON p.id = v.phrase AND p.entry_kind = 'phrase'
-ON CONFLICT (phrase_entry_id, word_entry_id) DO NOTHING`, arguments...); err != nil {
-				return err
-			}
-		}
-		return nil
+		return saveLinks(ctx, links)
 	})
 	return saved, err
+}
+
+// saveKind gives the entries the kind the rules found, unless a person set the kind of one.
+func saveKind(ctx context.Context, kind models.EntryKind, ids []int64) error {
+	for chunk := range slices.Chunk(ids, dictionary.RowsPerStatement) {
+		_, err := db.Table(tables.Entries).
+			WhereIn("id", chunk).
+			WhereEq("entry_kind_origin", models.OriginRule).
+			WhereNe("entry_kind", kind).
+			Update(ctx, db.Values{"entry_kind": kind})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// saveLinks writes the links of the entries that are phrases. A link a person kept or rejected is left as it is.
+func saveLinks(ctx context.Context, links []link) error {
+	phraseIDs, err := db.Table(tables.Entries).WhereEq("entry_kind", models.EntryPhrase).Pluck[int64](ctx, "id")
+	if err != nil {
+		return err
+	}
+	isPhrase := make(map[int64]bool, len(phraseIDs))
+	for _, id := range phraseIDs {
+		isPhrase[id] = true
+	}
+	links = slices.DeleteFunc(links, func(found link) bool { return !isPhrase[found.phrase] })
+
+	for chunk := range slices.Chunk(links, dictionary.RowsPerStatement) {
+		rows := make([]db.Values, len(chunk))
+		for index, found := range chunk {
+			rows[index] = db.Values{
+				"phrase_entry_id": found.phrase, "word_entry_id": found.word, "position": found.position,
+				"basis": found.basis,
+			}
+		}
+		if _, err := db.Table(tables.PhraseWords).InsertOrIgnore(ctx, rows...); err != nil {
+			return err
+		}
+	}
+	return nil
 }

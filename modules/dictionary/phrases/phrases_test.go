@@ -1,6 +1,10 @@
 package phrases
 
-import "testing"
+import (
+	"testing"
+
+	"app/models"
+)
 
 func TestKind(t *testing.T) {
 	// إلى، في، أو are particles: they are in many phrases.
@@ -9,18 +13,18 @@ func TestKind(t *testing.T) {
 		entries = append(entries, Entry{int64(100 + index), "ذَهَبَ إلى بَيْت في أو سُوق", ""})
 	}
 	linker := NewLinker(entries)
-	for headword, want := range map[string]string{
-		"قَلَعَ، قَلَّعَ":                     Word,
-		"فَنَّان، فَنَّانَة":                  Word,
-		"صَبَّ إلى":                           Word,
-		"سَلَام":                              Word,
-		"كَتَبَ - يَكْتُبُ":                   Word,
-		"اِبْتَعَدَ (عن)":                     Word,
-		"اِتَّسَعَ لِـ":                       Word,
-		"حِيْنَ ج: أَحْيَان":                  Word,
-		"إلَى اليمين سلام!":                   Phrase,
-		"أَلْقَى تَحِيَّةً أو سَلَاماً (على)": Phrase,
-		"اِتَّخَذَ قَرَاراً":                  Phrase,
+	for headword, want := range map[string]models.EntryKind{
+		"قَلَعَ، قَلَّعَ":                     models.EntryWord,
+		"فَنَّان، فَنَّانَة":                  models.EntryWord,
+		"صَبَّ إلى":                           models.EntryWord,
+		"سَلَام":                              models.EntryWord,
+		"كَتَبَ - يَكْتُبُ":                   models.EntryWord,
+		"اِبْتَعَدَ (عن)":                     models.EntryWord,
+		"اِتَّسَعَ لِـ":                       models.EntryWord,
+		"حِيْنَ ج: أَحْيَان":                  models.EntryWord,
+		"إلَى اليمين سلام!":                   models.EntryPhrase,
+		"أَلْقَى تَحِيَّةً أو سَلَاماً (على)": models.EntryPhrase,
+		"اِتَّخَذَ قَرَاراً":                  models.EntryPhrase,
 	} {
 		if got := linker.Kind(headword); got != want {
 			t.Errorf("%s: %s, want %s", headword, got, want)
@@ -89,31 +93,31 @@ func TestLinksBySense(t *testing.T) {
 		{56, "بَنْد", "Klausa; Artikel; Clause; Article"},
 	}
 	linker := NewLinker(entries)
-	linksOf := func(headword, meaning string) map[int64]string {
-		found := map[int64]string{}
+	linksOf := func(headword, meaning string) map[int64]models.PhraseBasis {
+		found := map[int64]models.PhraseBasis{}
 		for _, link := range linker.Links(Entry{Headword: headword, Meaning: meaning}) {
 			found[link.WordID] = link.Basis
 		}
 		return found
 	}
-	if got := linksOf("عِلْمُ الصَّرْف", "Morfologi"); got[51] != ByMeaning || got[50] != "" || got[52] != "" ||
-		got[53] != OnlyEntry {
+	if got := linksOf("عِلْمُ الصَّرْف", "Morfologi"); got[51] != models.BasisMeaning || got[50] != "" || got[52] != "" ||
+		got[53] != models.BasisOnly {
 		t.Errorf("morphology: %v", got)
 	}
 	// Exchange of money is a sense of صَرْف the dictionary does not give: no صَرْف is chosen.
 	got := linksOf("صَرْف أَجْنَبِيّ", "Penukaran Valuta Asing")
 	for id := int64(50); id <= 52; id++ {
-		if got[id] != BySpelling {
+		if got[id] != models.BasisSpelling {
 			t.Errorf("exchange, %d: %v", id, got)
 		}
 	}
-	if got[54] != ByMeaning {
+	if got[54] != models.BasisMeaning {
 		t.Errorf("foreign: %v", got)
 	}
-	if got := linksOf("بَنْدُ الخِيَار", "Klausa Pilihan"); got[56] != ByMeaning || got[55] != "" {
+	if got := linksOf("بَنْدُ الخِيَار", "Klausa Pilihan"); got[56] != models.BasisMeaning || got[55] != "" {
 		t.Errorf("clause: %v", got)
 	}
-	if got := linksOf("بَنْدُ الخِيَار", "Klausa-klausa pilihan"); got[56] != ByMeaning {
+	if got := linksOf("بَنْدُ الخِيَار", "Klausa-klausa pilihan"); got[56] != models.BasisMeaning {
 		t.Errorf("clauses: %v", got)
 	}
 }

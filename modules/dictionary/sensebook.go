@@ -4,12 +4,10 @@ import (
 	"context"
 	"fmt"
 	"slices"
-
-	"go.laravel.com/db"
 )
 
 // The first dictionary wrote each sense of a word as an entry of its own (بَأْس: keberanian, kekuatan…). Package senses
-// numbers them under the word's main entry, in lexicon.entries; here they are held in memory, so a search shows one card
+// numbers them under the word's main entry, in the entries table; here they are held in memory, so a search shows one card
 // for the word with its senses numbered, and each sense's page shows the others.
 
 // Sense is one sense of a word written as several entries.
@@ -35,12 +33,13 @@ type copyRow struct {
 
 // readSenses reads the senses of the words written as several entries, and the copies hidden in favour of an entry.
 func readSenses(ctx context.Context) ([]senseRow, []copyRow, error) {
-	senses, err := db.Select[senseRow](ctx, `SELECT id, main_entry_id, sense_position FROM lexicon.entries
-WHERE main_entry_id IS NOT NULL AND sense_position IS NOT NULL AND NOT hidden ORDER BY main_entry_id, sense_position`)
+	senses, err := VisibleEntries().Select("id", "main_entry_id", "sense_position").
+		WhereNotNull("main_entry_id").WhereNotNull("sense_position").
+		OrderBy("main_entry_id").OrderBy("sense_position").Get[senseRow](ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read the senses: %w", err)
 	}
-	copies, err := db.Select[copyRow](ctx, `SELECT id, duplicate_of FROM lexicon.entries WHERE duplicate_of IS NOT NULL`)
+	copies, err := Entries().Select("id", "duplicate_of").WhereNotNull("duplicate_of").Get[copyRow](ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read the copies: %w", err)
 	}

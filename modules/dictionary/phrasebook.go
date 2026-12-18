@@ -8,6 +8,9 @@ import (
 	"strings"
 
 	"go.laravel.com/db"
+
+	"app/database/tables"
+	"app/models"
 )
 
 // A phrase (أَلْقَى تَحِيَّةً أو سَلَاماً) is an entry built on words of the dictionary (أَلْقَى، تَحِيَّة، سَلَام). The links
@@ -24,16 +27,21 @@ type phraseLink struct {
 // so is one the rules made from the spelling alone, where several entries are spelt alike and the meanings did not say
 // which the phrase is built on.
 func readPhrases(ctx context.Context) (phraseIDs []int64, links []phraseLink, err error) {
-	rows, err := db.Select[struct{ ID int64 }](ctx, "SELECT id FROM lexicon.entries WHERE entry_kind = 'phrase' AND NOT hidden")
+	phraseIDs, err = VisibleEntries().WhereEq("entry_kind", models.EntryPhrase).Pluck[int64](ctx, "id")
 	if err != nil {
 		return nil, nil, fmt.Errorf("read the phrases: %w", err)
 	}
-	for _, row := range rows {
-		phraseIDs = append(phraseIDs, row.ID)
-	}
-	links, err = db.Select[phraseLink](ctx, `SELECT phrase_entry_id, word_entry_id FROM lexicon.phrase_words
-WHERE review_status = 'verified' OR review_status = 'unverified' AND (origin = 'person' OR basis <> 'spelling')
-ORDER BY phrase_entry_id, position`)
+	links, err = db.Table(tables.PhraseWords).Select("phrase_entry_id", "word_entry_id").
+		WhereGroup(func(shown *db.Query) *db.Query {
+			return shown.WhereEq("review_status", models.ReviewVerified).
+				OrWhereGroup(func(unchecked *db.Query) *db.Query {
+					return unchecked.WhereEq("review_status", models.ReviewUnverified).
+						WhereGroup(func(grounded *db.Query) *db.Query {
+							return grounded.WhereEq("origin", models.OriginPerson).OrWhereNe("basis", models.BasisSpelling)
+						})
+				})
+		}).
+		OrderBy("phrase_entry_id").OrderBy("position").Get[phraseLink](ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read the words of the phrases: %w", err)
 	}

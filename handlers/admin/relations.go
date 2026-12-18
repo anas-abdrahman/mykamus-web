@@ -64,7 +64,7 @@ func AddRelation(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return related(r, relations.Add(r, *models.CurrentUser(r), id, form.To, form.Type), "Relation saved.")
+	return related(r, relations.Add(r, *models.CurrentUser(r), id, form.To, models.RelationType(form.Type)), "Relation saved.")
 }
 
 // RemoveRelation forgets one relation.

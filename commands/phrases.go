@@ -13,6 +13,7 @@ import (
 
 	"go.laravel.com/console"
 
+	"app/models"
 	"app/modules/dictionary/phrases"
 )
 
@@ -53,14 +54,14 @@ func (command *MeasurePhrases) Run(ctx context.Context, terminal *console.Consol
 	linker := phrases.NewLinker(entries)
 
 	words, phraseCount, linked, linkCount := 0, 0, 0, 0
-	perWord, perBasis := map[int64]int{}, map[string]int{}
+	perWord, perBasis := map[int64]int{}, map[models.PhraseBasis]int{}
 	malayOf := map[int64]string{}
 	for _, row := range rows {
 		malayOf[row.ID] = row.Malay
 	}
 	linkedRows, unlinkedRows, unsureRows := [][]string{}, [][]string{}, [][]string{}
 	for index, row := range rows {
-		if linker.Kind(row.Headword) == phrases.Word {
+		if linker.Kind(row.Headword) == models.EntryWord {
 			words++
 			continue
 		}
@@ -69,13 +70,13 @@ func (command *MeasurePhrases) Run(ctx context.Context, terminal *console.Consol
 		shown := []string{}
 		for _, link := range links {
 			perBasis[link.Basis]++
-			if link.Basis == phrases.BySpelling {
+			if link.Basis == models.BasisSpelling {
 				unsureRows = append(unsureRows, []string{strconv.FormatInt(row.ID, 10), row.Headword, row.Malay,
 					strconv.FormatInt(link.WordID, 10), headwords[link.WordID], malayOf[link.WordID]})
 				continue
 			}
 			perWord[link.WordID]++
-			shown = append(shown, headwords[link.WordID]+" ("+malayOf[link.WordID]+", "+link.Basis+")")
+			shown = append(shown, headwords[link.WordID]+" ("+malayOf[link.WordID]+", "+string(link.Basis)+")")
 		}
 		if len(shown) == 0 {
 			unlinkedRows = append(unlinkedRows, []string{strconv.FormatInt(row.ID, 10), row.Headword, row.Malay})
@@ -108,7 +109,7 @@ func (command *MeasurePhrases) Run(ctx context.Context, terminal *console.Consol
 		linked, percent(linked, phraseCount), linkCount, float64(linkCount)/float64(max(linked, 1)))
 	terminal.Infof("Words with phrases: %d.", len(perWord))
 	terminal.Infof("Links by meaning: %d; the only entry so spelt: %d; by spelling alone, not shown: %d.",
-		perBasis[phrases.ByMeaning], perBasis[phrases.OnlyEntry], perBasis[phrases.BySpelling])
+		perBasis[models.BasisMeaning], perBasis[models.BasisOnly], perBasis[models.BasisSpelling])
 	// The same headword written as more entries than one, each with a sense of its own.
 	same := map[string]int{}
 	for _, row := range rows {

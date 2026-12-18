@@ -40,7 +40,7 @@ type Checked struct {
 // leaves unconfirmed translations as drafts. Running it again does nothing more.
 func ApplyChecked(ctx context.Context) (Checked, error) {
 	done := Checked{}
-	admin, err := model.Query[models.User]().WhereEq("role", string(models.Admin)).OrderBy("id").First(ctx)
+	admin, err := model.Query[models.User]().WhereEq("role", models.Admin).OrderBy("id").First(ctx)
 	if err != nil {
 		return done, fmt.Errorf("an admin must publish the corrections: %w", err)
 	}

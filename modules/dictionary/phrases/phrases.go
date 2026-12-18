@@ -8,13 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"app/models"
 	"app/modules/linguistics/arabic"
-)
-
-// The kinds of entry.
-const (
-	Word   = "word"
-	Phrase = "phrase"
 )
 
 var (
@@ -79,7 +74,7 @@ func hasArabicLetter(word string) bool {
 // Kind tells a word from a phrase. A headword is a phrase when one of its parts has two words or more that are not
 // particles (أَلْقَى تَحِيَّةً أو سَلَاماً، طَالِبُ العِلْمِ). Spellings of one word (قَلَعَ، قَلَّعَ) and a verb with its
 // preposition (اِبْتَعَدَ (عن)، اِتَّسَعَ لِـ، صَبَّ إلى) are words.
-func (linker *Linker) Kind(headword string) string {
+func (linker *Linker) Kind(headword string) models.EntryKind {
 	for _, segment := range segments(headword) {
 		content := 0
 		for _, one := range segment {
@@ -88,10 +83,10 @@ func (linker *Linker) Kind(headword string) string {
 			}
 		}
 		if content >= 2 {
-			return Phrase
+			return models.EntryPhrase
 		}
 	}
-	return Word
+	return models.EntryWord
 }
 
 // key is a word by its letters: no marks, each hamza seat alike, ى as ي and ة as ه.
@@ -148,13 +143,12 @@ func keysOf(word string) []string {
 	return keys
 }
 
-// Link is a word of the dictionary a phrase is built on, and the grounds it stands on: ByMeaning, OnlyEntry or
-// BySpelling.
+// Link is a word of the dictionary a phrase is built on, and the grounds it stands on.
 type Link struct {
 	WordID   int64
 	Position int
 	Written  string
-	Basis    string
+	Basis    models.PhraseBasis
 }
 
 // Linker finds the words of phrases. Build it once from every entry.
@@ -326,11 +320,11 @@ func (linker *Linker) bySense(spelt []word, phraseMeaning map[string]bool, posit
 	for index, one := range spelt {
 		switch {
 		case best > 0 && scores[index] == best:
-			links = append(links, Link{one.id, position, written, ByMeaning})
+			links = append(links, Link{one.id, position, written, models.BasisMeaning})
 		case best == 0 && len(spelt) == 1:
-			links = append(links, Link{one.id, position, written, OnlyEntry})
+			links = append(links, Link{one.id, position, written, models.BasisOnly})
 		case best == 0:
-			links = append(links, Link{one.id, position, written, BySpelling})
+			links = append(links, Link{one.id, position, written, models.BasisSpelling})
 		}
 	}
 	return links

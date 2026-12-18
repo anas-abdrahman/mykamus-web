@@ -46,9 +46,9 @@ func saveDraft(ctx context.Context, author models.User, entryID int64, correctio
 	content := dictionary.Tidy(correction.Content)
 	// A changed text is a draft again: the review was of the old words. The caller holds the entry, so no other
 	// draft of it can be written in between.
-	updated, err := revisions().WhereEq("entry_id", entryID).WhereNe("status", string(models.Published)).
+	updated, err := openRevisions().WhereEq("entry_id", entryID).
 		Update(ctx, db.Values{
-			"content": db.NewJSON(content), "note": nullable(correction.Note), "status": string(models.Draft),
+			"content": db.NewJSON(content), "note": dictionary.NullIfEmpty(correction.Note), "status": models.Draft,
 			"author_id": author.ID, "reviewer_id": nil, "updated_at": time.Now(),
 		})
 	if err != nil || updated > 0 {
@@ -91,7 +91,7 @@ func Review(ctx context.Context, reviewer models.User, revisionID int64) error {
 			return err
 		}
 		_, err = revisions().WhereEq("id", revision.ID).Update(ctx, db.Values{
-			"status": string(models.Reviewed), "reviewer_id": reviewer.ID, "updated_at": time.Now(),
+			"status": models.Reviewed, "reviewer_id": reviewer.ID, "updated_at": time.Now(),
 		})
 		return err
 	})
@@ -164,7 +164,7 @@ func apply(ctx context.Context, publisher models.User, revision models.EntryRevi
 
 // keepOriginal gives an entry's history a copy of how it was before it changes for the first time.
 func keepOriginal(ctx context.Context, publisher models.User, entryID int64, content models.Content) error {
-	changedBefore, err := revisions().WhereEq("entry_id", entryID).WhereEq("status", string(models.Published)).Exists(ctx)
+	changedBefore, err := revisions().WhereEq("entry_id", entryID).WhereEq("status", models.Published).Exists(ctx)
 	if err != nil || changedBefore || content.Arabic == "" {
 		return err
 	}

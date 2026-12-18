@@ -2,9 +2,12 @@ package senses
 
 import (
 	"context"
-	"strings"
+	"slices"
 
 	"go.laravel.com/db"
+
+	"app/models"
+	"app/modules/dictionary"
 )
 
 // Saved is what Save wrote.
@@ -12,72 +15,69 @@ type Saved struct {
 	Groups, Senses, Copies int
 }
 
-// rowsPerStatement keeps each statement well under the database's limit of parameters.
-const rowsPerStatement = 500
-
 // Save writes the groups: each sense's main entry and number, and each copy hidden, pointing at the entry kept. What the
 // rules wrote before is undone first, so Save can run again after the dictionary changes; a group in which a person
 // decided anything is left as it is.
 func Save(ctx context.Context, groups []Group, decided map[int64]bool) (Saved, error) {
 	saved := Saved{}
-	type senseRow struct {
-		id, main int64
-		position int
-	}
-	type copyRow struct{ id, keeper int64 }
-	senseRows, copyRows := []senseRow{}, []copyRow{}
+	senseRows := []db.Values{}
+	copiesOf := map[int64][]int64{}
 	for _, group := range groups {
 		if touchesDecided(group, decided) {
 			continue
 		}
 		saved.Groups++
 		for index, id := range group.Senses {
-			senseRows = append(senseRows, senseRow{id, group.Main, index + 1})
+			senseRows = append(senseRows, db.Values{"id": id, "main_entry_id": group.Main, "sense_position": index + 1})
 		}
 		for id, keeper := range group.Copies {
-			copyRows = append(copyRows, copyRow{id, keeper})
+			copiesOf[keeper] = append(copiesOf[keeper], id)
+			saved.Copies++
 		}
 	}
-	saved.Senses, saved.Copies = len(senseRows), len(copyRows)
+	saved.Senses = len(senseRows)
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := db.Exec(ctx, `UPDATE lexicon.entries SET hidden = false, duplicate_of = NULL
-WHERE duplicate_of IS NOT NULL AND grouping_origin = 'rule'`); err != nil {
+		if err := undoRules(ctx); err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `UPDATE lexicon.entries SET main_entry_id = NULL, sense_position = NULL
-WHERE main_entry_id IS NOT NULL AND grouping_origin = 'rule'`); err != nil {
-			return err
-		}
-		for start := 0; start < len(senseRows); start += rowsPerStatement {
-			chunk := senseRows[start:min(start+rowsPerStatement, len(senseRows))]
-			values, arguments := make([]string, len(chunk)), []any{}
-			for index, row := range chunk {
-				values[index] = "(?::bigint, ?::bigint, ?::smallint)"
-				arguments = append(arguments, row.id, row.main, row.position)
-			}
-			if _, err := db.Exec(ctx, `UPDATE lexicon.entries e SET main_entry_id = v.main, sense_position = v.position
-FROM (VALUES `+strings.Join(values, ", ")+`) AS v (id, main, position)
-WHERE e.id = v.id AND e.grouping_origin = 'rule'`, arguments...); err != nil {
+		// A statement cannot give many entries different numbers by updating them, so the numbers are written as rows
+		// of entries that exist already: each insert turns into an update of the two columns. A group a person
+		// decided never gets here.
+		for chunk := range slices.Chunk(senseRows, dictionary.RowsPerStatement) {
+			_, err := dictionary.Entries().Upsert(ctx, chunk, []string{"id"}, []string{"main_entry_id", "sense_position"})
+			if err != nil {
 				return err
 			}
 		}
-		for start := 0; start < len(copyRows); start += rowsPerStatement {
-			chunk := copyRows[start:min(start+rowsPerStatement, len(copyRows))]
-			values, arguments := make([]string, len(chunk)), []any{}
-			for index, row := range chunk {
-				values[index] = "(?::bigint, ?::bigint)"
-				arguments = append(arguments, row.id, row.keeper)
-			}
-			if _, err := db.Exec(ctx, `UPDATE lexicon.entries e SET hidden = true, duplicate_of = v.keeper
-FROM (VALUES `+strings.Join(values, ", ")+`) AS v (id, keeper)
-WHERE e.id = v.id AND e.grouping_origin = 'rule' AND NOT e.hidden`, arguments...); err != nil {
-				return err
+		for keeper, copies := range copiesOf {
+			for chunk := range slices.Chunk(copies, dictionary.RowsPerStatement) {
+				_, err := dictionary.VisibleEntries().
+					WhereIn("id", chunk).
+					WhereEq("grouping_origin", models.OriginRule).
+					Update(ctx, db.Values{"hidden": true, "duplicate_of": keeper})
+				if err != nil {
+					return err
+				}
 			}
 		}
 		return nil
 	})
 	return saved, err
+}
+
+// undoRules takes back what the rules wrote: the copies they hid and the senses they numbered.
+func undoRules(ctx context.Context) error {
+	_, err := dictionary.Entries().
+		WhereNotNull("duplicate_of").WhereEq("grouping_origin", models.OriginRule).
+		Update(ctx, db.Values{"hidden": false, "duplicate_of": nil})
+	if err != nil {
+		return err
+	}
+	_, err = dictionary.Entries().
+		WhereNotNull("main_entry_id").WhereEq("grouping_origin", models.OriginRule).
+		Update(ctx, db.Values{"main_entry_id": nil, "sense_position": nil})
+	return err
 }
 
 // touchesDecided says whether a person decided anything about an entry of the group.

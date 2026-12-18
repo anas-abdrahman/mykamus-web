@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/console"
 	"go.laravel.com/db"
 
+	"app/database/tables"
+	"app/modules/dictionary"
 	"app/modules/linguistics/arabic/babguess"
 )
 
@@ -31,12 +33,16 @@ func (SuggestBab) Description() string {
 // Run reads every headword, writes the suggestions and the suspicious entries as CSV files and says how good the model
 // is on the verbs whose present is known.
 func (SuggestBab) Run(ctx context.Context, terminal *console.Console) error {
-	entries, err := db.Select[babguess.Entry](ctx, `SELECT f.entry_id AS id, f.text AS headword, coalesce(t.text, '') AS malay
-FROM lexicon.forms f
-JOIN lexicon.entries e ON e.id = f.entry_id AND NOT e.hidden
-LEFT JOIN translation.translations t ON t.entry_id = f.entry_id AND t.language_code = 'ms' AND t.position = 0
-WHERE f.kind = 'headword'
-ORDER BY f.entry_id`)
+	entries, err := dictionary.VisibleHeadwords().
+		LeftJoinOn(tables.Translations+" as translation", func(join *db.Query) *db.Query {
+			return join.WhereColumn("translation.entry_id", "=", "form.entry_id").
+				WhereEq("translation.language_code", string(dictionary.Malay)).
+				WhereEq("translation.position", 0)
+		}).
+		Select("form.entry_id as id", "form.text as headword").
+		SelectRaw("coalesce(translation.text, '') as malay").
+		OrderBy("form.entry_id").
+		Get[babguess.Entry](ctx)
 	if err != nil {
 		return err
 	}

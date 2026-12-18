@@ -11,17 +11,6 @@ import (
 // صَرْف of morphology). When no meaning is shared the phrase is in a sense the dictionary does not give (صَرْف أَجْنَبِيّ,
 // "penukaran valuta asing"), and it is not shown under any of them.
 
-// The grounds a link stands on.
-const (
-	// ByMeaning: the word's meaning shares a word with the phrase's.
-	ByMeaning = "meaning"
-	// OnlyEntry: the only entry spelt so, its meaning not shared with the phrase's.
-	OnlyEntry = "only"
-	// BySpelling: one of several entries spelt so, and the meanings did not tell which. Kept for a person to choose;
-	// not shown.
-	BySpelling = "spelling"
-)
-
 // A word of meanings in more entries than this share of them, and than fewestCommonMeaning, says nothing of a sense:
 // "orang", "sesuatu", "keadaan".
 const (

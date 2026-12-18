@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/dictionary/phrases"
 	"app/services"
@@ -22,35 +23,30 @@ func TestPhrasesAreLinkedToTheirWords(t *testing.T) {
 	ctx := client.Context()
 
 	entriesOf := func() []phrases.Entry {
-		rows, err := db.Select[struct {
-			ID       int64
-			Headword string
-		}](ctx, "SELECT entry_id AS id, text AS headword FROM lexicon.forms WHERE kind = 'headword'")
-		if err != nil {
-			t.Fatal(err)
-		}
+		rows := headwordsOf(t, ctx)
 		entries := make([]phrases.Entry, len(rows))
 		for index, row := range rows {
 			entries[index] = phrases.Entry{ID: row.ID, Headword: row.Headword}
 		}
 		return entries
 	}
-	kindOf := func(id int64) string {
-		found, err := db.Select[struct{ EntryKind string }](ctx, "SELECT entry_kind FROM lexicon.entries WHERE id = ?", id)
-		if err != nil || len(found) != 1 {
+	kindOf := func(id int64) models.EntryKind {
+		kind, err := db.Table(tables.Entries).WhereEq("id", id).Value[models.EntryKind](ctx, "entry_kind")
+		if err != nil {
 			t.Fatalf("kind of %d: %v", id, err)
 		}
-		return found[0].EntryKind
+		return kind
 	}
-	linkedTo := func(id int64) map[int64]string {
-		found, err := db.Select[struct {
+	linkedTo := func(id int64) map[int64]models.ReviewStatus {
+		found, err := db.Table(tables.PhraseWords).Select("word_entry_id", "review_status").
+			WhereEq("phrase_entry_id", id).Get[struct {
 			WordEntryID  int64
-			ReviewStatus string
-		}](ctx, "SELECT word_entry_id, review_status FROM lexicon.phrase_words WHERE phrase_entry_id = ?", id)
+			ReviewStatus models.ReviewStatus
+		}](ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
-		links := map[int64]string{}
+		links := map[int64]models.ReviewStatus{}
 		for _, row := range found {
 			links[row.WordEntryID] = row.ReviewStatus
 		}
@@ -60,29 +56,31 @@ func TestPhrasesAreLinkedToTheirWords(t *testing.T) {
 	if _, err := phrases.Save(ctx, entriesOf()); err != nil {
 		t.Fatal(err)
 	}
-	if kindOf(phrase) != phrases.Phrase || kindOf(peace) != phrases.Word {
+	if kindOf(phrase) != models.EntryPhrase || kindOf(peace) != models.EntryWord {
 		t.Errorf("kinds: phrase %s, word %s", kindOf(phrase), kindOf(peace))
 	}
-	if links := linkedTo(phrase); links[peace] != "unverified" || links[greeting] != "unverified" {
+	if links := linkedTo(phrase); links[peace] != models.ReviewUnverified || links[greeting] != models.ReviewUnverified {
 		t.Errorf("links: %v", links)
 	}
 
 	// A person rejects one link and sets a kind; saving again keeps both.
-	if _, err := db.Exec(ctx, "UPDATE lexicon.phrase_words SET review_status = 'rejected' WHERE phrase_entry_id = ? AND word_entry_id = ?",
-		phrase, greeting); err != nil {
+	_, err := db.Table(tables.PhraseWords).WhereEq("phrase_entry_id", phrase).WhereEq("word_entry_id", greeting).
+		Update(ctx, db.Values{"review_status": models.ReviewRejected})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, "UPDATE lexicon.entries SET entry_kind = 'phrase', entry_kind_origin = 'person' WHERE id = ?",
-		peace); err != nil {
+	_, err = db.Table(tables.Entries).WhereEq("id", peace).
+		Update(ctx, db.Values{"entry_kind": models.EntryPhrase, "entry_kind_origin": models.OriginPerson})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := phrases.Save(ctx, entriesOf()); err != nil {
 		t.Fatal(err)
 	}
-	if links := linkedTo(phrase); links[greeting] != "rejected" || links[peace] != "unverified" {
+	if links := linkedTo(phrase); links[greeting] != models.ReviewRejected || links[peace] != models.ReviewUnverified {
 		t.Errorf("after saving again: %v", links)
 	}
-	if kindOf(peace) != phrases.Phrase {
+	if kindOf(peace) != models.EntryPhrase {
 		t.Errorf("a kind a person set was changed to %s", kindOf(peace))
 	}
 }
@@ -94,13 +92,7 @@ func TestAPhraseIsShownUnderItsWord(t *testing.T) {
 	peace := publishWord(t, client, admin, "سَلَامٌ", "salam")
 	phrase := publishWord(t, client, admin, "إِلَى اليَمِين سَلَام!", "hormat kanan gerak")
 	ctx := client.Context()
-	entries, err := db.Select[struct {
-		ID       int64
-		Headword string
-	}](ctx, "SELECT entry_id AS id, text AS headword FROM lexicon.forms WHERE kind = 'headword'")
-	if err != nil {
-		t.Fatal(err)
-	}
+	entries := headwordsOf(t, ctx)
 	listed := make([]phrases.Entry, len(entries))
 	for index, row := range entries {
 		listed[index] = phrases.Entry{ID: row.ID, Headword: row.Headword}

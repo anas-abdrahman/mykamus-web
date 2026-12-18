@@ -5,6 +5,9 @@ import (
 	"time"
 
 	"go.laravel.com/db"
+
+	"app/database/tables"
+	"app/modules/dictionary"
 )
 
 // Suggestion is what the AI answered when staff asked about a word.
@@ -19,14 +22,14 @@ type Suggestion struct {
 	RequestedBy  int64
 }
 
-func suggestions() *db.Query { return db.Table("assistant.suggestions") }
+func suggestions() *db.Query { return db.Table(tables.AssistantSuggestions) }
 
 // SaveSuggestion keeps an answer of the AI. It is only shown; a person copies what is right into a draft.
 func SaveSuggestion(ctx context.Context, suggestion Suggestion) error {
 	return suggestions().Insert(ctx, db.Values{
-		"entry_id": nullableID(suggestion.EntryID), "arabic": suggestion.Arabic, "model": suggestion.Model,
+		"entry_id": dictionary.NullIfZero(suggestion.EntryID), "arabic": suggestion.Arabic, "model": suggestion.Model,
 		"content": db.NewJSON(suggestion.Content), "input_tokens": suggestion.InputTokens,
-		"output_tokens": suggestion.OutputTokens, "requested_by": nullableID(suggestion.RequestedBy),
+		"output_tokens": suggestion.OutputTokens, "requested_by": dictionary.NullIfZero(suggestion.RequestedBy),
 	})
 }
 

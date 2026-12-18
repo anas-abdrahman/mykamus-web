@@ -4,6 +4,9 @@ import (
 	"context"
 
 	"go.laravel.com/db"
+
+	"app/database/tables"
+	"app/modules/dictionary"
 )
 
 // Headword is a visible entry's headword and meanings, as the rules read them.
@@ -16,15 +19,34 @@ type Headword struct {
 
 // ReadHeadwords reads the headword of every visible entry, in the order of their ids.
 func ReadHeadwords(ctx context.Context) ([]Headword, error) {
-	return db.Select[Headword](ctx, `SELECT f.entry_id AS id, f.text AS headword,
-	coalesce((SELECT t.text FROM translation.translations t
-		WHERE t.entry_id = f.entry_id AND t.language_code = 'ms' ORDER BY t.position LIMIT 1), '') AS malay,
-	coalesce((SELECT string_agg(t.text, '; ' ORDER BY t.language_code, t.position) FROM translation.translations t
-		WHERE t.entry_id = f.entry_id), '') AS meaning
-FROM lexicon.forms f
-JOIN lexicon.entries e ON e.id = f.entry_id AND NOT e.hidden
-WHERE f.kind = 'headword'
-ORDER BY f.entry_id`)
+	firstMalay := db.Table(tables.Translations+" as translation").
+		Select("translation.text").
+		WhereColumn("translation.entry_id", "=", "form.entry_id").
+		WhereEq("translation.language_code", string(dictionary.Malay)).
+		OrderBy("translation.position").
+		Limit(1)
+	rows, err := dictionary.VisibleHeadwords().
+		Select("form.entry_id as id", "form.text as headword").
+		SelectSub(firstMalay, "malay").
+		SelectSub(dictionary.MeaningsText("form.entry_id"), "meaning").
+		OrderBy("form.entry_id").
+		Get[headwordRow](ctx)
+	if err != nil {
+		return nil, err
+	}
+	headwords := make([]Headword, len(rows))
+	for index, row := range rows {
+		headwords[index] = Headword{ID: row.ID, Headword: row.Headword, Malay: dictionary.TextOrEmpty(row.Malay), Meaning: row.Meaning}
+	}
+	return headwords, nil
+}
+
+// headwordRow is a headword as it is read; an entry without a Malay meaning has none.
+type headwordRow struct {
+	ID       int64
+	Headword string
+	Malay    *string
+	Meaning  string
 }
 
 // Entries are the headwords as the rules take them.

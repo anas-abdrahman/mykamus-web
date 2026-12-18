@@ -2,13 +2,18 @@ package feature_test
 
 import (
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 
 	"app/database/factories"
+	"app/database/tables"
 	"app/models"
 	"app/modules/dictionary"
 )
+
+// reviewedTables are the tables whose rows a person checks, and that a change of words undoes the check of.
+var reviewedTables = []string{tables.EntryMorphology, tables.Examples}
 
 // A person's check of a root or an example holds only for the words they checked.
 func TestChangedWordsAreCheckedAgain(t *testing.T) {
@@ -30,21 +35,22 @@ func TestChangedWordsAreCheckedAgain(t *testing.T) {
 	}
 	check := func() {
 		t.Helper()
-		for _, table := range []string{"morphology.entry_morphology", "corpus.examples"} {
-			if _, err := db.Exec(ctx, "UPDATE "+table+
-				" SET review_status = 'verified', verified_by = ?, verified_at = now() WHERE entry_id = 1", checker.ID); err != nil {
+		for _, table := range reviewedTables {
+			_, err := db.Table(table).WhereEq("entry_id", 1).Update(ctx, db.Values{
+				"review_status": models.ReviewVerified, "verified_by": checker.ID, "verified_at": time.Now(),
+			})
+			if err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	status := func(table string) string {
+	status := func(table string) models.ReviewStatus {
 		t.Helper()
-		rows, err := db.Select[struct{ ReviewStatus string }](ctx,
-			"SELECT review_status FROM "+table+" WHERE entry_id = 1")
-		if err != nil || len(rows) != 1 {
-			t.Fatalf("%s: %d rows (%v)", table, len(rows), err)
+		found, err := db.Table(table).WhereEq("entry_id", 1).Pluck[models.ReviewStatus](ctx, "review_status")
+		if err != nil || len(found) != 1 {
+			t.Fatalf("%s: %d rows (%v)", table, len(found), err)
 		}
-		return rows[0].ReviewStatus
+		return found[0]
 	}
 
 	write(func(content *models.Content) {
@@ -54,7 +60,7 @@ func TestChangedWordsAreCheckedAgain(t *testing.T) {
 	check()
 
 	write(func(content *models.Content) { content.WordType = "verb" })
-	if got := status("morphology.entry_morphology"); got != "verified" {
+	if got := status(tables.EntryMorphology); got != models.ReviewVerified {
 		t.Errorf("an unchanged root is %s", got)
 	}
 
@@ -62,8 +68,8 @@ func TestChangedWordsAreCheckedAgain(t *testing.T) {
 		content.Root = "ق ر أ"
 		content.Examples[0].Malay = "Pelajar itu membaca"
 	})
-	for _, table := range []string{"morphology.entry_morphology", "corpus.examples"} {
-		if got := status(table); got != "unverified" {
+	for _, table := range reviewedTables {
+		if got := status(table); got != models.ReviewUnverified {
 			t.Errorf("%s is %s after its words changed", table, got)
 		}
 	}
