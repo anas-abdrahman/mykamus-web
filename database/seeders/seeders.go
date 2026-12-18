@@ -14,13 +14,13 @@ import (
 
 // All lists the seeders.
 var All = []laravel.Seeder{
-	{Name: "database", Run: localStaff, WithoutEvents: true},
+	{Name: "database", Run: LocalStaff, WithoutEvents: true},
 }
 
-// localStaff adds an admin to try the admin pages with. Their password comes from SEED_ADMIN_PASSWORD;
+// LocalStaff adds an admin to try the admin pages with. Their password comes from SEED_ADMIN_PASSWORD;
 // without it nothing is added, so no server ever gets an account with a known password. Real staff are added with
 // the admin:create command.
-func localStaff(ctx context.Context) error {
+func LocalStaff(ctx context.Context) error {
 	password := services.From(ctx).SeedPassword
 	if password == "" {
 		return nil

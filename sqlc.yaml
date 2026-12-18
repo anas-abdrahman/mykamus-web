@@ -1,8 +1,9 @@
-# Generates database/queries from the SQL: run `sqlc generate` (v1.30.0) after changing database/sql.
+# Generates database/queries from database/sql/queries: run `sqlc generate` (v1.30.0) after changing a query, or after
+# writing database/sql/sqlc-schema.sql again for a new migration.
 version: '2'
 sql:
     - engine: postgresql
-      schema: database/sql/schema
+      schema: database/sql/sqlc-schema.sql
       queries: database/sql/queries
       gen:
           go:

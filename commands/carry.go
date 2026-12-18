@@ -170,10 +170,11 @@ WHERE table_schema = $1 AND table_name = $2 AND is_generated = 'NEVER' ORDER BY 
 	return target.CopyFrom(ctx, pgx.Identifier{schema, name}, shared, rows)
 }
 
-// continueNumbering makes each identity column number new rows after the last one copied.
+// continueNumbering makes each numbered column (an identity or a serial) number new rows after the last one copied.
 func continueNumbering(ctx context.Context, target pgx.Tx) error {
 	rows, err := target.Query(ctx, `SELECT table_schema, table_name, column_name FROM information_schema.columns
-WHERE is_identity = 'YES' AND table_schema NOT IN ('public', 'pg_catalog', 'information_schema')`)
+WHERE (is_identity = 'YES' OR column_default LIKE 'nextval(%')
+    AND table_schema NOT IN ('public', 'pg_catalog', 'information_schema')`)
 	if err != nil {
 		return err
 	}

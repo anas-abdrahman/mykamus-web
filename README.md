@@ -13,18 +13,23 @@ You need Go 1.27+, Node 22+ and PostgreSQL.
 cp .env.example .env          # then set DATABASE_URL and APP_URL
 go run . key:generate
 npm install
-go run . migrate
-go run . dictionary:import    # about 79,000 words, a few seconds
+go run . setup                # about half a minute
 npm run dev                   # or the Dev button in EnvKit
 ```
 
-Staff accounts: `go run . admin:create`, then sign in at `/admin`. For a throwaway local admin, set
-`SEED_ADMIN_PASSWORD` in `.env` and run `go run . db:seed`.
+`setup` builds the whole database from the project: the migrations, an admin, the dictionary, the corrections in
+`resources/data/corrections` (in the order of their names), then the phrases and senses. It asks for the admin's
+email and password; with `SEED_ADMIN_PASSWORD` in `.env` it makes a throwaway local admin instead. Running it again
+changes nothing. Sign in at `/admin`; more staff with `go run . admin:create`.
 
 ## Database
 
-PostgreSQL, one schema for each domain (`lexicon`, `translation`, `morphology`, `learning`, `ai` and so on). The SQL
-is in `database/sql`: `schema` holds the migrations, `queries` the statements that `sqlc generate` turns into Go.
+PostgreSQL, one schema for each domain (`lexicon`, `translation`, `morphology`, `learning`, `assistant` and so on).
+The migrations are in `database/migrations`, one file for each table, written with the schema builder; each creates
+its table's schema. A change is a new migration (`go run . make:migration`), never an edit of one that has run.
+
+`database/sql/queries` holds the statements that `sqlc generate` turns into Go, against `database/sql/sqlc-schema.sql`:
+the schema written by `pg_dump`, for sqlc only.
 
 The database user must own its database: the first migration sets its `search_path` and installs `pg_trgm`.
 
@@ -32,7 +37,7 @@ The database user must own its database: the first migration sets its `search_pa
 
 With `ANTHROPIC_API_KEY` set, staff get a "Minta cadangan AI" button on the entry page that asks Claude for meanings,
 word type, root, plural and examples. Each use is billed to that key, at most 200 a day. A suggestion is only shown
-and recorded in `ai.suggestions`; a person copies what is right into a draft. Without the key the button is hidden.
+and recorded in `assistant.suggestions`; a person copies what is right into a draft. Without the key the button is hidden.
 
 ## Community API (off by default)
 
