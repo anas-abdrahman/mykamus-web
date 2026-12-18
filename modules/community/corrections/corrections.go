@@ -140,7 +140,7 @@ const (
 // may not open.
 func TabFor(viewer community.Viewer, requested string) Tab {
 	allowed := []Tab{TabApproved, TabRejected}
-	if viewer.Can(community.Moderate) {
+	if viewer.Can(models.PermissionModerate) {
 		allowed = append(allowed, TabReported)
 	}
 	if tab := Tab(requested); slices.Contains(allowed, tab) {
@@ -153,7 +153,7 @@ func TabFor(viewer community.Viewer, requested string) Tab {
 // not see what is hidden, what they reported or what people they blocked wrote; staff see everything, without the
 // reasons being kept from them.
 func List(ctx context.Context, viewer community.Viewer, tab Tab, page int) ([]Correction, error) {
-	staff := viewer.Can(community.Moderate)
+	staff := viewer.Can(models.PermissionModerate)
 	query := suggestions(viewer.ID).Limit(community.PageSize).Offset(int(community.Skip(page)))
 	switch {
 	case tab == TabReported && !staff:

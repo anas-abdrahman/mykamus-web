@@ -57,7 +57,7 @@ func Create(ctx context.Context, form Registration) (models.User, error) {
 func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
 	role := db.Table(tables.Users).Select("role").WhereEq("id", userID)
 	permissions, err := db.Table(tables.RolePermissions).WhereIn("role_code", role).OrderBy("permission_code").
-		Pluck[string](ctx, "permission_code")
+		Pluck[models.Permission](ctx, "permission_code")
 	if err != nil {
 		return community.Viewer{}, err
 	}

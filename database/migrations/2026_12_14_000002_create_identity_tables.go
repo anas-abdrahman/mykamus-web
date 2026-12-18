@@ -33,5 +33,7 @@ func createUsersTable(ctx context.Context) error {
 		table.Timestamp("created_at").UseCurrent()
 		table.Timestamp("updated_at").UseCurrent()
 		table.Timestamp("anonymised_at").Nullable()
+
+		table.Check("users_email_check", "email = lower(email)")
 	})
 }

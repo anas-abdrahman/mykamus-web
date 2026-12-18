@@ -10,14 +10,6 @@ import (
 	"app/models"
 )
 
-// The codes of the languages the dictionary starts with. Arabic is what the entries are written in; the others are the
-// languages the meanings are written in.
-const (
-	languageArabic  = "ar"
-	languageMalay   = "ms"
-	languageEnglish = "en"
-)
-
 func createLanguageTables(ctx context.Context) error {
 	if err := createSchema(ctx, schemaLanguage); err != nil {
 		return err
@@ -48,9 +40,9 @@ func createLanguagesTable(ctx context.Context) error {
 	}
 
 	return db.Table(tables.Languages).Insert(ctx,
-		db.Values{"code": languageArabic, "name": "Arabic", "direction": string(models.RightToLeft)},
-		db.Values{"code": languageMalay, "name": "Malay", "direction": string(models.LeftToRight)},
-		db.Values{"code": languageEnglish, "name": "English", "direction": string(models.LeftToRight)},
+		db.Values{"code": models.LanguageArabic, "name": "Arabic", "direction": string(models.RightToLeft)},
+		db.Values{"code": models.LanguageMalay, "name": "Malay", "direction": string(models.LeftToRight)},
+		db.Values{"code": models.LanguageEnglish, "name": "English", "direction": string(models.LeftToRight)},
 	)
 }
 
@@ -68,8 +60,8 @@ func createScriptsTable(ctx context.Context) error {
 	}
 
 	return db.Table(tables.Scripts).Insert(ctx,
-		db.Values{"code": "Arab", "name": "Arabic", "direction": string(models.RightToLeft)},
-		db.Values{"code": "Latn", "name": "Latin", "direction": string(models.LeftToRight)},
+		db.Values{"code": models.ScriptArabic, "name": "Arabic", "direction": string(models.RightToLeft)},
+		db.Values{"code": models.ScriptLatin, "name": "Latin", "direction": string(models.LeftToRight)},
 	)
 }
 

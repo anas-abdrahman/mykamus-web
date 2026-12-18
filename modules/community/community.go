@@ -10,18 +10,13 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/tables"
-)
-
-// Permissions, as access.permissions lists them: to take part (suggest, vote, make word lists), and to moderate.
-const (
-	CreateContent = "content.create"
-	Moderate      = "content.moderate"
+	"app/models"
 )
 
 // Viewer is who is asking. The zero value is a visitor who has not signed in.
 type Viewer struct {
 	ID          int64
-	Permissions []string
+	Permissions []models.Permission
 	Suspended   bool
 }
 
@@ -29,10 +24,12 @@ type Viewer struct {
 func (v Viewer) SignedIn() bool { return v.ID != 0 }
 
 // Can reports whether one of the viewer's roles gives the permission.
-func (v Viewer) Can(permission string) bool { return slices.Contains(v.Permissions, permission) }
+func (v Viewer) Can(permission models.Permission) bool {
+	return slices.Contains(v.Permissions, permission)
+}
 
 // May checks that the viewer is signed in, not suspended and holds the permission.
-func (v Viewer) May(permission string) error {
+func (v Viewer) May(permission models.Permission) error {
 	switch {
 	case !v.SignedIn():
 		return ErrSignIn

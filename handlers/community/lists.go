@@ -47,7 +47,7 @@ func Lists(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	reported := []lists.Summary{}
-	if viewer.Can(rules.Moderate) {
+	if viewer.Can(models.PermissionModerate) {
 		if reported, err = lists.Reported(r, viewer); err != nil {
 			return web.Fail(err)
 		}

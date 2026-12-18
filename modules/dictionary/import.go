@@ -141,7 +141,7 @@ func importBatch(ctx context.Context, seeds []Seed) error {
 				})
 			} else {
 				formRows = append(formRows, db.Values{
-					"entry_id": seed.ID, "language_code": term.Language, "script_code": scripts[Language(term.Language)],
+					"entry_id": seed.ID, "language_code": term.Language, "script_code": models.ScriptOf(Language(term.Language)),
 					"kind": string(term.Kind), "position": term.Position, "text": term.Text,
 				})
 			}

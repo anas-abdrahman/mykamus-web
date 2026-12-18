@@ -8,16 +8,18 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"app/models"
 )
 
 // Language is the language of a search.
-type Language string
+type Language = models.Language
 
-// The languages of the dictionary.
+// The languages of the dictionary, by their short names in this package.
 const (
-	Arabic  Language = "ar"
-	Malay   Language = "ms"
-	English Language = "en"
+	Arabic  = models.LanguageArabic
+	Malay   = models.LanguageMalay
+	English = models.LanguageEnglish
 )
 
 // translatedLanguages are the languages the Arabic is explained in.

@@ -16,7 +16,7 @@ const hideAt = 3
 
 // Report tells staff that something is wrong with a suggestion. Enough reports hide it until they have looked.
 func Report(ctx context.Context, viewer community.Viewer, id int64, reason models.ReportReason, details string) error {
-	if err := viewer.May(community.CreateContent); err != nil {
+	if err := viewer.May(models.PermissionCreateContent); err != nil {
 		return err
 	}
 	if !slices.Contains(models.ReportReasons(), reason) {
@@ -70,7 +70,7 @@ func Remove(ctx context.Context, viewer community.Viewer, id int64) error {
 // closeReports runs what staff decided about a suggestion and closes its reports, as one act in the audit log.
 func closeReports(ctx context.Context, viewer community.Viewer, id int64, action community.AuditAction,
 	decision func(context.Context) error) error {
-	if err := viewer.May(community.Moderate); err != nil {
+	if err := viewer.May(models.PermissionModerate); err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {

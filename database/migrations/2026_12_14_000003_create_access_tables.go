@@ -10,13 +10,6 @@ import (
 	"app/models"
 )
 
-// The permission codes the community module checks, which cannot be imported here: a migration must not depend on the
-// modules. They must stay equal to community.CreateContent and community.Moderate.
-const (
-	permissionCreateContent = "content.create"
-	permissionModerate      = "content.moderate"
-)
-
 func createAccessTables(ctx context.Context) error {
 	if err := createSchema(ctx, schemaAccess); err != nil {
 		return err
@@ -56,8 +49,8 @@ func createPermissionsTable(ctx context.Context) error {
 	}
 
 	return db.Table(tables.Permissions).Insert(ctx,
-		db.Values{"code": permissionCreateContent, "description": "Suggest corrections, vote and make word lists"},
-		db.Values{"code": permissionModerate, "description": "Handle reports, hide what should not be there and suspend accounts"},
+		db.Values{"code": models.PermissionCreateContent, "description": "Suggest corrections, vote and make word lists"},
+		db.Values{"code": models.PermissionModerate, "description": "Handle reports, hide what should not be there and suspend accounts"},
 	)
 }
 
@@ -73,11 +66,11 @@ func createRolePermissionsTable(ctx context.Context) error {
 	}
 
 	return db.Table(tables.RolePermissions).Insert(ctx,
-		db.Values{"role_code": string(models.Learner), "permission_code": permissionCreateContent},
-		db.Values{"role_code": string(models.Moderator), "permission_code": permissionCreateContent},
-		db.Values{"role_code": string(models.Moderator), "permission_code": permissionModerate},
-		db.Values{"role_code": string(models.Admin), "permission_code": permissionCreateContent},
-		db.Values{"role_code": string(models.Admin), "permission_code": permissionModerate},
+		db.Values{"role_code": string(models.Learner), "permission_code": models.PermissionCreateContent},
+		db.Values{"role_code": string(models.Moderator), "permission_code": models.PermissionCreateContent},
+		db.Values{"role_code": string(models.Moderator), "permission_code": models.PermissionModerate},
+		db.Values{"role_code": string(models.Admin), "permission_code": models.PermissionCreateContent},
+		db.Values{"role_code": string(models.Admin), "permission_code": models.PermissionModerate},
 	)
 }
 

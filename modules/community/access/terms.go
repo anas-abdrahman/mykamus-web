@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/tables"
+	"app/models"
 	"app/modules/community"
 )
 
@@ -29,10 +30,10 @@ func Accept(ctx context.Context, viewer community.Viewer) error {
 // MayTakePart checks that a member may write: signed in, not suspended and agreed to the terms. Staff write under
 // their own rules.
 func MayTakePart(ctx context.Context, viewer community.Viewer) error {
-	if err := viewer.May(community.CreateContent); err != nil {
+	if err := viewer.May(models.PermissionCreateContent); err != nil {
 		return err
 	}
-	if viewer.Can(community.Moderate) {
+	if viewer.Can(models.PermissionModerate) {
 		return nil
 	}
 	accepted, err := Accepted(ctx, viewer.ID)

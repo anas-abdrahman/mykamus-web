@@ -32,6 +32,7 @@ func createSuggestionsTable(ctx context.Context) error {
 
 		table.Index("entry_id").Name("suggestions_entry")
 		table.Index("created_at").Name("suggestions_created")
+		table.Check("suggestions_content_check", isJSONObject("content"))
 		table.Check("suggestions_input_tokens_check", "input_tokens >= 0")
 		table.Check("suggestions_output_tokens_check", "output_tokens >= 0")
 	})

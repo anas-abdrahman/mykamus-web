@@ -134,3 +134,16 @@ const (
 
 // Directions are both ways a script is read.
 func Directions() []Direction { return []Direction{LeftToRight, RightToLeft} }
+
+// Permission is something a role may do, one of access.permissions.
+type Permission string
+
+const (
+	// PermissionCreateContent is taking part: suggesting corrections, voting and making word lists.
+	PermissionCreateContent Permission = "content.create"
+	// PermissionModerate is handling reports, hiding what should not be there and suspending accounts.
+	PermissionModerate Permission = "content.moderate"
+)
+
+// Permissions are all the things a role may be allowed.
+func Permissions() []Permission { return []Permission{PermissionCreateContent, PermissionModerate} }

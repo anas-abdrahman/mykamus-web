@@ -108,7 +108,7 @@ func Mine(ctx context.Context, userID int64) ([]Summary, error) {
 
 // Reported returns the lists with open reports, for staff.
 func Reported(ctx context.Context, viewer community.Viewer) ([]Summary, error) {
-	if err := viewer.May(community.Moderate); err != nil {
+	if err := viewer.May(models.PermissionModerate); err != nil {
 		return nil, err
 	}
 	return withReasons(summaries()).WhereExists(openReports()).Limit(community.PageSize).Get[Summary](ctx)
@@ -261,7 +261,7 @@ func Remove(ctx context.Context, viewer community.Viewer, code string) error {
 }
 
 func decide(ctx context.Context, viewer community.Viewer, code string, hidden bool, action community.AuditAction) error {
-	if err := viewer.May(community.Moderate); err != nil {
+	if err := viewer.May(models.PermissionModerate); err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {

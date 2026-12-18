@@ -15,7 +15,7 @@ import (
 
 // Suspend stops an account from writing for some days; zero days lifts it. Nobody suspends themselves or an admin.
 func Suspend(ctx context.Context, viewer community.Viewer, handle string, days int, reason string) error {
-	if err := viewer.May(community.Moderate); err != nil {
+	if err := viewer.May(models.PermissionModerate); err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {

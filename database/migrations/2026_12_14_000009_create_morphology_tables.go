@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/schema"
 
 	"app/database/tables"
+	"app/models"
 )
 
 func createMorphologyTables(ctx context.Context) error {
@@ -22,7 +23,7 @@ func createMorphologyTables(ctx context.Context) error {
 func createRootsTable(ctx context.Context) error {
 	return schema.Create(ctx, tables.Roots, func(table *schema.Blueprint) {
 		table.ID()
-		table.Text("language_code").Default(languageArabic).References(tables.Languages, "code")
+		table.Text("language_code").Default(string(models.LanguageArabic)).References(tables.Languages, "code")
 		table.Text("letters")
 		table.Text("meaning").Default("")
 		checkedKnowledge(table, "roots")

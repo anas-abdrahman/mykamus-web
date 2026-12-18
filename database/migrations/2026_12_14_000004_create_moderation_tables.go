@@ -43,5 +43,6 @@ func createAuditLogTable(ctx context.Context) error {
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Index("subject_type", "subject_id").Name("audit_log_subject")
+		table.Check("audit_log_details_check", isJSONObject("details"))
 	})
 }

@@ -65,6 +65,7 @@ func createBlocksTable(ctx context.Context) error {
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Primary("blocker_id", "blocked_id")
+		table.Index("blocked_id").Name("blocks_blocked")
 		table.Check("blocks_users_check", "blocker_id <> blocked_id")
 	})
 }
@@ -117,6 +118,7 @@ func createCorrectionReportsTable(ctx context.Context) error {
 
 		table.Unique("correction_id", "reporter_id")
 		table.Index("correction_id", "status").Name("correction_reports_open")
+		table.Index("reporter_id").Name("correction_reports_reporter")
 		table.Check("correction_reports_reason_check", oneOf("reason", models.ReportReasons()...))
 		table.Check("correction_reports_details_check", "char_length(details) <= 500")
 		table.Check("correction_reports_status_check", oneOf("status", models.ReportStatuses()...))

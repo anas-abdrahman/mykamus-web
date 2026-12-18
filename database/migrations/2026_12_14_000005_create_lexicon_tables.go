@@ -26,7 +26,7 @@ func createEntriesTable(ctx context.Context) error {
 	return schema.Create(ctx, tables.Entries, func(table *schema.Blueprint) {
 		table.ID()
 		table.UUID("public_id").Unique().Default(db.Raw("gen_random_uuid()"))
-		table.Text("language_code").Default(languageArabic).References(tables.Languages, "code")
+		table.Text("language_code").Default(string(models.LanguageArabic)).References(tables.Languages, "code")
 		table.Text("part_of_speech_code").Nullable().References(tables.PartsOfSpeech, "code")
 		table.Text("entry_kind").Default(string(models.EntryWord))
 		table.Text("entry_kind_origin").Default(string(models.OriginRule))
@@ -42,6 +42,9 @@ func createEntriesTable(ctx context.Context) error {
 		table.Check("entries_entry_kind_check", oneOf("entry_kind", models.EntryKinds()...))
 		table.Check("entries_entry_kind_origin_check", oneOf("entry_kind_origin", models.Deciders()...))
 		table.Check("entries_sense_position_check", "sense_position >= 1")
+		table.Check("entries_sense_check", "(main_entry_id IS NULL) = (sense_position IS NULL)")
+		table.Check("entries_main_entry_check", "(main_entry_id = id) = (sense_position = 1)")
+		table.Check("entries_duplicate_of_check", "duplicate_of <> id")
 		table.Check("entries_grouping_origin_check", oneOf("grouping_origin", models.Deciders()...))
 	})
 }

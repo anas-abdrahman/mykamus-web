@@ -32,6 +32,8 @@ func createDecksTable(ctx context.Context) error {
 		table.Boolean("hidden").Default(false)
 
 		table.Index("owner_id").Name("decks_owner")
+		table.Check("decks_title_check", "char_length(title) BETWEEN 1 AND 100")
+		table.Check("decks_description_check", "char_length(description) <= 500")
 	})
 }
 

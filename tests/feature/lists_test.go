@@ -98,7 +98,7 @@ func TestAReportedListIsRemovedByStaffOnly(t *testing.T) {
 	response = client.NewBrowser().Get("/list/" + code)
 	want(t, 200, response.Status, response.Body)
 
-	staff := rules.Viewer{ID: owner, Permissions: []string{rules.Moderate}}
+	staff := rules.Viewer{ID: owner, Permissions: []models.Permission{models.PermissionModerate}}
 	found, err := lists.Reported(client.Context(), staff)
 	if err != nil || len(found) != 1 || found[0].Reports != string(models.ReasonSpam) {
 		t.Fatalf("reported: %v %v", found, err)

@@ -47,3 +47,31 @@ func WordTypeCodes() []string {
 	}
 	return codes
 }
+
+// Language is the code of a language the dictionary is written or explained in, one of language.languages.
+type Language string
+
+const (
+	LanguageArabic  Language = "ar"
+	LanguageMalay   Language = "ms"
+	LanguageEnglish Language = "en"
+)
+
+// Languages are all the languages of the dictionary: the Arabic it explains, then the languages it explains it in.
+func Languages() []Language { return []Language{LanguageArabic, LanguageMalay, LanguageEnglish} }
+
+// Script is the code of a writing system, one of language.scripts.
+type Script string
+
+const (
+	ScriptArabic Script = "Arab"
+	ScriptLatin  Script = "Latn"
+)
+
+// ScriptOf is the writing system a language of the dictionary is written in.
+func ScriptOf(language Language) Script {
+	if language == LanguageArabic {
+		return ScriptArabic
+	}
+	return ScriptLatin
+}

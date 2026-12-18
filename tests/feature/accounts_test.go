@@ -26,7 +26,7 @@ func newAccount(client *laraveltest.Client, role models.Role) models.User {
 	return client.Create(factories.User, func(u *models.User) { u.Role = role })
 }
 
-func permissionsOf(t *testing.T, client *laraveltest.Client, userID int64) []string {
+func permissionsOf(t *testing.T, client *laraveltest.Client, userID int64) []models.Permission {
 	t.Helper()
 	viewer, err := access.ViewerOf(client.Context(), userID)
 	if err != nil {
@@ -80,10 +80,10 @@ func TestOnlyAdminsSignInToTheAdminPages(t *testing.T) {
 // Each kind of account may do what access.role_permissions gives it, and nothing more.
 func TestEachRoleHasItsPermissions(t *testing.T) {
 	client := open(t)
-	for role, permissions := range map[models.Role][]string{
-		models.Learner:   {"content.create"},
-		models.Moderator: {"content.create", "content.moderate"},
-		models.Admin:     {"content.create", "content.moderate"},
+	for role, permissions := range map[models.Role][]models.Permission{
+		models.Learner:   {models.PermissionCreateContent},
+		models.Moderator: {models.PermissionCreateContent, models.PermissionModerate},
+		models.Admin:     {models.PermissionCreateContent, models.PermissionModerate},
 	} {
 		if got := permissionsOf(t, client, newAccount(client, role).ID); !slices.Equal(got, permissions) {
 			t.Errorf("%s has %v, want %v", role, got, permissions)

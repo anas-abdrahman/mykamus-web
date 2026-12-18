@@ -12,15 +12,6 @@ import (
 	"app/models"
 )
 
-// The scripts of the language data.
-const (
-	scriptArabic = "Arab"
-	scriptLatin  = "Latn"
-)
-
-// The script of each language's terms.
-var scripts = map[Language]string{Arabic: scriptArabic, Malay: scriptLatin, English: scriptLatin}
-
 // entryRow is an entry as it is read, with the letters of its root when it has one.
 type entryRow struct {
 	ID               int64
@@ -355,7 +346,7 @@ func writeTerms(ctx context.Context, id int64, spelling string, content models.C
 			}}, []string{"entry_id", "language_code", "position"}, []string{"text", "sense_group"})
 		} else {
 			_, err = db.Table(tables.Forms).Upsert(ctx, []db.Values{{
-				"entry_id": id, "language_code": term.Language, "script_code": scripts[language], "kind": string(term.Kind),
+				"entry_id": id, "language_code": term.Language, "script_code": models.ScriptOf(language), "kind": string(term.Kind),
 				"position": term.Position, "text": term.Text,
 			}}, []string{"entry_id", "kind", "position"}, []string{"text"})
 		}
