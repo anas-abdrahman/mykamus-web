@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"go.laravel.com/console"
-	"go.laravel.com/db"
 
 	"app/modules/dictionary/senses"
 )
@@ -36,47 +35,16 @@ func (*GroupSenses) Description() string {
 	return "Group the entries that are senses of one word; --write saves them and hides the copies"
 }
 
-type senseEntryRow struct {
-	ID         int64
-	Headword   string
-	EntryKind  string
-	Malay      string
-	English    string
-	Revisions  int
-	Referenced bool
-	Decided    bool
-}
-
 // Run reads every visible entry, and the copies the rules hid before, then groups them.
 func (command *GroupSenses) Run(ctx context.Context, terminal *console.Console) error {
-	rows, err := db.Select[senseEntryRow](ctx, `SELECT e.id, f.text AS headword, e.entry_kind,
-	coalesce((SELECT string_agg(t.text, '; ' ORDER BY t.position) FROM translation.translations t
-		WHERE t.entry_id = e.id AND t.language_code = 'ms'), '') AS malay,
-	coalesce((SELECT string_agg(t.text, '; ' ORDER BY t.position) FROM translation.translations t
-		WHERE t.entry_id = e.id AND t.language_code = 'en'), '') AS english,
-	(SELECT count(*) FROM knowledge.revisions r WHERE r.entry_id = e.id) AS revisions,
-	EXISTS (SELECT 1 FROM learning.deck_entries x WHERE x.entry_id = e.id)
-		OR EXISTS (SELECT 1 FROM progress.study_records x WHERE x.entry_id = e.id)
-		OR EXISTS (SELECT 1 FROM community.corrections x WHERE x.entry_id = e.id)
-		OR EXISTS (SELECT 1 FROM community.locked_entries x WHERE x.entry_id = e.id)
-		OR EXISTS (SELECT 1 FROM lexicon.phrase_words x WHERE x.origin = 'person'
-			AND (x.word_entry_id = e.id OR x.phrase_entry_id = e.id)) AS referenced,
-	e.grouping_origin = 'person' AS decided
-FROM lexicon.entries e
-JOIN lexicon.forms f ON f.entry_id = e.id AND f.kind = 'headword'
-WHERE NOT e.hidden OR e.duplicate_of IS NOT NULL AND e.grouping_origin = 'rule'
-ORDER BY e.id`)
+	rows, err := senses.ReadRows(ctx)
 	if err != nil {
 		return err
 	}
-	entries := make([]senses.Entry, len(rows))
-	byID := map[int64]senseEntryRow{}
-	decided := map[int64]bool{}
-	for index, row := range rows {
-		entries[index] = senses.Entry{ID: row.ID, Headword: row.Headword, Phrase: row.EntryKind == "phrase",
-			Malay: row.Malay, English: row.English, Revisions: row.Revisions, Referenced: row.Referenced}
+	entries, decided := senses.Entries(rows)
+	byID := map[int64]senses.Row{}
+	for _, row := range rows {
 		byID[row.ID] = row
-		decided[row.ID] = row.Decided
 	}
 	groups := senses.Groups(entries)
 

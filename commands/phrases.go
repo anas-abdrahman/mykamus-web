@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"go.laravel.com/console"
-	"go.laravel.com/db"
 
 	"app/modules/dictionary/phrases"
 )
@@ -40,31 +39,15 @@ func (*MeasurePhrases) Description() string {
 	return "Measure how the dictionary's phrases link to their words; --write saves the kinds and links"
 }
 
-type headwordRow struct {
-	ID       int64
-	Headword string
-	Malay    string
-	Meaning  string
-}
-
 // Run reads every headword and writes what it found as CSV files.
 func (command *MeasurePhrases) Run(ctx context.Context, terminal *console.Console) error {
-	rows, err := db.Select[headwordRow](ctx, `SELECT f.entry_id AS id, f.text AS headword,
-	coalesce((SELECT t.text FROM translation.translations t
-		WHERE t.entry_id = f.entry_id AND t.language_code = 'ms' ORDER BY t.position LIMIT 1), '') AS malay,
-	coalesce((SELECT string_agg(t.text, '; ' ORDER BY t.language_code, t.position) FROM translation.translations t
-		WHERE t.entry_id = f.entry_id), '') AS meaning
-FROM lexicon.forms f
-JOIN lexicon.entries e ON e.id = f.entry_id AND NOT e.hidden
-WHERE f.kind = 'headword'
-ORDER BY f.entry_id`)
+	rows, err := phrases.ReadHeadwords(ctx)
 	if err != nil {
 		return err
 	}
-	entries := make([]phrases.Entry, len(rows))
+	entries := phrases.Entries(rows)
 	headwords := map[int64]string{}
-	for index, row := range rows {
-		entries[index] = phrases.Entry{ID: row.ID, Headword: row.Headword, Meaning: row.Meaning}
+	for _, row := range rows {
 		headwords[row.ID] = row.Headword
 	}
 	linker := phrases.NewLinker(entries)

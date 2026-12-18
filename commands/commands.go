@@ -5,10 +5,9 @@ import laravel "go.laravel.com"
 
 // All lists the commands.
 var All = []laravel.Command{
-	// Building the database: setup runs the next four in order (after migrate); db:carry copies an older database.
-	Setup{},
+	// The database is built by migrate --seed. These add to it later: an admin, a new round of corrections, the
+	// phrases and senses again (or only measured); db:carry copies an older database.
 	CreateAdmin{},
-	ImportDictionary{},
 	CorrectDictionary{},
 	&MeasurePhrases{},
 	&GroupSenses{},

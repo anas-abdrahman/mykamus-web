@@ -10,17 +10,20 @@ Built with [Laravel for Go](https://laravel.com/go), PostgreSQL, React 19, Inert
 You need Go 1.27+, Node 22+ and PostgreSQL.
 
 ```sh
-cp .env.example .env          # then set DATABASE_URL and APP_URL
+cp .env.example .env          # then set DATABASE_URL, APP_URL and SEED_ADMIN_PASSWORD
 go run . key:generate
 npm install
-go run . setup                # about half a minute
+go run . migrate:fresh --seed # about half a minute
 npm run dev                   # or the Dev button in EnvKit
 ```
 
-`setup` builds the whole database from the project: the migrations, an admin, the dictionary, the corrections in
-`resources/data/corrections` (in the order of their names), then the phrases and senses. It asks for the admin's
-email and password; with `SEED_ADMIN_PASSWORD` in `.env` it makes a throwaway local admin instead. Running it again
-changes nothing. Sign in at `/admin`; more staff with `go run . admin:create`.
+`migrate:fresh --seed` builds the whole database from the project: the migrations, then the seeders in
+`database/seeders`: the first admin (from the `SEED_ADMIN_*` settings), the dictionary, the corrections in
+`resources/data/corrections` (in the order of their names), then the phrases and senses. Sign in at `/admin` with the
+admin's email and password; more staff with `go run . admin:create`.
+
+The server starts with `migrate --force --seed` (`docker-start.sh`). Each seeder leaves alone a database that has what
+it adds, so a new database is filled on its first deployment and nothing changes after that.
 
 ## Database
 

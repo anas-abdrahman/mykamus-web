@@ -41,8 +41,13 @@ type Services struct {
 	Tasrif bool
 	// SignIn checks Google sign-ins and tells the sign-in page which Firebase project to use.
 	SignIn SignIn
-	// SeedPassword is the password of the local test staff; empty everywhere else.
-	SeedPassword string
+	// SeedAdmin is the first admin, added by the seeders when the database has none.
+	SeedAdmin SeedAdmin
+}
+
+// SeedAdmin is who the seeders add as the first admin. Without a password nobody is added.
+type SeedAdmin struct {
+	Name, Email, Password string
 }
 
 // SignIn is Google sign-in through Firebase. It is switched off without a project and a web key, none of which is
@@ -79,7 +84,11 @@ func New(env *config.Env, app *laravel.App) Services {
 		BabReviews:     &babguess.Cache{},
 		TasrifProblems: &tasrifcheck.Cache{},
 		WordForms:      &wordforms.Cache{},
-		SeedPassword:   env.String("SEED_ADMIN_PASSWORD", ""),
+		SeedAdmin: SeedAdmin{
+			Name:     env.String("SEED_ADMIN_NAME", "Admin"),
+			Email:    env.String("SEED_ADMIN_EMAIL", "admin@mykamus.test"),
+			Password: env.String("SEED_ADMIN_PASSWORD", ""),
+		},
 		SignIn: SignIn{
 			ProjectID:  project,
 			APIKey:     env.String("FIREBASE_WEB_API_KEY", ""),
