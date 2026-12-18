@@ -22,3 +22,28 @@ func RelationTypes() []RelationType {
 		RelationBroader, RelationCollocation,
 	}
 }
+
+// WordType is the kind of word an entry is, as language.parts_of_speech names it.
+type WordType string
+
+const (
+	WordNoun      WordType = "noun"
+	WordVerb      WordType = "verb"
+	WordParticle  WordType = "particle"
+	WordAdjective WordType = "adjective"
+	WordPhrase    WordType = "phrase"
+)
+
+// WordTypes are all the kinds of word an entry can be given.
+func WordTypes() []WordType {
+	return []WordType{WordNoun, WordVerb, WordParticle, WordAdjective, WordPhrase}
+}
+
+// WordTypeCodes are the kinds of word as plain text, for validating a form.
+func WordTypeCodes() []string {
+	codes := make([]string, 0, len(WordTypes()))
+	for _, wordType := range WordTypes() {
+		codes = append(codes, string(wordType))
+	}
+	return codes
+}

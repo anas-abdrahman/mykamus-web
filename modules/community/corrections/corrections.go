@@ -84,16 +84,16 @@ func (r row) correction(viewer int64) (Correction, error) {
 // suggestions starts a read of the suggestions as "c", with what the viewer is shown beside each: its author, whether
 // the word is locked, the reasons of its open reports, its score and the viewer's own vote.
 func suggestions(viewerID int64) *db.Query {
-	locked := db.Table(tables.LockedEntries+" as locked").WhereColumn("locked.entry_id", "=", "c.entry_id")
+	locked := db.Table(tables.LockedEntries+" as locked").WhereColumn("locked.entry_id", "=", "suggestion.entry_id")
 	reasons := openReports().SelectRaw(
 		"coalesce(string_agg(report.reason || CASE WHEN report.details = '' THEN '' ELSE ': ' || report.details END, '; ' " +
 			"ORDER BY report.id), '')")
 	score := votes().SelectRaw("coalesce(sum(vote.weight), 0)")
 	myVote := votes().SelectRaw("coalesce(max(sign(vote.weight)), 0)::int").WhereEq("vote.user_id", viewerID)
 
-	return db.Table(tables.Corrections+" as c").
-		Select("c.id", "c.entry_id", "c.author_id", "c.content", "c.previous", "c.note", "c.status", "c.hidden", "c.created_at").
-		SelectSub(community.HandleOf("c.author_id"), "author").
+	return db.Table(tables.Corrections+" as suggestion").
+		Select("suggestion.id", "suggestion.entry_id", "suggestion.author_id", "suggestion.content", "suggestion.previous", "suggestion.note", "suggestion.status", "suggestion.hidden", "suggestion.created_at").
+		SelectSub(community.HandleOf("suggestion.author_id"), "author").
 		SelectExists(locked, "locked").
 		SelectSub(reasons, "reports").
 		SelectSub(score, "score").
@@ -102,14 +102,14 @@ func suggestions(viewerID int64) *db.Query {
 
 // reports is the reports of the suggestion that the outer query reads as "c", and openReports those not yet closed.
 func reports() *db.Query {
-	return db.Table(tables.CorrectionReports+" as report").WhereColumn("report.correction_id", "=", "c.id")
+	return db.Table(tables.CorrectionReports+" as report").WhereColumn("report.correction_id", "=", "suggestion.id")
 }
 
 func openReports() *db.Query { return reports().WhereEq("report.status", models.ReportOpen) }
 
 // votes is the votes on the suggestion that the outer query reads as "c".
 func votes() *db.Query {
-	return db.Table(tables.CorrectionVotes+" as vote").WhereColumn("vote.correction_id", "=", "c.id")
+	return db.Table(tables.CorrectionVotes+" as vote").WhereColumn("vote.correction_id", "=", "suggestion.id")
 }
 
 // pendingOf is the suggestions of a member that still wait for a decision.
@@ -161,19 +161,19 @@ func List(ctx context.Context, viewer community.Viewer, tab Tab, page int) ([]Co
 	case tab == TabReported:
 		query = query.WhereExists(openReports())
 	default:
-		query = query.WhereEq("c.status", string(tab))
+		query = query.WhereEq("suggestion.status", string(tab))
 	}
 	if tab != TabReported && !staff {
-		query = query.WhereEq("c.hidden", false).
+		query = query.WhereEq("suggestion.hidden", false).
 			WhereNotExists(reports().WhereEq("report.reporter_id", viewer.ID)).
 			WhereNotExists(db.Table(tables.Blocks+" as block").
-				WhereEq("block.blocker_id", viewer.ID).WhereColumn("block.blocked_id", "=", "c.author_id"))
+				WhereEq("block.blocker_id", viewer.ID).WhereColumn("block.blocked_id", "=", "suggestion.author_id"))
 	}
 	if tab == TabPending {
 		query = query.OrderByDesc("score")
 	}
 
-	rows, err := query.OrderByDesc("c.id").Get[row](ctx)
+	rows, err := query.OrderByDesc("suggestion.id").Get[row](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list suggestions: %w", err)
 	}
@@ -192,7 +192,7 @@ func List(ctx context.Context, viewer community.Viewer, tab Tab, page int) ([]Co
 
 // find reads one suggestion and holds it until the transaction ends.
 func find(ctx context.Context, id int64) (Correction, error) {
-	stored, err := suggestions(0).WhereEq("c.id", id).LockForUpdate().First[row](ctx)
+	stored, err := suggestions(0).WhereEq("suggestion.id", id).LockForUpdate().First[row](ctx)
 	if err != nil {
 		return Correction{}, err
 	}

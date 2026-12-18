@@ -38,7 +38,7 @@ func (f *Words) Rules() validation.Rules {
 		rule.Field(&f.Form, rule.Max(500).Message(tooLong)),
 		rule.Field(&f.Malay, rule.Max(1000).Message(tooLong)),
 		rule.Field(&f.English, rule.Max(1000).Message(tooLong)),
-		rule.Field(&f.WordType, rule.In("noun", "verb", "particle", "adjective", "phrase").Message("Unknown word type.")),
+		rule.Field(&f.WordType, rule.In(models.WordTypeCodes()...).Message("Unknown word type.")),
 		rule.Field(&f.Root, rule.Max(50).Message(tooLong)),
 		rule.Field(&f.Plural, rule.Max(200).Message(tooLong)),
 		rule.Field(&f.Examples, rule.Max(10).Message("Ten examples are enough.")),

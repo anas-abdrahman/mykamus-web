@@ -50,13 +50,13 @@ var codePattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 
 // decks starts a read of the lists as "d", with the code that the public link carries in place of the private id.
 func decks() *db.Query {
-	return db.Table(tables.Decks + " as d").SelectRaw("d.public_id::text as code")
+	return db.Table(tables.Decks + " as deck").SelectRaw("deck.public_id::text as code")
 }
 
 // openReports is the open reports of the list that the outer query reads as "d".
 func openReports() *db.Query {
 	return db.Table(tables.DeckReports+" as report").
-		WhereColumn("report.deck_id", "=", "d.id").
+		WhereColumn("report.deck_id", "=", "deck.id").
 		WhereEq("report.status", models.ReportOpen)
 }
 
@@ -80,9 +80,9 @@ func head(ctx context.Context, code string, locked bool) (List, error) {
 		return List{}, community.Missing(tables.Decks)
 	}
 	query := decks().
-		Select("d.id", "d.owner_id", "d.title", "d.description", "d.hidden").
-		SelectSub(community.HandleOf("d.owner_id"), "owner").
-		WhereEq("d.public_id", code)
+		Select("deck.id", "deck.owner_id", "deck.title", "deck.description", "deck.hidden").
+		SelectSub(community.HandleOf("deck.owner_id"), "owner").
+		WhereEq("deck.public_id", code)
 	if locked {
 		query = query.LockForUpdate()
 	}
@@ -91,8 +91,8 @@ func head(ctx context.Context, code string, locked bool) (List, error) {
 
 // summaries starts a read of lists for a summary, newest first.
 func summaries() *db.Query {
-	words := db.Table(tables.DeckEntries+" as entry").SelectRaw("count(*)").WhereColumn("entry.deck_id", "=", "d.id")
-	return decks().Select("d.title", "d.hidden").SelectSub(words, "words").OrderByDesc("d.id")
+	words := db.Table(tables.DeckEntries+" as entry").SelectRaw("count(*)").WhereColumn("entry.deck_id", "=", "deck.id")
+	return decks().Select("deck.title", "deck.hidden").SelectSub(words, "words").OrderByDesc("deck.id")
 }
 
 // withReasons adds the reasons of the open reports to a summary, for staff.
@@ -103,7 +103,7 @@ func withReasons(query *db.Query) *db.Query {
 
 // Mine returns the member's lists, newest first. Who said what about a list is for staff, so no reasons come with it.
 func Mine(ctx context.Context, userID int64) ([]Summary, error) {
-	return summaries().WhereEq("d.owner_id", userID).Get[Summary](ctx)
+	return summaries().WhereEq("deck.owner_id", userID).Get[Summary](ctx)
 }
 
 // Reported returns the lists with open reports, for staff.
@@ -136,7 +136,7 @@ func Create(ctx context.Context, viewer community.Viewer, title, description str
 	if err != nil {
 		return "", err
 	}
-	made, err := decks().WhereEq("d.id", id).First[struct{ Code string }](ctx)
+	made, err := decks().WhereEq("deck.id", id).First[struct{ Code string }](ctx)
 	return made.Code, err
 }
 
@@ -237,11 +237,17 @@ func Report(ctx context.Context, code string, reason models.ReportReason) error 
 	if err != nil {
 		return err
 	}
-	open, err := db.Table(tables.DeckReports).WhereEq("deck_id", list.ID).WhereEq("status", models.ReportOpen).Count(ctx)
-	if err != nil || open >= mostReports {
-		return err
-	}
-	return db.Table(tables.DeckReports).Insert(ctx, db.Values{"deck_id": list.ID, "reason": reason})
+	// The list is held while its reports are counted, so two reports at once cannot both pass the limit.
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if _, err := db.Table(tables.Decks).WhereEq("id", list.ID).LockForUpdate().Value[int64](ctx, "id"); err != nil {
+			return err
+		}
+		open, err := db.Table(tables.DeckReports).WhereEq("deck_id", list.ID).WhereEq("status", models.ReportOpen).Count(ctx)
+		if err != nil || open >= mostReports {
+			return err
+		}
+		return db.Table(tables.DeckReports).Insert(ctx, db.Values{"deck_id": list.ID, "reason": reason})
+	})
 }
 
 // Keep closes the reports of a list and shows it; Remove closes them and hides it from everyone but its owner.

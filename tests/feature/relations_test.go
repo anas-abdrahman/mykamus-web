@@ -28,11 +28,11 @@ func TestOnlyVerifiedRelationsAreShown(t *testing.T) {
 	staff := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
 
 	// Two words that share a Malay meaning, and a third.
-	shared, err := db.TableSub(malayMeanings(), "a").
-		JoinSub(malayMeanings(), "b", "b.text", "=", "a.text").
-		WhereColumn("a.entry_id", "<", "b.entry_id").
-		Select("a.entry_id as first", "b.entry_id as second").
-		OrderBy("a.entry_id").OrderBy("b.entry_id").
+	shared, err := db.TableSub(malayMeanings(), "one").
+		JoinSub(malayMeanings(), "other", "other.text", "=", "one.text").
+		WhereColumn("one.entry_id", "<", "other.entry_id").
+		Select("one.entry_id as first", "other.entry_id as second").
+		OrderBy("one.entry_id").OrderBy("other.entry_id").
 		First[struct{ First, Second int64 }](ctx)
 	if err != nil {
 		t.Fatalf("no two words share a meaning: %v", err)

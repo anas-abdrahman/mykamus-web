@@ -85,11 +85,11 @@ func createPartsOfSpeechTable(ctx context.Context) error {
 	}
 
 	return db.Table(tables.PartsOfSpeech).Insert(ctx,
-		db.Values{"code": "noun", "name_en": "Noun", "name_ms": "Kata nama", "name_ar": "اِسْم"},
-		db.Values{"code": "verb", "name_en": "Verb", "name_ms": "Kata kerja", "name_ar": "فِعْل"},
-		db.Values{"code": "particle", "name_en": "Particle", "name_ms": "Huruf", "name_ar": "حَرْف"},
-		db.Values{"code": "adjective", "name_en": "Adjective", "name_ms": "Kata sifat", "name_ar": "صِفَة"},
-		db.Values{"code": "phrase", "name_en": "Phrase", "name_ms": "Ungkapan", "name_ar": "عِبَارَة"},
+		db.Values{"code": models.WordNoun, "name_en": "Noun", "name_ms": "Kata nama", "name_ar": "اِسْم"},
+		db.Values{"code": models.WordVerb, "name_en": "Verb", "name_ms": "Kata kerja", "name_ar": "فِعْل"},
+		db.Values{"code": models.WordParticle, "name_en": "Particle", "name_ms": "Huruf", "name_ar": "حَرْف"},
+		db.Values{"code": models.WordAdjective, "name_en": "Adjective", "name_ms": "Kata sifat", "name_ar": "صِفَة"},
+		db.Values{"code": models.WordPhrase, "name_en": "Phrase", "name_ms": "Ungkapan", "name_ar": "عِبَارَة"},
 	)
 }
 
@@ -104,13 +104,13 @@ func createRelationTypesTable(ctx context.Context) error {
 	}
 
 	return db.Table(tables.RelationTypes).Insert(ctx,
-		db.Values{"code": "synonym", "name": "Synonym", "is_symmetric": true},
-		db.Values{"code": "antonym", "name": "Antonym", "is_symmetric": true},
-		db.Values{"code": "related", "name": "Related", "is_symmetric": true},
-		db.Values{"code": "derived_from", "name": "Derived from", "is_symmetric": false},
-		db.Values{"code": "broader", "name": "Broader than", "is_symmetric": false},
-		db.Values{"code": "collocation", "name": "Used with", "is_symmetric": false},
-		db.Values{"code": "feminine_of", "name": "Feminine of", "is_symmetric": false},
-		db.Values{"code": "plural_of", "name": "Plural of", "is_symmetric": false},
+		db.Values{"code": models.RelationSynonym, "name": "Synonym", "is_symmetric": true},
+		db.Values{"code": models.RelationAntonym, "name": "Antonym", "is_symmetric": true},
+		db.Values{"code": models.RelationRelated, "name": "Related", "is_symmetric": true},
+		db.Values{"code": models.RelationDerivedFrom, "name": "Derived from", "is_symmetric": false},
+		db.Values{"code": models.RelationBroader, "name": "Broader than", "is_symmetric": false},
+		db.Values{"code": models.RelationCollocation, "name": "Used with", "is_symmetric": false},
+		db.Values{"code": models.RelationFeminineOf, "name": "Feminine of", "is_symmetric": false},
+		db.Values{"code": models.RelationPluralOf, "name": "Plural of", "is_symmetric": false},
 	)
 }
