@@ -5,10 +5,21 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
+
+	"app/database/tables"
+	"app/models"
+)
+
+// The codes of the languages the dictionary starts with. Arabic is what the entries are written in; the others are the
+// languages the meanings are written in.
+const (
+	languageArabic  = "ar"
+	languageMalay   = "ms"
+	languageEnglish = "en"
 )
 
 func createLanguageTables(ctx context.Context) error {
-	if err := createSchema(ctx, "language"); err != nil {
+	if err := createSchema(ctx, schemaLanguage); err != nil {
 		return err
 	}
 
@@ -21,49 +32,49 @@ func createLanguageTables(ctx context.Context) error {
 }
 
 func createLanguagesTable(ctx context.Context) error {
-	err := schema.Create(ctx, "language.languages", func(table *schema.Blueprint) {
+	err := schema.Create(ctx, tables.Languages, func(table *schema.Blueprint) {
 		table.Text("code")
 		table.Text("name")
-		table.Text("direction").Default("ltr")
+		table.Text("direction").Default(string(models.LeftToRight))
 		table.Text("parent_code").Nullable()
 
 		table.Primary("code")
-		table.Foreign("parent_code").References("language.languages", "code")
+		table.Foreign("parent_code").References(tables.Languages, "code")
 		table.Check("languages_code_check", `code ~ '^[a-z]{2,3}(-[A-Za-z0-9]+)*$'`)
-		table.Check("languages_direction_check", "direction IN ('ltr', 'rtl')")
+		table.Check("languages_direction_check", oneOf("direction", models.Directions()...))
 	})
 	if err != nil {
 		return err
 	}
 
-	return db.Table("language.languages").Insert(ctx,
-		db.Values{"code": "ar", "name": "Arabic", "direction": "rtl"},
-		db.Values{"code": "ms", "name": "Malay", "direction": "ltr"},
-		db.Values{"code": "en", "name": "English", "direction": "ltr"},
+	return db.Table(tables.Languages).Insert(ctx,
+		db.Values{"code": languageArabic, "name": "Arabic", "direction": string(models.RightToLeft)},
+		db.Values{"code": languageMalay, "name": "Malay", "direction": string(models.LeftToRight)},
+		db.Values{"code": languageEnglish, "name": "English", "direction": string(models.LeftToRight)},
 	)
 }
 
 func createScriptsTable(ctx context.Context) error {
-	err := schema.Create(ctx, "language.scripts", func(table *schema.Blueprint) {
+	err := schema.Create(ctx, tables.Scripts, func(table *schema.Blueprint) {
 		table.Text("code").Primary()
 		table.Text("name")
-		table.Text("direction").Default("ltr")
+		table.Text("direction").Default(string(models.LeftToRight))
 
 		table.Check("scripts_code_check", `code ~ '^[A-Z][a-z]{3}$'`)
-		table.Check("scripts_direction_check", "direction IN ('ltr', 'rtl')")
+		table.Check("scripts_direction_check", oneOf("direction", models.Directions()...))
 	})
 	if err != nil {
 		return err
 	}
 
-	return db.Table("language.scripts").Insert(ctx,
-		db.Values{"code": "Arab", "name": "Arabic", "direction": "rtl"},
-		db.Values{"code": "Latn", "name": "Latin", "direction": "ltr"},
+	return db.Table(tables.Scripts).Insert(ctx,
+		db.Values{"code": "Arab", "name": "Arabic", "direction": string(models.RightToLeft)},
+		db.Values{"code": "Latn", "name": "Latin", "direction": string(models.LeftToRight)},
 	)
 }
 
 func createPartsOfSpeechTable(ctx context.Context) error {
-	err := schema.Create(ctx, "language.parts_of_speech", func(table *schema.Blueprint) {
+	err := schema.Create(ctx, tables.PartsOfSpeech, func(table *schema.Blueprint) {
 		table.Text("code").Primary()
 		table.Text("name_en")
 		table.Text("name_ms")
@@ -73,7 +84,7 @@ func createPartsOfSpeechTable(ctx context.Context) error {
 		return err
 	}
 
-	return db.Table("language.parts_of_speech").Insert(ctx,
+	return db.Table(tables.PartsOfSpeech).Insert(ctx,
 		db.Values{"code": "noun", "name_en": "Noun", "name_ms": "Kata nama", "name_ar": "اِسْم"},
 		db.Values{"code": "verb", "name_en": "Verb", "name_ms": "Kata kerja", "name_ar": "فِعْل"},
 		db.Values{"code": "particle", "name_en": "Particle", "name_ms": "Huruf", "name_ar": "حَرْف"},
@@ -83,7 +94,7 @@ func createPartsOfSpeechTable(ctx context.Context) error {
 }
 
 func createRelationTypesTable(ctx context.Context) error {
-	err := schema.Create(ctx, "language.relation_types", func(table *schema.Blueprint) {
+	err := schema.Create(ctx, tables.RelationTypes, func(table *schema.Blueprint) {
 		table.Text("code").Primary()
 		table.Text("name")
 		table.Boolean("is_symmetric")
@@ -92,7 +103,7 @@ func createRelationTypesTable(ctx context.Context) error {
 		return err
 	}
 
-	return db.Table("language.relation_types").Insert(ctx,
+	return db.Table(tables.RelationTypes).Insert(ctx,
 		db.Values{"code": "synonym", "name": "Synonym", "is_symmetric": true},
 		db.Values{"code": "antonym", "name": "Antonym", "is_symmetric": true},
 		db.Values{"code": "related", "name": "Related", "is_symmetric": true},

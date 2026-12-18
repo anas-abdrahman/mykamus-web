@@ -5,10 +5,12 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
+
+	"app/database/tables"
 )
 
 func createLearningTables(ctx context.Context) error {
-	if err := createSchema(ctx, "learning"); err != nil {
+	if err := createSchema(ctx, schemaLearning); err != nil {
 		return err
 	}
 
@@ -19,10 +21,10 @@ func createLearningTables(ctx context.Context) error {
 }
 
 func createDecksTable(ctx context.Context) error {
-	return schema.Create(ctx, "learning.decks", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Decks, func(table *schema.Blueprint) {
 		table.ID()
 		table.UUID("public_id").Unique().Default(db.Raw("gen_random_uuid()"))
-		table.ForeignID("owner_id").References("identity.users").CascadeOnDelete()
+		table.ForeignID("owner_id").References(tables.Users).CascadeOnDelete()
 		table.Text("title")
 		table.Text("description").Default("")
 		table.Boolean("is_shared").Default(false)
@@ -34,9 +36,9 @@ func createDecksTable(ctx context.Context) error {
 }
 
 func createDeckEntriesTable(ctx context.Context) error {
-	return schema.Create(ctx, "learning.deck_entries", func(table *schema.Blueprint) {
-		table.ForeignID("deck_id").References("learning.decks").CascadeOnDelete()
-		table.ForeignID("entry_id").References("lexicon.entries").CascadeOnDelete()
+	return schema.Create(ctx, tables.DeckEntries, func(table *schema.Blueprint) {
+		table.ForeignID("deck_id").References(tables.Decks).CascadeOnDelete()
+		table.ForeignID("entry_id").References(tables.Entries).CascadeOnDelete()
 		table.Integer("position")
 
 		table.Primary("deck_id", "entry_id")

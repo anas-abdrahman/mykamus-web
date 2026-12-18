@@ -26,6 +26,24 @@ var All = []db.Migration{
 	{Name: "2026_12_14_000014_create_progress_tables", Run: createProgressTables},
 }
 
+// The Postgres schemas the tables live in, one for each part of the system.
+const (
+	schemaLanguage    = "language"
+	schemaIdentity    = "identity"
+	schemaAccess      = "access"
+	schemaModeration  = "moderation"
+	schemaLexicon     = "lexicon"
+	schemaTranslation = "translation"
+	schemaKnowledge   = "knowledge"
+	schemaSemantics   = "semantics"
+	schemaMorphology  = "morphology"
+	schemaCorpus      = "corpus"
+	schemaAssistant   = "assistant"
+	schemaLearning    = "learning"
+	schemaCommunity   = "community"
+	schemaProgress    = "progress"
+)
+
 func createSchema(ctx context.Context, name string) error {
 	_, err := db.Exec(ctx, "CREATE SCHEMA IF NOT EXISTS "+name)
 

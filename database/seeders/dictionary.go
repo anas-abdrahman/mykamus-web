@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"go.laravel.com/model"
-
-	"app/models"
 	"app/modules/dictionary"
 	"app/modules/dictionary/editorial"
 	"app/modules/dictionary/phrases"
@@ -24,7 +21,7 @@ const groupingRounds = 2
 // each other: the words, the checked corrections (published by the first admin), then the phrases and the senses.
 // A database that has words is left alone.
 func Dictionary(ctx context.Context) error {
-	hasAdmin, err := model.Query[models.User]().WhereEq("role", string(models.Admin)).Exists(ctx)
+	hasAdmin, err := adminExists(ctx)
 	if err != nil {
 		return err
 	}

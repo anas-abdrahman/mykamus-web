@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"go.laravel.com/schema"
+
+	"app/database/tables"
 )
 
 func createCorpusTables(ctx context.Context) error {
-	if err := createSchema(ctx, "corpus"); err != nil {
+	if err := createSchema(ctx, schemaCorpus); err != nil {
 		return err
 	}
 
@@ -18,31 +20,24 @@ func createCorpusTables(ctx context.Context) error {
 }
 
 func createExamplesTable(ctx context.Context) error {
-	return schema.Create(ctx, "corpus.examples", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Examples, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("entry_id").Nullable().References("lexicon.entries").CascadeOnDelete()
+		table.ForeignID("entry_id").Nullable().References(tables.Entries).CascadeOnDelete()
 		table.SmallInteger("position").Default(0)
-		table.Text("origin").Default("person")
-		table.Text("review_status").Default("unverified")
-		table.ForeignID("verified_by").Nullable().References("identity.users")
-		table.Timestamp("verified_at").Nullable()
+		checkedKnowledge(table, "examples")
 
 		table.Unique("entry_id", "position")
 		table.Check("examples_position_check", "position >= 0")
-		table.Check("examples_origin_check", "origin IN ('person', 'import', 'ai')")
-		table.Check("examples_review_status_check", "review_status IN ('unverified', 'verified', 'rejected')")
-		table.Check("examples_verified_by_check", "(review_status = 'unverified') = (verified_by IS NULL)")
-		table.Check("examples_verified_at_check", "(verified_by IS NULL) = (verified_at IS NULL)")
 	})
 }
 
 func createExampleTextsTable(ctx context.Context) error {
-	return schema.Create(ctx, "corpus.example_texts", func(table *schema.Blueprint) {
-		table.ForeignID("example_id").References("corpus.examples").CascadeOnDelete()
-		table.Text("language_code").References("language.languages", "code")
+	return schema.Create(ctx, tables.ExampleTexts, func(table *schema.Blueprint) {
+		table.ForeignID("example_id").References(tables.Examples).CascadeOnDelete()
+		table.Text("language_code").References(tables.Languages, "code")
 		table.Text("text")
 
 		table.Primary("example_id", "language_code")
-		table.Check("example_texts_text_check", "text <> ''")
+		table.Check("example_texts_text_check", isNotEmpty("text"))
 	})
 }

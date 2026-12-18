@@ -5,10 +5,13 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
+
+	"app/database/tables"
+	"app/models"
 )
 
 func createLexiconTables(ctx context.Context) error {
-	if err := createSchema(ctx, "lexicon"); err != nil {
+	if err := createSchema(ctx, schemaLexicon); err != nil {
 		return err
 	}
 
@@ -20,62 +23,62 @@ func createLexiconTables(ctx context.Context) error {
 }
 
 func createEntriesTable(ctx context.Context) error {
-	return schema.Create(ctx, "lexicon.entries", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Entries, func(table *schema.Blueprint) {
 		table.ID()
 		table.UUID("public_id").Unique().Default(db.Raw("gen_random_uuid()"))
-		table.Text("language_code").Default("ar").References("language.languages", "code")
-		table.Text("part_of_speech_code").Nullable().References("language.parts_of_speech", "code")
-		table.Text("entry_kind").Default("word")
-		table.Text("entry_kind_origin").Default("rule")
-		table.ForeignID("main_entry_id").Nullable().References("lexicon.entries").NullOnDelete()
+		table.Text("language_code").Default(languageArabic).References(tables.Languages, "code")
+		table.Text("part_of_speech_code").Nullable().References(tables.PartsOfSpeech, "code")
+		table.Text("entry_kind").Default(string(models.EntryWord))
+		table.Text("entry_kind_origin").Default(string(models.OriginRule))
+		table.ForeignID("main_entry_id").Nullable().References(tables.Entries).NullOnDelete()
 		table.SmallInteger("sense_position").Nullable()
-		table.ForeignID("duplicate_of").Nullable().References("lexicon.entries").NullOnDelete()
-		table.Text("grouping_origin").Default("rule")
+		table.ForeignID("duplicate_of").Nullable().References(tables.Entries).NullOnDelete()
+		table.Text("grouping_origin").Default(string(models.OriginRule))
 		table.Boolean("hidden").Default(false)
 		table.Timestamp("created_at").UseCurrent()
 		table.Timestamp("updated_at").UseCurrent()
 
 		table.Index("main_entry_id").Name("entries_main_entry")
-		table.Check("entries_entry_kind_check", "entry_kind IN ('word', 'phrase')")
-		table.Check("entries_entry_kind_origin_check", "entry_kind_origin IN ('rule', 'person')")
+		table.Check("entries_entry_kind_check", oneOf("entry_kind", models.EntryKinds()...))
+		table.Check("entries_entry_kind_origin_check", oneOf("entry_kind_origin", models.Deciders()...))
 		table.Check("entries_sense_position_check", "sense_position >= 1")
-		table.Check("entries_grouping_origin_check", "grouping_origin IN ('rule', 'person')")
+		table.Check("entries_grouping_origin_check", oneOf("grouping_origin", models.Deciders()...))
 	})
 }
 
 func createFormsTable(ctx context.Context) error {
-	return schema.Create(ctx, "lexicon.forms", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Forms, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("entry_id").References("lexicon.entries").CascadeOnDelete()
-		table.Text("language_code").References("language.languages", "code")
-		table.Text("script_code").References("language.scripts", "code")
+		table.ForeignID("entry_id").References(tables.Entries).CascadeOnDelete()
+		table.Text("language_code").References(tables.Languages, "code")
+		table.Text("script_code").References(tables.Scripts, "code")
 		table.Text("kind")
 		table.SmallInteger("position").Default(0)
 		table.Text("text")
 
 		table.Unique("entry_id", "kind", "position")
-		table.Check("forms_kind_check", "kind IN ('headword', 'related', 'plural', 'variant', 'spelling')")
+		table.Check("forms_kind_check", oneOf("kind", models.FormKinds()...))
 		table.Check("forms_position_check", "position >= 0")
-		table.Check("forms_text_check", "text <> ''")
+		table.Check("forms_text_check", isNotEmpty("text"))
 	})
 }
 
 func createPhraseWordsTable(ctx context.Context) error {
-	return schema.Create(ctx, "lexicon.phrase_words", func(table *schema.Blueprint) {
-		table.ForeignID("phrase_entry_id").References("lexicon.entries").CascadeOnDelete()
-		table.ForeignID("word_entry_id").References("lexicon.entries").CascadeOnDelete()
+	return schema.Create(ctx, tables.PhraseWords, func(table *schema.Blueprint) {
+		table.ForeignID("phrase_entry_id").References(tables.Entries).CascadeOnDelete()
+		table.ForeignID("word_entry_id").References(tables.Entries).CascadeOnDelete()
 		table.SmallInteger("position").Default(0)
-		table.Text("origin").Default("rule")
-		table.Text("review_status").Default("unverified")
+		table.Text("origin").Default(string(models.OriginRule))
+		table.Text("review_status").Default(string(models.ReviewUnverified))
 		table.Timestamp("created_at").UseCurrent()
-		table.Text("basis").Default("spelling")
+		table.Text("basis").Default(string(models.BasisSpelling))
 
 		table.Primary("phrase_entry_id", "word_entry_id")
 		table.Index("word_entry_id").Name("phrase_words_word")
 		table.Check("phrase_words_position_check", "position >= 0")
-		table.Check("phrase_words_origin_check", "origin IN ('rule', 'person')")
-		table.Check("phrase_words_review_status_check", "review_status IN ('unverified', 'verified', 'rejected')")
-		table.Check("phrase_words_basis_check", "basis IN ('meaning', 'only', 'spelling')")
+		table.Check("phrase_words_origin_check", oneOf("origin", models.Deciders()...))
+		table.Check("phrase_words_review_status_check", oneOf("review_status", models.ReviewStatuses()...))
+		table.Check("phrase_words_basis_check", oneOf("basis", models.PhraseBases()...))
 		table.Check("phrase_words_entries_check", "phrase_entry_id <> word_entry_id")
 	})
 }

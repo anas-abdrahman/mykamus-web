@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"go.laravel.com/schema"
+
+	"app/database/tables"
 )
 
 func createAssistantTables(ctx context.Context) error {
-	if err := createSchema(ctx, "assistant"); err != nil {
+	if err := createSchema(ctx, schemaAssistant); err != nil {
 		return err
 	}
 
@@ -17,15 +19,15 @@ func createAssistantTables(ctx context.Context) error {
 }
 
 func createSuggestionsTable(ctx context.Context) error {
-	return schema.Create(ctx, "assistant.suggestions", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.AssistantSuggestions, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("entry_id").Nullable().References("lexicon.entries").CascadeOnDelete()
+		table.ForeignID("entry_id").Nullable().References(tables.Entries).CascadeOnDelete()
 		table.Text("arabic")
 		table.Text("model")
 		table.JSONB("content")
 		table.Integer("input_tokens").Default(0)
 		table.Integer("output_tokens").Default(0)
-		table.ForeignID("requested_by").Nullable().References("identity.users").NullOnDelete()
+		table.ForeignID("requested_by").Nullable().References(tables.Users).NullOnDelete()
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Index("entry_id").Name("suggestions_entry")

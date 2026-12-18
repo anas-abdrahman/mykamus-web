@@ -4,10 +4,13 @@ import (
 	"context"
 
 	"go.laravel.com/schema"
+
+	"app/database/tables"
+	"app/models"
 )
 
 func createCommunityTables(ctx context.Context) error {
-	if err := createSchema(ctx, "community"); err != nil {
+	if err := createSchema(ctx, schemaCommunity); err != nil {
 		return err
 	}
 
@@ -25,8 +28,8 @@ func createCommunityTables(ctx context.Context) error {
 }
 
 func createProfilesTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.profiles", func(table *schema.Blueprint) {
-		table.ForeignID("user_id").Primary().References("identity.users").CascadeOnDelete()
+	return schema.Create(ctx, tables.Profiles, func(table *schema.Blueprint) {
+		table.ForeignID("user_id").Primary().References(tables.Users).CascadeOnDelete()
 		table.Text("handle").Unique()
 		table.Text("display_name")
 		table.Text("bio").Default("")
@@ -38,16 +41,16 @@ func createProfilesTable(ctx context.Context) error {
 }
 
 func createIdentitiesTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.identities", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Identities, func(table *schema.Blueprint) {
 		table.Text("subject").Primary()
-		table.ForeignID("user_id").Unique().References("identity.users").CascadeOnDelete()
+		table.ForeignID("user_id").Unique().References(tables.Users).CascadeOnDelete()
 		table.Timestamp("created_at").UseCurrent()
 	})
 }
 
 func createTermsAcceptancesTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.terms_acceptances", func(table *schema.Blueprint) {
-		table.ForeignID("user_id").References("identity.users").CascadeOnDelete()
+	return schema.Create(ctx, tables.TermsAcceptances, func(table *schema.Blueprint) {
+		table.ForeignID("user_id").References(tables.Users).CascadeOnDelete()
 		table.Integer("version")
 		table.Timestamp("accepted_at").UseCurrent()
 
@@ -56,9 +59,9 @@ func createTermsAcceptancesTable(ctx context.Context) error {
 }
 
 func createBlocksTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.blocks", func(table *schema.Blueprint) {
-		table.ForeignID("blocker_id").References("identity.users").CascadeOnDelete()
-		table.ForeignID("blocked_id").References("identity.users").CascadeOnDelete()
+	return schema.Create(ctx, tables.Blocks, func(table *schema.Blueprint) {
+		table.ForeignID("blocker_id").References(tables.Users).CascadeOnDelete()
+		table.ForeignID("blocked_id").References(tables.Users).CascadeOnDelete()
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Primary("blocker_id", "blocked_id")
@@ -67,15 +70,15 @@ func createBlocksTable(ctx context.Context) error {
 }
 
 func createCorrectionsTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.corrections", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Corrections, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("entry_id").References("lexicon.entries").CascadeOnDelete()
-		table.ForeignID("author_id").References("identity.users")
+		table.ForeignID("entry_id").References(tables.Entries).CascadeOnDelete()
+		table.ForeignID("author_id").References(tables.Users)
 		table.JSONB("content")
 		table.JSONB("previous")
 		table.Text("note").Default("")
-		table.Text("status").Default("pending")
-		table.ForeignID("decided_by").Nullable().References("identity.users")
+		table.Text("status").Default(string(models.CorrectionPending))
+		table.ForeignID("decided_by").Nullable().References(tables.Users)
 		table.Timestamp("decided_at").Nullable()
 		table.Timestamp("created_at").UseCurrent()
 		table.Boolean("hidden").Default(false)
@@ -83,17 +86,17 @@ func createCorrectionsTable(ctx context.Context) error {
 		table.Index("status", "id").Name("corrections_listing")
 		table.Index("author_id", "status").Name("corrections_author")
 		table.Index("entry_id", "status").Name("corrections_entry")
-		table.Check("corrections_content_check", "jsonb_typeof(content) = 'object'")
-		table.Check("corrections_previous_check", "jsonb_typeof(previous) = 'object'")
+		table.Check("corrections_content_check", isJSONObject("content"))
+		table.Check("corrections_previous_check", isJSONObject("previous"))
 		table.Check("corrections_note_check", "char_length(note) <= 500")
-		table.Check("corrections_status_check", "status IN ('pending', 'approved', 'rejected', 'outdated', 'undone')")
+		table.Check("corrections_status_check", oneOf("status", models.CorrectionStatuses()...))
 	})
 }
 
 func createCorrectionVotesTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.correction_votes", func(table *schema.Blueprint) {
-		table.ForeignID("correction_id").References("community.corrections").CascadeOnDelete()
-		table.ForeignID("user_id").References("identity.users")
+	return schema.Create(ctx, tables.CorrectionVotes, func(table *schema.Blueprint) {
+		table.ForeignID("correction_id").References(tables.Corrections).CascadeOnDelete()
+		table.ForeignID("user_id").References(tables.Users)
 		table.SmallInteger("weight")
 		table.Timestamp("created_at").UseCurrent()
 
@@ -103,41 +106,41 @@ func createCorrectionVotesTable(ctx context.Context) error {
 }
 
 func createCorrectionReportsTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.correction_reports", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.CorrectionReports, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("correction_id").References("community.corrections").CascadeOnDelete()
-		table.ForeignID("reporter_id").References("identity.users")
+		table.ForeignID("correction_id").References(tables.Corrections).CascadeOnDelete()
+		table.ForeignID("reporter_id").References(tables.Users)
 		table.Text("reason")
 		table.Text("details").Default("")
-		table.Text("status").Default("open")
+		table.Text("status").Default(string(models.ReportOpen))
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Unique("correction_id", "reporter_id")
 		table.Index("correction_id", "status").Name("correction_reports_open")
-		table.Check("correction_reports_reason_check", "reason IN ('spam', 'abuse', 'wrong', 'copyright', 'other')")
+		table.Check("correction_reports_reason_check", oneOf("reason", models.ReportReasons()...))
 		table.Check("correction_reports_details_check", "char_length(details) <= 500")
-		table.Check("correction_reports_status_check", "status IN ('open', 'closed')")
+		table.Check("correction_reports_status_check", oneOf("status", models.ReportStatuses()...))
 	})
 }
 
 func createLockedEntriesTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.locked_entries", func(table *schema.Blueprint) {
-		table.ForeignID("entry_id").Primary().References("lexicon.entries").CascadeOnDelete()
-		table.ForeignID("locked_by").References("identity.users")
+	return schema.Create(ctx, tables.LockedEntries, func(table *schema.Blueprint) {
+		table.ForeignID("entry_id").Primary().References(tables.Entries).CascadeOnDelete()
+		table.ForeignID("locked_by").References(tables.Users)
 		table.Timestamp("created_at").UseCurrent()
 	})
 }
 
 func createDeckReportsTable(ctx context.Context) error {
-	return schema.Create(ctx, "community.deck_reports", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.DeckReports, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("deck_id").References("learning.decks").CascadeOnDelete()
+		table.ForeignID("deck_id").References(tables.Decks).CascadeOnDelete()
 		table.Text("reason")
-		table.Text("status").Default("open")
+		table.Text("status").Default(string(models.ReportOpen))
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Index("deck_id", "status").Name("deck_reports_open")
-		table.Check("deck_reports_reason_check", "reason IN ('spam', 'abuse', 'wrong', 'copyright', 'other')")
-		table.Check("deck_reports_status_check", "status IN ('open', 'closed')")
+		table.Check("deck_reports_reason_check", oneOf("reason", models.ReportReasons()...))
+		table.Check("deck_reports_status_check", oneOf("status", models.ReportStatuses()...))
 	})
 }

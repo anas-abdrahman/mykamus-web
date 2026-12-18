@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"go.laravel.com/schema"
+
+	"app/database/tables"
 )
 
 func createModerationTables(ctx context.Context) error {
-	if err := createSchema(ctx, "moderation"); err != nil {
+	if err := createSchema(ctx, schemaModeration); err != nil {
 		return err
 	}
 
@@ -18,12 +20,12 @@ func createModerationTables(ctx context.Context) error {
 }
 
 func createSuspensionsTable(ctx context.Context) error {
-	return schema.Create(ctx, "moderation.suspensions", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.Suspensions, func(table *schema.Blueprint) {
 		table.ID()
-		table.ForeignID("user_id").References("identity.users").CascadeOnDelete()
+		table.ForeignID("user_id").References(tables.Users).CascadeOnDelete()
 		table.Text("reason")
 		table.Timestamp("until")
-		table.ForeignID("created_by").References("identity.users")
+		table.ForeignID("created_by").References(tables.Users)
 		table.Timestamp("created_at").UseCurrent()
 
 		table.Index("user_id", "until").Name("suspensions_user")
@@ -31,7 +33,7 @@ func createSuspensionsTable(ctx context.Context) error {
 }
 
 func createAuditLogTable(ctx context.Context) error {
-	return schema.Create(ctx, "moderation.audit_log", func(table *schema.Blueprint) {
+	return schema.Create(ctx, tables.AuditLog, func(table *schema.Blueprint) {
 		table.ID()
 		table.BigInteger("actor_id")
 		table.Text("action")
