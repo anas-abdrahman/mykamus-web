@@ -29,7 +29,7 @@ type alternative struct {
 
 var languages = []alternative{
 	{Code: dictionary.Arabic, Label: "Arabic"},
-	{Code: dictionary.Malay, Label: "Melayu"},
+	{Code: dictionary.Malay, Label: "Malay"},
 	{Code: dictionary.English, Label: "English"},
 }
 
