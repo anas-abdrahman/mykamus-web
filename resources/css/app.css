@@ -741,7 +741,8 @@ mark {
 }
 .related h2,
 .similar h2,
-.examples h2 {
+.examples h2,
+.sense-index h2 {
     margin: 0 4px 8px;
     font-size: 0.82rem;
     font-weight: 600;
@@ -2958,6 +2959,10 @@ main.wide,
     color: var(--primary);
     font-weight: 700;
     font-size: 0.92rem;
+}
+.sense-index {
+    padding: 14px 12px 12px;
+    animation: rise 0.5s 0.1s both;
 }
 .sense-index ol {
     list-style: none;
