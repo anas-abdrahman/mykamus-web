@@ -6,11 +6,17 @@ import (
 	"go.laravel.com/schema"
 )
 
-func createSemanticsRelationsTable(ctx context.Context) error {
+func createSemanticsTables(ctx context.Context) error {
 	if err := createSchema(ctx, "semantics"); err != nil {
 		return err
 	}
 
+	return runInOrder(ctx,
+		createRelationsTable,
+	)
+}
+
+func createRelationsTable(ctx context.Context) error {
 	err := schema.Create(ctx, "semantics.relations", func(table *schema.Blueprint) {
 		table.ID()
 		table.ForeignID("from_entry_id").References("lexicon.entries").CascadeOnDelete()

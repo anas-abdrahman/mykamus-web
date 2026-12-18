@@ -6,11 +6,17 @@ import (
 	"go.laravel.com/schema"
 )
 
-func createProgressStudyRecordsTable(ctx context.Context) error {
+func createProgressTables(ctx context.Context) error {
 	if err := createSchema(ctx, "progress"); err != nil {
 		return err
 	}
 
+	return runInOrder(ctx,
+		createStudyRecordsTable,
+	)
+}
+
+func createStudyRecordsTable(ctx context.Context) error {
 	return schema.Create(ctx, "progress.study_records", func(table *schema.Blueprint) {
 		table.ForeignID("user_id").References("identity.users").CascadeOnDelete()
 		table.ForeignID("entry_id").References("lexicon.entries").CascadeOnDelete()

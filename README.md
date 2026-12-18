@@ -25,13 +25,12 @@ changes nothing. Sign in at `/admin`; more staff with `go run . admin:create`.
 ## Database
 
 PostgreSQL, one schema for each domain (`lexicon`, `translation`, `morphology`, `learning`, `assistant` and so on).
-The migrations are in `database/migrations`, one file for each table, written with the schema builder; each creates
-its table's schema. A change is a new migration (`go run . make:migration`), never an edit of one that has run.
+The migrations are in `database/migrations`, one file for each schema with all its tables, written with the schema
+builder. A change is a new migration (`go run . make:migration`), never an edit of one that has run. Each connection
+sets its `search_path` to every schema (`configure` in `bootstrap/app.go`).
 
 `database/sql/queries` holds the statements that `sqlc generate` turns into Go, against `database/sql/sqlc-schema.sql`:
 the schema written by `pg_dump`, for sqlc only.
-
-The database user must own its database: the first migration sets its `search_path` and installs `pg_trgm`.
 
 ## AI suggestions (optional)
 

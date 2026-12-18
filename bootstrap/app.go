@@ -33,6 +33,7 @@ const siteDescription = "Free online Arabic–Malay–English dictionary with mo
 // Options describes the application to Laravel.
 func Options() laravel.Options {
 	return laravel.Options{
+		Configure: configure,
 		Routes: laravel.Routes{
 			Web:    routes.Web,
 			API:    routes.API,
@@ -69,6 +70,13 @@ func Options() laravel.Options {
 
 		Services: laravel.BuildServices(services.New),
 	}
+}
+
+// configure lets every connection name a table without its PostgreSQL schema, and lets migrate:fresh and the test
+// databases find the tables of every schema.
+func configure(cfg *config.Config, _ *config.Env) {
+	cfg.Database.Init = []string{"SET search_path TO public, language, identity, access, lexicon, translation, " +
+		"semantics, morphology, corpus, knowledge, assistant, community, learning, progress, moderation"}
 }
 
 // pageHead is what every page's <head> says unless the page says otherwise.

@@ -104,13 +104,6 @@ CREATE SCHEMA progress;
 
 
 --
--- Name: search; Type: SCHEMA; Schema: -; Owner: -
---
-
-CREATE SCHEMA search;
-
-
---
 -- Name: semantics; Type: SCHEMA; Schema: -; Owner: -
 --
 
@@ -122,13 +115,6 @@ CREATE SCHEMA semantics;
 --
 
 CREATE SCHEMA translation;
-
-
---
--- Name: pg_trgm; Type: EXTENSION; Schema: -; Owner: -
---
-
-CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
 
 --
@@ -154,8 +140,7 @@ CREATE FUNCTION knowledge.unverify_on_change() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
-    -- "normalized" is generated from the text, so it is not yet filled in here and says nothing of its own.
-    review text[] := ARRAY['review_status', 'verified_by', 'verified_at', 'normalized'];
+    review text[] := ARRAY['review_status', 'verified_by', 'verified_at'];
 BEGIN
     IF to_jsonb(NEW) - review IS DISTINCT FROM to_jsonb(OLD) - review THEN
         NEW.review_status := 'unverified';
@@ -193,42 +178,6 @@ CREATE FUNCTION moderation.keep_audit_log() RETURNS trigger
 BEGIN
     RAISE EXCEPTION 'the audit log is append-only' USING ERRCODE = 'restrict_violation';
 END
-$$;
-
-
---
--- Name: normalize(text, text); Type: FUNCTION; Schema: search; Owner: -
---
-
-CREATE FUNCTION search."normalize"(value text, language_code text) RETURNS text
-    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
-    AS $$
-    SELECT CASE WHEN split_part(language_code, '-', 1) IN ('ar', 'fa', 'ur') THEN search.normalize_arabic(value)
-                ELSE search.normalize_latin(value) END
-$$;
-
-
---
--- Name: normalize_arabic(text); Type: FUNCTION; Schema: search; Owner: -
---
-
-CREATE FUNCTION search.normalize_arabic(value text) RETURNS text
-    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
-    AS $$
-    SELECT btrim(regexp_replace(
-        translate(regexp_replace(value, '[ً-ٰٟـۖ-ۭ]', '', 'g'), 'أإآٱىئةؤ', 'ااااييهو'),
-        '\s+', ' ', 'g'))
-$$;
-
-
---
--- Name: normalize_latin(text); Type: FUNCTION; Schema: search; Owner: -
---
-
-CREATE FUNCTION search.normalize_latin(value text) RETURNS text
-    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
-    AS $$
-    SELECT btrim(regexp_replace(translate(lower(value), '''`’‘´', ''), '\s+', ' ', 'g'))
 $$;
 
 
@@ -821,7 +770,6 @@ CREATE TABLE lexicon.forms (
     kind text NOT NULL,
     "position" smallint DEFAULT '0'::smallint NOT NULL,
     text text NOT NULL,
-    normalized text GENERATED ALWAYS AS (search."normalize"(text, language_code)) STORED,
     CONSTRAINT forms_kind_check CHECK ((kind = ANY (ARRAY['headword'::text, 'related'::text, 'plural'::text, 'variant'::text, 'spelling'::text]))),
     CONSTRAINT forms_position_check CHECK (("position" >= 0)),
     CONSTRAINT forms_text_check CHECK ((text <> ''::text))
@@ -1230,7 +1178,6 @@ CREATE TABLE translation.translations (
     sense_group smallint DEFAULT '0'::smallint NOT NULL,
     "position" smallint NOT NULL,
     text text NOT NULL,
-    normalized text GENERATED ALWAYS AS (search."normalize"(text, language_code)) STORED,
     CONSTRAINT translations_position_check CHECK (("position" >= 0)),
     CONSTRAINT translations_sense_group_check CHECK ((sense_group >= 0)),
     CONSTRAINT translations_text_check CHECK ((text <> ''::text))
@@ -1863,7 +1810,7 @@ CREATE INDEX suggestions_entry ON assistant.suggestions USING btree (entry_id);
 -- Name: correction_reports_open; Type: INDEX; Schema: community; Owner: -
 --
 
-CREATE INDEX correction_reports_open ON community.correction_reports USING btree (correction_id) WHERE (status = 'open'::text);
+CREATE INDEX correction_reports_open ON community.correction_reports USING btree (correction_id, status);
 
 
 --
@@ -1891,7 +1838,7 @@ CREATE UNIQUE INDEX corrections_one_pending ON community.corrections USING btree
 -- Name: deck_reports_open; Type: INDEX; Schema: community; Owner: -
 --
 
-CREATE INDEX deck_reports_open ON community.deck_reports USING btree (deck_id) WHERE (status = 'open'::text);
+CREATE INDEX deck_reports_open ON community.deck_reports USING btree (deck_id, status);
 
 
 --
@@ -1905,7 +1852,7 @@ CREATE INDEX reports_entry ON knowledge.reports USING btree (entry_id);
 -- Name: reports_open; Type: INDEX; Schema: knowledge; Owner: -
 --
 
-CREATE INDEX reports_open ON knowledge.reports USING btree (created_at) WHERE (resolved_at IS NULL);
+CREATE INDEX reports_open ON knowledge.reports USING btree (resolved_at, created_at);
 
 
 --
@@ -1933,21 +1880,7 @@ CREATE INDEX decks_owner ON learning.decks USING btree (owner_id);
 -- Name: entries_main_entry; Type: INDEX; Schema: lexicon; Owner: -
 --
 
-CREATE INDEX entries_main_entry ON lexicon.entries USING btree (main_entry_id) WHERE (main_entry_id IS NOT NULL);
-
-
---
--- Name: forms_normalized; Type: INDEX; Schema: lexicon; Owner: -
---
-
-CREATE INDEX forms_normalized ON lexicon.forms USING btree (language_code, normalized);
-
-
---
--- Name: forms_normalized_trgm; Type: INDEX; Schema: lexicon; Owner: -
---
-
-CREATE INDEX forms_normalized_trgm ON lexicon.forms USING gin (normalized public.gin_trgm_ops);
+CREATE INDEX entries_main_entry ON lexicon.entries USING btree (main_entry_id);
 
 
 --
@@ -2025,20 +1958,6 @@ CREATE INDEX sessions_user_id_index ON public.sessions USING btree (user_id);
 --
 
 CREATE INDEX relations_to ON semantics.relations USING btree (to_entry_id);
-
-
---
--- Name: translations_normalized; Type: INDEX; Schema: translation; Owner: -
---
-
-CREATE INDEX translations_normalized ON translation.translations USING btree (language_code, normalized);
-
-
---
--- Name: translations_normalized_trgm; Type: INDEX; Schema: translation; Owner: -
---
-
-CREATE INDEX translations_normalized_trgm ON translation.translations USING gin (normalized public.gin_trgm_ops);
 
 
 --

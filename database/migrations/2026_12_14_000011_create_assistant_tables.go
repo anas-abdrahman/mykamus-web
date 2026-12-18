@@ -6,11 +6,17 @@ import (
 	"go.laravel.com/schema"
 )
 
-func createAssistantSuggestionsTable(ctx context.Context) error {
+func createAssistantTables(ctx context.Context) error {
 	if err := createSchema(ctx, "assistant"); err != nil {
 		return err
 	}
 
+	return runInOrder(ctx,
+		createSuggestionsTable,
+	)
+}
+
+func createSuggestionsTable(ctx context.Context) error {
 	return schema.Create(ctx, "assistant.suggestions", func(table *schema.Blueprint) {
 		table.ID()
 		table.ForeignID("entry_id").Nullable().References("lexicon.entries").CascadeOnDelete()
