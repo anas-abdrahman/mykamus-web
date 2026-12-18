@@ -1,13 +1,17 @@
 package feature_test
 
 import (
+	"context"
 	"encoding/json"
 	"regexp"
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/database/tables"
+	"app/models"
 	"app/modules/dictionary"
 	"app/tests"
 )
@@ -20,6 +24,36 @@ func open(t *testing.T) *laraveltest.Client {
 		t.Fatal(err)
 	}
 	return client
+}
+
+// headwordRow is the headword of an entry.
+type headwordRow struct {
+	ID       int64
+	Headword string
+}
+
+// headwordsOf reads the headword of every entry, in the order of their ids.
+func headwordsOf(t *testing.T, ctx context.Context) []headwordRow {
+	t.Helper()
+	rows, err := db.Table(tables.Forms).
+		Select("entry_id as id", "text as headword").
+		WhereEq("kind", models.Headword).
+		OrderBy("entry_id").
+		Get[headwordRow](ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rows
+}
+
+// rowsIn counts the rows a query finds.
+func rowsIn(t *testing.T, ctx context.Context, query *db.Query) int {
+	t.Helper()
+	total, err := query.Count(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return total
 }
 
 func want(t *testing.T, status int, got int, body string) {

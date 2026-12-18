@@ -7,7 +7,9 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
+	"app/modules/dictionary"
 )
 
 // publishingLock is the key of the advisory lock that makes publications take turns.
@@ -38,18 +40,22 @@ type newRevision struct {
 	PublisherID int64
 }
 
-func revisions() *db.Query { return db.Table("knowledge.revisions") }
+func revisions() *db.Query { return db.Table(tables.Revisions) }
+
+// openRevisions starts a query over the revisions not yet published.
+func openRevisions() *db.Query { return revisions().WhereNe("status", models.Published) }
 
 // LockPublishing makes publications take turns until the transaction ends, so versions are handed out in the order
 // they become visible.
 func LockPublishing(ctx context.Context) error {
+	// Raw: the builder has no way to take an advisory lock.
 	_, err := db.Exec(ctx, "SELECT pg_advisory_xact_lock(?)", publishingLock)
 	return err
 }
 
 // OpenRevisions are the drafts and reviewed corrections not yet published, the last changed first.
 func OpenRevisions(ctx context.Context, most int) ([]models.EntryRevision, error) {
-	return read(revisions().WhereNe("status", string(models.Published)).OrderByDesc("updated_at").OrderByDesc("id").
+	return read(openRevisions().OrderByDesc("updated_at").OrderByDesc("id").
 		Limit(most).Get[revisionRow](ctx))
 }
 
@@ -101,14 +107,14 @@ func (row revisionRow) revision() models.EntryRevision {
 // createRevision writes a revision and returns its id.
 func createRevision(ctx context.Context, revision newRevision) (int64, error) {
 	return revisions().InsertGetID(ctx, db.Values{
-		"entry_id": revision.EntryID, "content": db.NewJSON(revision.Content), "note": nullable(revision.Note),
-		"status": string(revision.Status), "author_id": revision.AuthorID, "publisher_id": nullableID(revision.PublisherID),
+		"entry_id": revision.EntryID, "content": db.NewJSON(revision.Content), "note": dictionary.NullIfEmpty(revision.Note),
+		"status": revision.Status, "author_id": revision.AuthorID, "publisher_id": dictionary.NullIfZero(revision.PublisherID),
 	})
 }
 
 // openRevision reads an unpublished revision and holds it until the transaction ends.
 func openRevision(ctx context.Context, id int64) (models.EntryRevision, error) {
-	row, err := revisions().WhereEq("id", id).WhereNe("status", string(models.Published)).LockForUpdate().
+	row, err := openRevisions().WhereEq("id", id).LockForUpdate().
 		First[revisionRow](ctx)
 	if err != nil {
 		return models.EntryRevision{}, err
@@ -119,29 +125,13 @@ func openRevision(ctx context.Context, id int64) (models.EntryRevision, error) {
 // publishRevision gives a revision the next version, which is how the apps learn of it.
 func publishRevision(ctx context.Context, id, publisherID int64) error {
 	_, err := revisions().WhereEq("id", id).Update(ctx, db.Values{
-		"status":       string(models.Published),
+		"status":       models.Published,
 		"publisher_id": publisherID,
-		"version":      db.Raw("(SELECT coalesce(max(version), 0) + 1 FROM knowledge.revisions)"),
+		"version":      db.Raw("(SELECT coalesce(max(version), 0) + 1 FROM " + tables.Revisions + ")"),
 		"updated_at":   time.Now(),
 	})
 	if err != nil {
 		return fmt.Errorf("publish revision %d: %w", id, err)
 	}
 	return nil
-}
-
-// nullable is a text to write to a column that holds NULL rather than an empty text.
-func nullable(value string) any {
-	if value == "" {
-		return nil
-	}
-	return value
-}
-
-// nullableID is a reference to write to a column that holds NULL rather than zero.
-func nullableID(value int64) any {
-	if value == 0 {
-		return nil
-	}
-	return value
 }

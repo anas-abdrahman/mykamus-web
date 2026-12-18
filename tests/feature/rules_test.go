@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
 )
 
@@ -38,7 +39,7 @@ func TestAMemberHasOneSuggestionWaitingPerWord(t *testing.T) {
 	want(t, 422, refused.Status, refused.Body)
 	contains(t, refused.Body, "You already have a suggestion waiting for this word.")
 
-	waiting, err := db.Table("community.corrections").WhereEq("author_id", memberID).WhereEq("status", "pending").
+	waiting, err := db.Table(tables.Corrections).WhereEq("author_id", memberID).WhereEq("status", models.CorrectionPending).
 		Count(client.Context())
 	if err != nil || waiting != 1 {
 		t.Errorf("%d suggestions waiting (%v), want 1", waiting, err)

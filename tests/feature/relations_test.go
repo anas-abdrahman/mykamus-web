@@ -9,11 +9,17 @@ import (
 	"go.laravel.com/db"
 
 	"app/database/factories"
+	"app/database/tables"
 	"app/models"
+	"app/modules/dictionary"
 	"app/modules/dictionary/relations"
 )
 
-const malayMeanings = "SELECT entry_id, lower(text) AS text FROM translation.translations WHERE language_code = 'ms'"
+// malayMeanings starts a query over the Malay meanings of all words, in lower case.
+func malayMeanings() *db.Query {
+	return db.Table(tables.Translations).Select("entry_id").SelectRaw("lower(text) as text").
+		WhereEq("language_code", string(dictionary.Malay))
+}
 
 // Words that merely share a translation are never shown as related; only what a person verified is.
 func TestOnlyVerifiedRelationsAreShown(t *testing.T) {
@@ -22,12 +28,16 @@ func TestOnlyVerifiedRelationsAreShown(t *testing.T) {
 	staff := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
 
 	// Two words that share a Malay meaning, and a third.
-	shared, err := db.Select[struct{ First, Second int64 }](ctx, `SELECT a.entry_id AS first, b.entry_id AS second
-FROM (`+malayMeanings+`) a JOIN (`+malayMeanings+`) b ON a.text = b.text AND a.entry_id < b.entry_id ORDER BY 1, 2 LIMIT 1`)
-	if err != nil || len(shared) == 0 {
+	shared, err := db.TableSub(malayMeanings(), "a").
+		JoinSub(malayMeanings(), "b", "b.text", "=", "a.text").
+		WhereColumn("a.entry_id", "<", "b.entry_id").
+		Select("a.entry_id as first", "b.entry_id as second").
+		OrderBy("a.entry_id").OrderBy("b.entry_id").
+		First[struct{ First, Second int64 }](ctx)
+	if err != nil {
 		t.Fatalf("no two words share a meaning: %v", err)
 	}
-	first, second := shared[0].First, shared[0].Second
+	first, second := shared.First, shared.Second
 	third := first + 1
 	if third == second {
 		third++
@@ -50,8 +60,10 @@ FROM (`+malayMeanings+`) a JOIN (`+malayMeanings+`) b ON a.text = b.text AND a.e
 	}
 
 	// Recorded but not yet verified: still not shown.
-	if _, err := db.Exec(ctx, "INSERT INTO semantics.relations (from_entry_id, to_entry_id, type_code, origin) VALUES (?, ?, 'synonym', 'ai')",
-		first, second); err != nil {
+	err = db.Table(tables.Relations).Insert(ctx, db.Values{
+		"from_entry_id": first, "to_entry_id": second, "type_code": models.RelationSynonym, "origin": models.OriginAI,
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if got := related(first); len(got) != 0 {
@@ -59,7 +71,7 @@ FROM (`+malayMeanings+`) a JOIN (`+malayMeanings+`) b ON a.text = b.text AND a.e
 	}
 
 	// The third word is the feminine of the first.
-	if err := relations.Add(ctx, staff, third, first, "feminine_of"); err != nil {
+	if err := relations.Add(ctx, staff, third, first, models.RelationFeminineOf); err != nil {
 		t.Fatal(err)
 	}
 	if got := related(first); !slices.Equal(got, []string{fmt.Sprintf("feminine %d", third)}) {
@@ -70,7 +82,7 @@ FROM (`+malayMeanings+`) a JOIN (`+malayMeanings+`) b ON a.text = b.text AND a.e
 	}
 
 	// Verifying the recorded synonym shows it from both sides.
-	if err := relations.Add(ctx, staff, first, second, "synonym"); err != nil {
+	if err := relations.Add(ctx, staff, first, second, models.RelationSynonym); err != nil {
 		t.Fatal(err)
 	}
 	if got := related(second); !slices.Equal(got, []string{fmt.Sprintf("synonym %d", first)}) {
@@ -91,7 +103,7 @@ FROM (`+malayMeanings+`) a JOIN (`+malayMeanings+`) b ON a.text = b.text AND a.e
 // The admin page records a relation; a user cannot.
 func TestAdminAddsARelation(t *testing.T) {
 	client := open(t)
-	add := map[string]any{"type": "plural_of", "to": 2}
+	add := map[string]any{"type": string(models.RelationPluralOf), "to": 2}
 
 	refused := staff(client, models.Learner).PostJSON("/admin/entries/1/relations", add)
 	want(t, 403, refused.Status, refused.Body)

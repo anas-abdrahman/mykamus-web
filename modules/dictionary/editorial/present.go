@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"go.laravel.com/db"
-
 	"app/models"
 	"app/modules/dictionary"
 	"app/modules/linguistics/arabic/babguess"
@@ -73,24 +71,22 @@ func ChoosePresent(ctx context.Context, admin models.User, entryID int64, presen
 
 // OpenRevisionOf finds the draft of an entry that is not yet published, if there is one.
 func OpenRevisionOf(ctx context.Context, entryID int64) (int64, bool, error) {
-	found, err := db.Select[struct{ ID int64 }](ctx,
-		"SELECT id FROM knowledge.revisions WHERE entry_id = ? AND status <> 'published'", entryID)
+	found, err := openRevisions().WhereEq("entry_id", entryID).Pluck[int64](ctx, "id")
 	if err != nil || len(found) == 0 {
 		return 0, false, err
 	}
-	return found[0].ID, true, nil
+	return found[0], true, nil
 }
 
 // EntriesWithDrafts are the entries that have a draft not yet published.
 func EntriesWithDrafts(ctx context.Context) (map[int64]bool, error) {
-	found, err := db.Select[struct{ EntryID int64 }](ctx,
-		"SELECT entry_id FROM knowledge.revisions WHERE status <> 'published'")
+	found, err := openRevisions().Pluck[int64](ctx, "entry_id")
 	if err != nil {
 		return nil, err
 	}
 	withDrafts := map[int64]bool{}
-	for _, row := range found {
-		withDrafts[row.EntryID] = true
+	for _, entryID := range found {
+		withDrafts[entryID] = true
 	}
 	return withDrafts, nil
 }

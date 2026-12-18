@@ -62,7 +62,7 @@ func meaningsOf(text string) []string {
 func (d *Dictionary) graph(language Language) *synonymGraph {
 	d.synonymsOnce.Do(func() {
 		d.synonymGraphs = map[Language]*synonymGraph{}
-		for _, one := range []Language{Malay, English} {
+		for _, one := range translatedLanguages {
 			graph := &synonymGraph{entriesOf: map[string][]int32{}, meanings: make([][]string, len(d.entries))}
 			for index := range d.entries {
 				graph.meanings[index] = meaningsOf(d.entries[index].searchText(one))
@@ -223,7 +223,7 @@ func (d *Dictionary) meaningSet(entry *Entry) map[string]bool {
 	}
 	set := map[string]bool{}
 	for _, sense := range senses {
-		for _, language := range []Language{Malay, English} {
+		for _, language := range translatedLanguages {
 			for _, meaning := range meaningsOf(sense.searchText(language)) {
 				set[string(language)+" "+meaning] = true
 			}

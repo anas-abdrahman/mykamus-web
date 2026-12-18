@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/models"
@@ -19,20 +18,13 @@ import (
 // firstOf finds the first word whose headword the rules read as a verb, and the first they refuse.
 func firstOf(t *testing.T, client *laraveltest.Client) (verb, other string) {
 	t.Helper()
-	rows, err := db.Select[struct {
-		EntryID int64
-		Text    string
-	}](client.Context(), "SELECT entry_id, text FROM lexicon.forms WHERE kind = 'headword' ORDER BY entry_id")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, row := range rows {
-		_, err := sarf.Parse(row.Text)
+	for _, row := range headwordsOf(t, client.Context()) {
+		_, err := sarf.Parse(row.Headword)
 		if err == nil && verb == "" {
-			verb = slugOf(t, client, row.EntryID)
+			verb = slugOf(t, client, row.ID)
 		}
 		if err != nil && other == "" {
-			other = slugOf(t, client, row.EntryID)
+			other = slugOf(t, client, row.ID)
 		}
 		if verb != "" && other != "" {
 			return verb, other

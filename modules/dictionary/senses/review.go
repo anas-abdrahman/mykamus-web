@@ -6,11 +6,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/community"
 	"app/modules/dictionary"
@@ -27,6 +30,14 @@ import (
 var (
 	ErrNotInGroup  = errors.New("These entries are not senses of one word any more. Reload the page.")
 	ErrMergeItself = errors.New("Choose another sense to merge into.")
+)
+
+// What the audit log says of a decision, and what it was about.
+const (
+	auditKeep     = "senses.keep"
+	auditSeparate = "senses.separate"
+	auditMerge    = "senses.merge"
+	auditSubject  = "entry"
 )
 
 // ReviewSense is one sense of a word waiting for review.
@@ -55,9 +66,11 @@ func KindOf(senses []Entry) string { return kindOf(senses, false) }
 // Queue lists the words waiting for review, of every kind: the most used first (by the phrases built on them), so
 // what readers meet most is reviewed first.
 func Queue(ctx context.Context, words *dictionary.Dictionary) ([]ReviewGroup, error) {
-	mains, err := db.Select[struct{ MainEntryID int64 }](ctx, `SELECT main_entry_id FROM lexicon.entries
-WHERE main_entry_id IS NOT NULL AND NOT hidden
-GROUP BY main_entry_id HAVING bool_or(grouping_origin = 'rule') AND count(*) > 1`)
+	mains, err := dictionary.VisibleEntries().
+		WhereNotNull("main_entry_id").
+		GroupBy("main_entry_id").
+		HavingRaw("bool_or(grouping_origin = ?) and count(*) > 1", models.OriginRule).
+		Pluck[int64](ctx, "main_entry_id")
 	if err != nil {
 		return nil, fmt.Errorf("read the groups waiting: %w", err)
 	}
@@ -66,12 +79,12 @@ GROUP BY main_entry_id HAVING bool_or(grouping_origin = 'rule') AND count(*) > 1
 		return nil, err
 	}
 	groups := make([]ReviewGroup, 0, len(mains))
-	for _, row := range mains {
-		senses := words.SensesOf(row.MainEntryID)
+	for _, main := range mains {
+		senses := words.SensesOf(main)
 		if len(senses) < 2 {
 			continue
 		}
-		group := ReviewGroup{Main: row.MainEntryID}
+		group := ReviewGroup{Main: main}
 		compared := make([]Entry, len(senses))
 		for index, sense := range senses {
 			entry := words.Find(sense.ID)
@@ -109,11 +122,12 @@ func Keep(ctx context.Context, admin models.User, main int64) error {
 		if len(members) < 2 {
 			return ErrNotInGroup
 		}
-		if _, err := db.Exec(ctx, `UPDATE lexicon.entries SET grouping_origin = 'person', updated_at = now()
-WHERE main_entry_id = ?`, main); err != nil {
+		_, err = dictionary.Entries().WhereEq("main_entry_id", main).
+			Update(ctx, db.Values{"grouping_origin": models.OriginPerson, "updated_at": time.Now()})
+		if err != nil {
 			return err
 		}
-		return community.Audit(ctx, admin.ID, "senses.keep", "entry", main, map[string]any{"senses": members})
+		return community.Audit(ctx, admin.ID, auditKeep, auditSubject, main, map[string]any{"senses": members})
 	})
 }
 
@@ -129,14 +143,14 @@ func Separate(ctx context.Context, admin models.User, id int64) error {
 		if err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `UPDATE lexicon.entries SET main_entry_id = NULL, sense_position = NULL,
-grouping_origin = 'person', updated_at = now() WHERE id = ?`, id); err != nil {
+		_, err = dictionary.Entries().WhereEq("id", id).Update(ctx, ungrouped(db.Values{}))
+		if err != nil {
 			return err
 		}
 		if err := renumber(ctx, slices.DeleteFunc(members, func(member int64) bool { return member == id })); err != nil {
 			return err
 		}
-		return community.Audit(ctx, admin.ID, "senses.separate", "entry", id, map[string]any{"word": main})
+		return community.Audit(ctx, admin.ID, auditSeparate, auditSubject, id, map[string]any{"word": main})
 	})
 	if err != nil {
 		return err
@@ -188,8 +202,8 @@ func Merge(ctx context.Context, admin models.User, keep, other int64) error {
 		if err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `UPDATE lexicon.entries SET duplicate_of = ?, main_entry_id = NULL,
-sense_position = NULL, grouping_origin = 'person', updated_at = now() WHERE id = ?`, keep, other); err != nil {
+		_, err = dictionary.Entries().WhereEq("id", other).Update(ctx, ungrouped(db.Values{"duplicate_of": keep}))
+		if err != nil {
 			return err
 		}
 		if err := pointAt(ctx, other, keep); err != nil {
@@ -198,7 +212,7 @@ sense_position = NULL, grouping_origin = 'person', updated_at = now() WHERE id =
 		if err := renumber(ctx, slices.DeleteFunc(members, func(member int64) bool { return member == other })); err != nil {
 			return err
 		}
-		return community.Audit(ctx, admin.ID, "senses.merge", "entry", keep, map[string]any{"merged": other})
+		return community.Audit(ctx, admin.ID, auditMerge, auditSubject, keep, map[string]any{"merged": other})
 	})
 	if err != nil {
 		return err
@@ -238,74 +252,91 @@ func MergeMeanings(first, second string) string {
 
 func isMeaningBreak(character rune) bool { return character == ',' || character == ';' }
 
+// ungrouped adds to the changes of an entry what takes it out of its group, as a person's decision.
+func ungrouped(changes db.Values) db.Values {
+	ungroup := db.Values{
+		"main_entry_id": nil, "sense_position": nil, "grouping_origin": models.OriginPerson, "updated_at": time.Now(),
+	}
+	maps.Copy(ungroup, changes)
+	return ungroup
+}
+
 // mainOf is the word an entry is a sense of.
 func mainOf(ctx context.Context, id int64) (int64, error) {
-	rows, err := db.Select[struct{ MainEntryID sql.NullInt64 }](ctx,
-		"SELECT main_entry_id FROM lexicon.entries WHERE id = ? AND NOT hidden", id)
+	main, err := dictionary.VisibleEntries().WhereEq("id", id).Value[*int64](ctx, "main_entry_id")
+	if errors.Is(err, sql.ErrNoRows) || err == nil && main == nil {
+		return 0, ErrNotInGroup
+	}
 	if err != nil {
 		return 0, err
 	}
-	if len(rows) == 0 || !rows[0].MainEntryID.Valid {
-		return 0, ErrNotInGroup
-	}
-	return rows[0].MainEntryID.Int64, nil
+	return *main, nil
 }
 
-// groupOfMain are the senses of a word, in their order.
+// groupOfMain are the senses of a word, in their order, held until the transaction ends.
 func groupOfMain(ctx context.Context, main int64) ([]int64, error) {
-	rows, err := db.Select[struct{ ID int64 }](ctx, `SELECT id FROM lexicon.entries
-WHERE main_entry_id = ? AND NOT hidden ORDER BY sense_position, id FOR UPDATE`, main)
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]int64, len(rows))
-	for index, row := range rows {
-		ids[index] = row.ID
-	}
-	return ids, nil
+	return dictionary.VisibleEntries().WhereEq("main_entry_id", main).
+		OrderBy("sense_position").OrderBy("id").LockForUpdate().Pluck[int64](ctx, "id")
 }
 
 // renumber numbers the senses of a word again, the first as its main entry; one sense alone is no group.
 func renumber(ctx context.Context, senses []int64) error {
 	if len(senses) == 1 {
-		_, err := db.Exec(ctx, `UPDATE lexicon.entries SET main_entry_id = NULL, sense_position = NULL
-WHERE id = ?`, senses[0])
+		_, err := dictionary.Entries().WhereEq("id", senses[0]).Update(ctx, db.Values{"main_entry_id": nil, "sense_position": nil})
 		return err
 	}
 	for index, id := range senses {
-		if _, err := db.Exec(ctx, `UPDATE lexicon.entries SET main_entry_id = ?, sense_position = ? WHERE id = ?`,
-			senses[0], index+1, id); err != nil {
+		_, err := dictionary.Entries().WhereEq("id", id).Update(ctx, db.Values{"main_entry_id": senses[0], "sense_position": index + 1})
+		if err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// pointAt moves what pointed at one entry to another: the phrases built on it, word lists and practice. Where the
-// other is there already, the old pointer goes.
+// reference is a table whose rows point at an entry.
+type reference struct {
+	table string
+	// entryColumn holds the entry the row points at.
+	entryColumn string
+	// otherKeys are the columns that, with the entry, make a row its own.
+	otherKeys []string
+	// notTarget, when set, is a column that must not hold the entry a row is moved to: a phrase is not built on itself.
+	notTarget string
+}
+
+// references are what points at an entry besides its own rows: the phrases built on it, word lists and practice.
+var references = []reference{
+	{table: tables.PhraseWords, entryColumn: "word_entry_id", otherKeys: []string{"phrase_entry_id"}, notTarget: "phrase_entry_id"},
+	{table: tables.DeckEntries, entryColumn: "entry_id", otherKeys: []string{"deck_id"}},
+	{table: tables.StudyRecords, entryColumn: "entry_id", otherKeys: []string{"user_id", "skill"}},
+}
+
+// pointAt moves what pointed at one entry to another. Where the other is there already, the old pointer goes.
 func pointAt(ctx context.Context, from, to int64) error {
-	for _, statement := range []string{
-		`INSERT INTO lexicon.phrase_words (phrase_entry_id, word_entry_id, position, origin, review_status, basis)
-SELECT phrase_entry_id, ?, position, origin, review_status, basis FROM lexicon.phrase_words
-WHERE word_entry_id = ? AND phrase_entry_id <> ? ON CONFLICT DO NOTHING`,
-		`INSERT INTO learning.deck_entries (deck_id, entry_id, position)
-SELECT deck_id, ?, position FROM learning.deck_entries WHERE entry_id = ? AND 0 <> ? ON CONFLICT DO NOTHING`,
-		`INSERT INTO progress.study_records (user_id, entry_id, skill, box, due_day, recalls, counted_day, answered_at)
-SELECT user_id, ?, skill, box, due_day, recalls, counted_day, answered_at FROM progress.study_records
-WHERE entry_id = ? AND 0 <> ? ON CONFLICT DO NOTHING`,
-	} {
-		if _, err := db.Exec(ctx, statement, to, from, to); err != nil {
+	for _, one := range references {
+		if err := one.move(ctx, from, to); err != nil {
 			return err
 		}
-	}
-	for _, statement := range []string{
-		"DELETE FROM lexicon.phrase_words WHERE word_entry_id = ?",
-		"DELETE FROM learning.deck_entries WHERE entry_id = ?",
-		"DELETE FROM progress.study_records WHERE entry_id = ?",
-	} {
-		if _, err := db.Exec(ctx, statement, from); err != nil {
+		if _, err := db.Table(one.table).WhereEq(one.entryColumn, from).Delete(ctx); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// move points the rows of one entry at another, leaving those the other has a row like already.
+func (one reference) move(ctx context.Context, from, to int64) error {
+	// The table is named without its schema inside the subquery, which is how it names the row being updated.
+	outer := one.table[strings.LastIndex(one.table, ".")+1:]
+	alreadyThere := db.Table(one.table+" as kept").WhereEq("kept."+one.entryColumn, to)
+	for _, column := range one.otherKeys {
+		alreadyThere = alreadyThere.WhereColumn("kept."+column, "=", outer+"."+column)
+	}
+	moving := db.Table(one.table).WhereEq(one.entryColumn, from).WhereNotExists(alreadyThere)
+	if one.notTarget != "" {
+		moving = moving.WhereNe(one.notTarget, to)
+	}
+	_, err := moving.Update(ctx, db.Values{one.entryColumn: to})
+	return err
 }

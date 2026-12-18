@@ -20,6 +20,9 @@ const (
 	English Language = "en"
 )
 
+// translatedLanguages are the languages the Arabic is explained in.
+var translatedLanguages = []Language{Malay, English}
+
 // ParseLanguage accepts "ar", "ms" or "en".
 func ParseLanguage(code string) (Language, bool) {
 	switch language := Language(code); language {

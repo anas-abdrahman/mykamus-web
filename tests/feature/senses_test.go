@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
+	"app/database/tables"
 	"app/models"
 	"app/modules/dictionary"
 	"app/modules/dictionary/senses"
@@ -42,40 +43,19 @@ type grouping struct {
 	MainEntryID    *int64
 	SensePosition  *int64
 	DuplicateOf    *int64
-	GroupingOrigin string
+	GroupingOrigin models.Origin
 }
 
 func groupingOf(t *testing.T, client *laraveltest.Client, id int64) grouping {
 	t.Helper()
-	rows, err := db.Select[struct {
-		Hidden         bool
-		Main           int64
-		Position       int64
-		Duplicate      int64
-		GroupingOrigin string
-	}](client.Context(), `SELECT hidden, coalesce(main_entry_id, 0) AS main, coalesce(sense_position, 0) AS position,
-coalesce(duplicate_of, 0) AS duplicate, grouping_origin FROM lexicon.entries WHERE id = ?`, id)
-	if err != nil || len(rows) != 1 {
+	found, err := db.Table(tables.Entries).
+		Select("id", "hidden", "main_entry_id", "sense_position", "duplicate_of", "grouping_origin").
+		WhereEq("id", id).
+		First[grouping](client.Context())
+	if err != nil {
 		t.Fatalf("entry %d: %v", id, err)
 	}
-	row := rows[0]
-	found := grouping{ID: id, Hidden: row.Hidden, GroupingOrigin: row.GroupingOrigin}
-	if row.Main != 0 {
-		found.MainEntryID, found.SensePosition = &row.Main, &row.Position
-	}
-	if row.Duplicate != 0 {
-		found.DuplicateOf = &row.Duplicate
-	}
 	return found
-}
-
-func senseRows(t *testing.T, client *laraveltest.Client, query string, arguments ...any) int {
-	t.Helper()
-	rows, err := db.Select[struct{ Total int }](client.Context(), query, arguments...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return rows[0].Total
 }
 
 // An admin merges a meaning written twice, takes out an entry that is another word, and keeps the rest; each is a
@@ -90,14 +70,18 @@ func TestAnAdminReviewsRepeatedMeanings(t *testing.T) {
 
 	// What points at the sense merged away: a phrase built on it and a word list.
 	phrase := publishWord(t, client, adminUser, "زُخْرُفُ الكَلَام", "Hiasan kata")
-	if _, err := db.Exec(ctx, `INSERT INTO lexicon.phrase_words (phrase_entry_id, word_entry_id, basis)
-VALUES (?, ?, 'meaning')`, phrase, perhiasan); err != nil {
+	err := db.Table(tables.PhraseWords).Insert(ctx, db.Values{
+		"phrase_entry_id": phrase, "word_entry_id": perhiasan, "basis": models.BasisMeaning,
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	deck := senseRows(t, client, `INSERT INTO learning.decks (owner_id, title) VALUES (?, 'Kelas') RETURNING id AS total`,
-		adminUser.ID)
-	if _, err := db.Exec(ctx, "INSERT INTO learning.deck_entries (deck_id, entry_id, position) VALUES (?, ?, 0)",
-		deck, perhiasan); err != nil {
+	deck, err := db.Table(tables.Decks).InsertGetID(ctx, db.Values{"owner_id": adminUser.ID, "title": "Kelas"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.Table(tables.DeckEntries).Insert(ctx, db.Values{"deck_id": deck, "entry_id": perhiasan, "position": 0})
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -113,20 +97,21 @@ VALUES (?, ?, 'meaning')`, phrase, perhiasan); err != nil {
 	// Merge "Hiasan, Perhiasan" into "Hiasan".
 	post(t, admin, fmt.Sprintf("/admin/senses/%d/merge", perhiasan), url.Values{"into": {fmt.Sprint(hiasan)}}, 302)
 	merged := groupingOf(t, client, perhiasan)
-	if !merged.Hidden || merged.DuplicateOf == nil || *merged.DuplicateOf != hiasan || merged.GroupingOrigin != "person" {
+	if !merged.Hidden || merged.DuplicateOf == nil || *merged.DuplicateOf != hiasan || merged.GroupingOrigin != models.OriginPerson {
 		t.Errorf("the merged sense: %+v", merged)
 	}
 	record, err := dictionary.Read(ctx, hiasan)
 	if err != nil || record.Content().Malay != "Hiasan; Perhiasan" {
 		t.Errorf("the meanings kept: %q (%v)", record.Content().Malay, err)
 	}
-	if senseRows(t, client, `SELECT count(*) AS total FROM knowledge.revisions WHERE entry_id IN (?, ?)
-AND status = 'published' AND version IS NOT NULL AND note LIKE 'Same meaning%'`, hiasan, perhiasan) != 2 {
+	published := db.Table(tables.Revisions).WhereIn("entry_id", []int64{hiasan, perhiasan}).
+		WhereEq("status", models.Published).WhereNotNull("version").WhereLike("note", "Same meaning%", true)
+	if rowsIn(t, ctx, published) != 2 {
 		t.Error("the merge is not published for the apps")
 	}
-	if senseRows(t, client, "SELECT count(*) AS total FROM lexicon.phrase_words WHERE word_entry_id = ? AND phrase_entry_id = ?",
-		hiasan, phrase) != 1 ||
-		senseRows(t, client, "SELECT count(*) AS total FROM learning.deck_entries WHERE deck_id = ? AND entry_id = ?", deck, hiasan) != 1 {
+	phraseLink := db.Table(tables.PhraseWords).WhereEq("word_entry_id", hiasan).WhereEq("phrase_entry_id", phrase)
+	deckEntry := db.Table(tables.DeckEntries).WhereEq("deck_id", deck).WhereEq("entry_id", hiasan)
+	if rowsIn(t, ctx, phraseLink) != 1 || rowsIn(t, ctx, deckEntry) != 1 {
 		t.Error("what pointed at the merged sense does not point at the sense kept")
 	}
 	for position, id := range []int64{hiasan, emas, ukiran} {
@@ -137,7 +122,7 @@ AND status = 'published' AND version IS NOT NULL AND note LIKE 'Same meaning%'`,
 
 	// "Ukiran" is another word.
 	post(t, admin, fmt.Sprintf("/admin/senses/%d/separate", ukiran), nil, 302)
-	if got := groupingOf(t, client, ukiran); got.MainEntryID != nil || got.GroupingOrigin != "person" {
+	if got := groupingOf(t, client, ukiran); got.MainEntryID != nil || got.GroupingOrigin != models.OriginPerson {
 		t.Errorf("the entry taken out: %+v", got)
 	}
 
@@ -163,7 +148,7 @@ AND status = 'published' AND version IS NOT NULL AND note LIKE 'Same meaning%'`,
 	if got := groupingOf(t, client, perhiasan); !got.Hidden {
 		t.Errorf("the rules showed the merged sense again: %+v", got)
 	}
-	if senseRows(t, client, "SELECT count(*) AS total FROM moderation.audit_log WHERE action LIKE 'senses.%'") != 3 {
+	if rowsIn(t, ctx, db.Table(tables.AuditLog).WhereLike("action", "senses.%", true)) != 3 {
 		t.Error("the decisions are not in the audit log")
 	}
 }

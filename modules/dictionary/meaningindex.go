@@ -22,7 +22,7 @@ type meaningIndex struct {
 // entry by its roots.
 func (d *Dictionary) buildMeaningIndexes() {
 	d.meanings = map[Language]*meaningIndex{}
-	for _, language := range []Language{Malay, English} {
+	for _, language := range translatedLanguages {
 		counts := map[string]int{}
 		for index := range d.entries {
 			for _, word := range meaningWordsOf(d.entries[index].searchText(language)) {
