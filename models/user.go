@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+
+	"app/database/tables"
 )
 
 // Role is the kind of account, one of access.roles. What each may do is in access.role_permissions.
@@ -37,7 +39,7 @@ type User struct {
 
 // TableName puts staff and learners in the schema of accounts.
 func (User) TableName() string {
-	return "identity.users"
+	return tables.Users
 }
 
 // IsStaff reports whether the user may see the admin pages.
