@@ -5,10 +5,9 @@ import laravel "go.laravel.com"
 
 // All lists the commands.
 var All = []laravel.Command{
-	// The database is built by migrate --seed. These add to it later: an admin, a new round of corrections, the
-	// phrases and senses again (or only measured).
+	// The database is built by migrate --seed. These add to it later: an admin, and the phrases and senses again (or
+	// only measured).
 	CreateAdmin{},
-	CorrectDictionary{},
 	&MeasurePhrases{},
 	&GroupSenses{},
 

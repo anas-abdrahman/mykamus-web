@@ -1,4 +1,4 @@
-// Package seeders fills a new database with what the site needs: the first admin, then the dictionary they publish.
+// Package seeders fills a new database with what the site needs: the first admin and the dictionary.
 package seeders
 
 import laravel "go.laravel.com"

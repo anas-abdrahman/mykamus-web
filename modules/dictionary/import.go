@@ -24,6 +24,8 @@ type Seed struct {
 	Forms    []string   `json:"forms,omitempty"`
 	Malay    [][]string `json:"malay,omitempty"`
 	English  [][]string `json:"english,omitempty"`
+	// Hidden is a word folded into another with the same Arabic and meanings: its number still leads to that word.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // Content is the seed as the text of an entry.
@@ -128,7 +130,7 @@ const RowsPerStatement = 5000
 func importBatch(ctx context.Context, seeds []Seed) error {
 	var entryRows, formRows, translationRows []db.Values
 	for _, seed := range seeds {
-		entryRows = append(entryRows, db.Values{"id": seed.ID})
+		entryRows = append(entryRows, db.Values{"id": seed.ID, "hidden": seed.Hidden})
 		terms := seed.terms()
 		if seed.Spelling != "" {
 			terms = append(terms, models.Term{EntryID: seed.ID, Language: string(Arabic), Kind: models.Spelling, Text: seed.Spelling})

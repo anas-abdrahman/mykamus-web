@@ -18,9 +18,10 @@ npm run dev                   # or the Dev button in EnvKit
 ```
 
 `migrate:fresh --seed` builds the whole database from the project: the migrations, then the seeders in
-`database/seeders`: the first admin (from the `SEED_ADMIN_*` settings), the dictionary, the corrections in
-`database/data/corrections` (in the order of their names), then the phrases and senses. Sign in at `/admin` with the
-admin's email and password; more staff with `go run . admin:create`.
+`database/seeders`: the first admin (from the `SEED_ADMIN_*` settings), then the dictionary from
+`database/data/dictionary.jsonl.gz` (already corrected) with its phrases and senses. Sign in at `/admin` with the
+admin's email and password; more staff with `go run . admin:create`. Later corrections are made on the admin pages,
+which keep their history.
 
 The server starts with `migrate --force --seed` (`docker-start.sh`). Each seeder leaves alone a database that has what
 it adds, so a new database is filled on its first deployment and nothing changes after that.
