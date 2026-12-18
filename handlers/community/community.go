@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"slices"
 	"strconv"
 
 	"go.laravel.com/auth"
@@ -94,17 +93,10 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	tabs := []string{corrections.Approved, corrections.Rejected}
-	if viewer.Can(rules.Moderate) {
-		tabs = append(tabs, corrections.Reported)
-	}
-	status := r.URL.Query().Get("status")
-	if !slices.Contains(tabs, status) {
-		status = corrections.Pending
-	}
+	tab := corrections.TabFor(viewer, r.URL.Query().Get("status"))
 
 	page := pageOf(r)
-	found, err := corrections.List(r, viewer, status, page)
+	found, err := corrections.List(r, viewer, tab, page)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -127,7 +119,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("community/Index", inertia.Props{
-		"items": items, "tab": status, "page": page, "more": len(items) == rules.PageSize,
+		"items": items, "tab": tab, "page": page, "more": len(items) == rules.PageSize,
 		"supported": corrections.SupportedAt, "disputed": corrections.DisputedAt, "blocked": blocked,
 	})
 }
@@ -167,7 +159,7 @@ func Report(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	response := member(r, func(viewer rules.Viewer) error {
-		return corrections.Report(r, viewer, id, form.Reason, form.Details)
+		return corrections.Report(r, viewer, id, models.ReportReason(form.Reason), form.Details)
 	})
 	return response.With("status", "Thank you. Your report was sent.")
 }

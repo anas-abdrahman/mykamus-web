@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/community"
 	"app/modules/integrations/firebase"
@@ -19,13 +20,12 @@ import (
 func SignInWithGoogle(ctx context.Context, person firebase.Person) (models.User, error) {
 	var user models.User
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		known, err := db.Select[struct{ UserID int64 }](ctx,
-			"SELECT user_id FROM community.identities WHERE subject = ?", person.Subject)
+		knownID, err := identities().WhereEq("subject", person.Subject).Pluck[int64](ctx, "user_id")
 		if err != nil {
 			return err
 		}
-		if len(known) > 0 {
-			user, err = model.Query[models.User]().WhereEq("id", known[0].UserID).First(ctx)
+		if len(knownID) > 0 {
+			user, err = model.Query[models.User]().WhereEq("id", knownID[0]).First(ctx)
 			return err
 		}
 
@@ -41,11 +41,12 @@ func SignInWithGoogle(ctx context.Context, person firebase.Person) (models.User,
 		if err != nil {
 			return err
 		}
-		_, err = db.Exec(ctx, "INSERT INTO community.identities (subject, user_id) VALUES (?, ?)", person.Subject, user.ID)
-		return err
+		return identities().Insert(ctx, db.Values{"subject": person.Subject, "user_id": user.ID})
 	})
 	return user, err
 }
+
+func identities() *db.Query { return db.Table(tables.Identities) }
 
 // adopt hands an existing account to the owner of its e-mail address. Whoever set its password never proved that the
 // address was theirs, so the password stops working.
@@ -58,8 +59,9 @@ func adopt(ctx context.Context, email string) (models.User, error) {
 	if user.IsStaff() {
 		return user, community.Invalid{Field: "id_token", Message: "This e-mail belongs to a staff account. Sign in on the admin page."}
 	}
-	_, err = db.Exec(ctx, "UPDATE identity.users SET password = ?, remember_token = NULL WHERE id = ?",
-		"!"+rand.Text(), user.ID)
+	_, err = db.Table(tables.Users).WhereEq("id", user.ID).Update(ctx, db.Values{
+		"password": unusablePassword + rand.Text(), "remember_token": nil,
+	})
 	return user, err
 }
 

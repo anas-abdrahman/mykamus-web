@@ -9,9 +9,13 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/community"
 )
+
+// unusablePassword starts every password that no hash can equal, so nobody signs in with it.
+const unusablePassword = "!"
 
 // Registration is what a new member gives.
 type Registration struct {
@@ -42,7 +46,7 @@ func Create(ctx context.Context, form Registration) (models.User, error) {
 		if err := model.Create(ctx, &user); err != nil {
 			return err
 		}
-		return db.Table("community.profiles").Insert(ctx, db.Values{
+		return db.Table(tables.Profiles).Insert(ctx, db.Values{
 			"user_id": user.ID, "handle": form.Handle, "display_name": form.Name,
 		})
 	})
@@ -51,13 +55,13 @@ func Create(ctx context.Context, form Registration) (models.User, error) {
 
 // ViewerOf gathers what an account may do: the permissions of its role, unless it is suspended.
 func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
-	role := db.Table("identity.users").Select("role").WhereEq("id", userID)
-	permissions, err := db.Table("access.role_permissions").WhereIn("role_code", role).OrderBy("permission_code").
+	role := db.Table(tables.Users).Select("role").WhereEq("id", userID)
+	permissions, err := db.Table(tables.RolePermissions).WhereIn("role_code", role).OrderBy("permission_code").
 		Pluck[string](ctx, "permission_code")
 	if err != nil {
 		return community.Viewer{}, err
 	}
-	suspended, err := db.Table("moderation.suspensions").WhereEq("user_id", userID).WhereFuture("until").Exists(ctx)
+	suspended, err := db.Table(tables.Suspensions).WhereEq("user_id", userID).WhereFuture("until").Exists(ctx)
 	if err != nil {
 		return community.Viewer{}, err
 	}
@@ -66,5 +70,5 @@ func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
 
 // handleTaken reports whether a profile has the handle already.
 func handleTaken(ctx context.Context, handle string) (bool, error) {
-	return db.Table("community.profiles").WhereEq("handle", handle).Exists(ctx)
+	return db.Table(tables.Profiles).WhereEq("handle", handle).Exists(ctx)
 }

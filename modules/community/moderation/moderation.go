@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/community"
 )
@@ -18,7 +19,7 @@ func Suspend(ctx context.Context, viewer community.Viewer, handle string, days i
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		userID, err := db.Table("community.profiles").WhereEq("handle", handle).Value[int64](ctx, "user_id")
+		userID, err := db.Table(tables.Profiles).WhereEq("handle", handle).Value[int64](ctx, "user_id")
 		if err != nil {
 			return err
 		}
@@ -33,12 +34,12 @@ func Suspend(ctx context.Context, viewer community.Viewer, handle string, days i
 			return community.ErrForbidden
 		}
 
-		suspensions := db.Table("moderation.suspensions")
+		suspensions := db.Table(tables.Suspensions)
 		if days <= 0 {
 			if _, err := suspensions.WhereEq("user_id", userID).WhereFuture("until").Update(ctx, db.Values{"until": time.Now()}); err != nil {
 				return err
 			}
-			return community.Audit(ctx, viewer.ID, "moderation.lift", "user", userID, nil)
+			return community.Audit(ctx, viewer.ID, community.ActionModerationLift, community.SubjectUser, userID, nil)
 		}
 		err = suspensions.Insert(ctx, db.Values{
 			"user_id": userID, "reason": reason, "until": time.Now().AddDate(0, 0, days), "created_by": viewer.ID,
@@ -46,7 +47,7 @@ func Suspend(ctx context.Context, viewer community.Viewer, handle string, days i
 		if err != nil {
 			return err
 		}
-		return community.Audit(ctx, viewer.ID, "moderation.suspend", "user", userID,
+		return community.Audit(ctx, viewer.ID, community.ActionModerationSuspend, community.SubjectUser, userID,
 			map[string]any{"days": days, "reason": reason})
 	})
 }

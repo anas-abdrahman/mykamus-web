@@ -9,10 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"time"
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/community"
 	"app/modules/community/access"
@@ -32,26 +34,17 @@ const (
 	mostPending = 10
 )
 
-// The states of a suggestion.
-const (
-	Pending  = "pending"
-	Approved = "approved"
-	Rejected = "rejected"
-	Outdated = "outdated"
-	Undone   = "undone"
-)
-
 // Correction is one suggestion, as a list shows it to the viewer.
 type Correction struct {
-	ID       int64          `json:"id"`
-	EntryID  int64          `json:"entry_id"`
-	AuthorID int64          `json:"-"`
-	Author   string         `json:"author"`
-	Content  models.Content `json:"content"`
-	Previous models.Content `json:"previous"`
-	Note     string         `json:"note"`
-	Status   string         `json:"status"`
-	Score    int            `json:"score"`
+	ID       int64                   `json:"id"`
+	EntryID  int64                   `json:"entry_id"`
+	AuthorID int64                   `json:"-"`
+	Author   string                  `json:"author"`
+	Content  models.Content          `json:"content"`
+	Previous models.Content          `json:"previous"`
+	Note     string                  `json:"note"`
+	Status   models.CorrectionStatus `json:"status"`
+	Score    int                     `json:"score"`
 	// MyVote is 1, -1 or 0 when the viewer has not voted.
 	MyVote int  `json:"my_vote"`
 	Mine   bool `json:"mine"`
@@ -70,7 +63,7 @@ type row struct {
 	Content   []byte
 	Previous  []byte
 	Note      string
-	Status    string
+	Status    models.CorrectionStatus
 	Score     int
 	MyVote    int
 	Locked    bool
@@ -88,54 +81,110 @@ func (r row) correction(viewer int64) (Correction, error) {
 	return found, err
 }
 
-const columns = `SELECT c.id, c.entry_id, c.author_id, coalesce(p.handle, 'admin') AS author, c.content, c.previous,
-    c.note, c.status, c.created_at,
-    EXISTS (SELECT 1 FROM community.locked_entries l WHERE l.entry_id = c.entry_id) AS locked, c.hidden,
-    coalesce((SELECT string_agg(r.reason || CASE WHEN r.details = '' THEN '' ELSE ': ' || r.details END, '; ' ORDER BY r.id)
-        FROM community.correction_reports r WHERE r.correction_id = c.id AND r.status = 'open'), '') AS reports,
-    coalesce((SELECT sum(weight) FROM community.correction_votes v WHERE v.correction_id = c.id), 0) AS score,
-    coalesce((SELECT sign(weight) FROM community.correction_votes v WHERE v.correction_id = c.id AND v.user_id = ?), 0)::int AS my_vote
-FROM community.corrections c LEFT JOIN community.profiles p ON p.user_id = c.author_id `
+// suggestions starts a read of the suggestions as "c", with what the viewer is shown beside each: its author, whether
+// the word is locked, the reasons of its open reports, its score and the viewer's own vote.
+func suggestions(viewerID int64) *db.Query {
+	locked := db.Table(tables.LockedEntries+" as locked").WhereColumn("locked.entry_id", "=", "c.entry_id")
+	reasons := openReports().SelectRaw(
+		"coalesce(string_agg(report.reason || CASE WHEN report.details = '' THEN '' ELSE ': ' || report.details END, '; ' " +
+			"ORDER BY report.id), '')")
+	score := votes().SelectRaw("coalesce(sum(vote.weight), 0)")
+	myVote := votes().SelectRaw("coalesce(max(sign(vote.weight)), 0)::int").WhereEq("vote.user_id", viewerID)
 
-// Reported is the list of suggestions with open reports, which only staff ask for.
-const Reported = "reported"
+	return db.Table(tables.Corrections+" as c").
+		Select("c.id", "c.entry_id", "c.author_id", "c.content", "c.previous", "c.note", "c.status", "c.hidden", "c.created_at").
+		SelectSub(community.HandleOf("c.author_id"), "author").
+		SelectExists(locked, "locked").
+		SelectSub(reasons, "reports").
+		SelectSub(score, "score").
+		SelectSub(myVote, "my_vote")
+}
 
-// List returns the suggestions of one state, newest first; those still waiting are ordered by their votes. A member
-// does not see what is hidden, what they reported or what people they blocked wrote; staff see everything, without the
+// reports is the reports of the suggestion that the outer query reads as "c", and openReports those not yet closed.
+func reports() *db.Query {
+	return db.Table(tables.CorrectionReports+" as report").WhereColumn("report.correction_id", "=", "c.id")
+}
+
+func openReports() *db.Query { return reports().WhereEq("report.status", models.ReportOpen) }
+
+// votes is the votes on the suggestion that the outer query reads as "c".
+func votes() *db.Query {
+	return db.Table(tables.CorrectionVotes+" as vote").WhereColumn("vote.correction_id", "=", "c.id")
+}
+
+// pendingOf is the suggestions of a member that still wait for a decision.
+func pendingOf(authorID int64) *db.Query {
+	return db.Table(tables.Corrections).WhereEq("author_id", authorID).WhereEq("status", models.CorrectionPending)
+}
+
+// approvedOf is the suggestions of a member that were published.
+func approvedOf(authorID int64) *db.Query {
+	return db.Table(tables.Corrections).WhereEq("author_id", authorID).WhereEq("status", models.CorrectionApproved)
+}
+
+// correction is one stored suggestion, to read or change by its id.
+func correction(id int64) *db.Query { return db.Table(tables.Corrections).WhereEq("id", id) }
+
+// Tab is a list of suggestions that a member opens: those in one state, or the ones staff must look at.
+type Tab string
+
+const (
+	TabPending  = Tab(models.CorrectionPending)
+	TabApproved = Tab(models.CorrectionApproved)
+	TabRejected = Tab(models.CorrectionRejected)
+	// TabReported is the suggestions with open reports, which only staff ask for.
+	TabReported Tab = "reported"
+)
+
+// TabFor returns the tab that a request asked for, or the pending one when it asked for none or for one the viewer
+// may not open.
+func TabFor(viewer community.Viewer, requested string) Tab {
+	allowed := []Tab{TabApproved, TabRejected}
+	if viewer.Can(community.Moderate) {
+		allowed = append(allowed, TabReported)
+	}
+	if tab := Tab(requested); slices.Contains(allowed, tab) {
+		return tab
+	}
+	return TabPending
+}
+
+// List returns the suggestions of one tab, newest first; those still waiting are ordered by their votes. A member does
+// not see what is hidden, what they reported or what people they blocked wrote; staff see everything, without the
 // reasons being kept from them.
-func List(ctx context.Context, viewer community.Viewer, status string, page int) ([]Correction, error) {
+func List(ctx context.Context, viewer community.Viewer, tab Tab, page int) ([]Correction, error) {
 	staff := viewer.Can(community.Moderate)
-	where, args := "WHERE c.status = ?", []any{viewer.ID, status}
-	if status == Reported {
-		if !staff {
-			return nil, community.ErrForbidden
-		}
-		where, args = `WHERE EXISTS (SELECT 1 FROM community.correction_reports r WHERE r.correction_id = c.id AND r.status = 'open')`,
-			[]any{viewer.ID}
-	} else if !staff {
-		where += ` AND NOT c.hidden
-AND NOT EXISTS (SELECT 1 FROM community.correction_reports r WHERE r.correction_id = c.id AND r.reporter_id = ?)
-AND NOT EXISTS (SELECT 1 FROM community.blocks b WHERE b.blocker_id = ? AND b.blocked_id = c.author_id)`
-		args = append(args, viewer.ID, viewer.ID)
+	query := suggestions(viewer.ID).Limit(community.PageSize).Offset(int(community.Skip(page)))
+	switch {
+	case tab == TabReported && !staff:
+		return nil, community.ErrForbidden
+	case tab == TabReported:
+		query = query.WhereExists(openReports())
+	default:
+		query = query.WhereEq("c.status", string(tab))
 	}
-	args = append(args, community.PageSize, community.Skip(page))
-	order := " ORDER BY c.id DESC"
-	if status == Pending {
-		order = " ORDER BY score DESC, c.id DESC"
+	if tab != TabReported && !staff {
+		query = query.WhereEq("c.hidden", false).
+			WhereNotExists(reports().WhereEq("report.reporter_id", viewer.ID)).
+			WhereNotExists(db.Table(tables.Blocks+" as block").
+				WhereEq("block.blocker_id", viewer.ID).WhereColumn("block.blocked_id", "=", "c.author_id"))
+	}
+	if tab == TabPending {
+		query = query.OrderByDesc("score")
 	}
 
-	rows, err := db.Select[row](ctx, columns+where+order+" LIMIT ? OFFSET ?", args...)
+	rows, err := query.OrderByDesc("c.id").Get[row](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list suggestions: %w", err)
 	}
 	found := make([]Correction, len(rows))
-	for i, r := range rows {
-		if found[i], err = r.correction(viewer.ID); err != nil {
-			return nil, fmt.Errorf("suggestion %d: %w", r.ID, err)
+	for index, stored := range rows {
+		if found[index], err = stored.correction(viewer.ID); err != nil {
+			return nil, fmt.Errorf("suggestion %d: %w", stored.ID, err)
 		}
 		// Who reported what is for staff.
 		if !staff {
-			found[i].Reports = ""
+			found[index].Reports = ""
 		}
 	}
 	return found, nil
@@ -143,14 +192,11 @@ AND NOT EXISTS (SELECT 1 FROM community.blocks b WHERE b.blocker_id = ? AND b.bl
 
 // find reads one suggestion and holds it until the transaction ends.
 func find(ctx context.Context, id int64) (Correction, error) {
-	rows, err := db.Select[row](ctx, columns+"WHERE c.id = ? FOR UPDATE OF c", 0, id)
+	stored, err := suggestions(0).WhereEq("c.id", id).LockForUpdate().First[row](ctx)
 	if err != nil {
 		return Correction{}, err
 	}
-	if len(rows) == 0 {
-		return Correction{}, community.Missing("community.corrections")
-	}
-	return rows[0].correction(0)
+	return stored.correction(0)
 }
 
 // Current is how a word that visitors can see reads now.
@@ -160,31 +206,19 @@ func Current(ctx context.Context, entryID int64) (models.Content, error) {
 		return models.Content{}, err
 	}
 	if record.Entry.Hidden {
-		return models.Content{}, community.Missing("lexicon.entries")
+		return models.Content{}, community.Missing(tables.Entries)
 	}
 	return dictionary.Tidy(record.Content()), nil
 }
 
 // Locked reports whether members may no longer suggest changes to a word.
 func Locked(ctx context.Context, entryID int64) (bool, error) {
-	return count(ctx, "SELECT count(*) AS total FROM community.locked_entries WHERE entry_id = ?", entryID, func(n int) bool {
-		return n > 0
-	})
-}
-
-func count[T any](ctx context.Context, query string, arg any, then func(int) T) (T, error) {
-	rows, err := db.Select[struct{ Total int }](ctx, query, arg)
-	if err != nil {
-		var zero T
-		return zero, err
-	}
-	return then(rows[0].Total), nil
+	return db.Table(tables.LockedEntries).WhereEq("entry_id", entryID).Exists(ctx)
 }
 
 // Checked reports whether the community has agreed on how a word reads.
 func Checked(ctx context.Context, entryID int64) (bool, error) {
-	return count(ctx, "SELECT count(*) AS total FROM community.corrections WHERE entry_id = ? AND status = 'approved'", entryID,
-		func(n int) bool { return n > 0 })
+	return db.Table(tables.Corrections).WhereEq("entry_id", entryID).WhereEq("status", models.CorrectionApproved).Exists(ctx)
 }
 
 // Change is what a member says a word should read. Forms, examples and visibility stay as they are.
@@ -227,32 +261,21 @@ func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change
 			return community.Invalid{Field: "entry", Message: "Nothing is different yet."}
 		}
 
-		waiting, err := db.Select[struct{ EntryID int64 }](ctx,
-			"SELECT entry_id FROM community.corrections WHERE author_id = ? AND status = 'pending'", viewer.ID)
+		waiting, err := pendingOf(viewer.ID).Pluck[int64](ctx, "entry_id")
 		if err != nil {
 			return err
 		}
-		for _, other := range waiting {
-			if other.EntryID == entryID {
-				return community.Invalid{Field: "entry", Message: "You already have a suggestion waiting for this word."}
-			}
+		if slices.Contains(waiting, entryID) {
+			return community.Invalid{Field: "entry", Message: "You already have a suggestion waiting for this word."}
 		}
 		if len(waiting) >= mostPending {
 			return community.Invalid{Field: "entry", Message: "You have 10 suggestions waiting. Please wait for some to be decided."}
 		}
 
-		encoded, err := json.Marshal(content)
-		if err != nil {
-			return err
-		}
-		before, err := json.Marshal(previous)
-		if err != nil {
-			return err
-		}
-		_, err = db.Exec(ctx,
-			"INSERT INTO community.corrections (entry_id, author_id, content, previous, note) VALUES (?, ?, ?, ?, ?)",
-			entryID, viewer.ID, string(encoded), string(before), change.Note)
-		return err
+		return db.Table(tables.Corrections).Insert(ctx, db.Values{
+			"entry_id": entryID, "author_id": viewer.ID, "content": db.NewJSON(content), "previous": db.NewJSON(previous),
+			"note": change.Note,
+		})
 	})
 }
 
@@ -267,7 +290,7 @@ func Vote(ctx context.Context, viewer community.Viewer, id int64, agree bool) er
 			return false, community.Invalid{Field: "vote", Message: "You cannot vote on your own suggestion."}
 		}
 		if suggestion.Hidden {
-			return false, community.Missing("community.corrections")
+			return false, community.Missing(tables.Corrections)
 		}
 		if locked, err := Locked(ctx, suggestion.EntryID); err != nil || locked {
 			if err != nil {
@@ -276,27 +299,22 @@ func Vote(ctx context.Context, viewer community.Viewer, id int64, agree bool) er
 			return false, errLocked
 		}
 
-		weight, err := count(ctx,
-			"SELECT count(*) AS total FROM community.corrections WHERE author_id = ? AND status = 'approved'", viewer.ID,
-			func(approved int) int {
-				if approved >= trustedAfter {
-					return 2
-				}
-				return 1
-			})
+		approved, err := approvedOf(viewer.ID).Count(ctx)
 		if err != nil {
 			return false, err
+		}
+		weight := 1
+		if approved >= trustedAfter {
+			weight = 2
 		}
 		if !agree {
 			weight = -weight
 		}
-		if _, err := db.Exec(ctx, `INSERT INTO community.correction_votes (correction_id, user_id, weight) VALUES (?, ?, ?)
-ON CONFLICT (correction_id, user_id) DO UPDATE SET weight = excluded.weight, created_at = now()`,
-			id, viewer.ID, weight); err != nil {
-			return false, err
-		}
-
-		return false, nil
+		_, err = db.Table(tables.CorrectionVotes).UpsertSet(ctx,
+			[]db.Values{{"correction_id": id, "user_id": viewer.ID, "weight": weight}},
+			[]string{"correction_id", "user_id"},
+			db.Values{"weight": db.Excluded("weight"), "created_at": time.Now()})
+		return false, err
 	})
 }
 
@@ -316,7 +334,7 @@ func Reject(ctx context.Context, staff models.User, id int64) error {
 		return community.ErrForbidden
 	}
 	return decide(ctx, id, func(ctx context.Context, _ Correction) (bool, error) {
-		return false, settle(ctx, id, Rejected, &staff.ID)
+		return false, settle(ctx, id, models.CorrectionRejected, &staff.ID)
 	})
 }
 
@@ -330,7 +348,7 @@ func Undo(ctx context.Context, staff models.User, id int64) error {
 		if err != nil {
 			return false, err
 		}
-		if suggestion.Status != Approved {
+		if suggestion.Status != models.CorrectionApproved {
 			return false, community.Invalid{Field: "status", Message: "Only an approved change can be undone."}
 		}
 		if same, err := unchanged(ctx, suggestion.EntryID, suggestion.Content); err != nil || !same {
@@ -344,7 +362,7 @@ func Undo(ctx context.Context, staff models.User, id int64) error {
 			editorial.Correction{Content: suggestion.Previous, Note: note}); err != nil {
 			return false, err
 		}
-		return true, settle(ctx, id, Undone, &staff.ID)
+		return true, settle(ctx, id, models.CorrectionUndone, &staff.ID)
 	})
 }
 
@@ -353,12 +371,12 @@ func Lock(ctx context.Context, staff models.User, entryID int64, locked bool) er
 	if !staff.CanEdit() {
 		return community.ErrForbidden
 	}
-	query, args := "DELETE FROM community.locked_entries WHERE entry_id = ?", []any{entryID}
+	entry := db.Table(tables.LockedEntries)
 	if locked {
-		query = "INSERT INTO community.locked_entries (entry_id, locked_by) VALUES (?, ?) ON CONFLICT (entry_id) DO NOTHING"
-		args = append(args, staff.ID)
+		_, err := entry.InsertOrIgnore(ctx, db.Values{"entry_id": entryID, "locked_by": staff.ID})
+		return err
 	}
-	_, err := db.Exec(ctx, query, args...)
+	_, err := entry.WhereEq("entry_id", entryID).Delete(ctx)
 	return err
 }
 
@@ -389,7 +407,7 @@ func decide(ctx context.Context, id int64, work func(context.Context, Correction
 		if err != nil {
 			return false, err
 		}
-		if suggestion.Status != Pending {
+		if suggestion.Status != models.CorrectionPending {
 			return false, community.Invalid{Field: "status", Message: "This suggestion has already been decided."}
 		}
 		return work(ctx, suggestion)
@@ -415,7 +433,7 @@ func publish(ctx context.Context, suggestion Correction, publisherID int64, deci
 		return false, err
 	}
 	if !same {
-		return false, settle(ctx, suggestion.ID, Outdated, decidedBy)
+		return false, settle(ctx, suggestion.ID, models.CorrectionOutdated, decidedBy)
 	}
 	author, publisher := models.User{ID: suggestion.AuthorID}, models.User{ID: publisherID}
 	note := fmt.Sprintf("Community suggestion %d", suggestion.ID)
@@ -423,12 +441,11 @@ func publish(ctx context.Context, suggestion Correction, publisherID int64, deci
 		editorial.Correction{Content: suggestion.Content, Note: note}); err != nil {
 		return false, err
 	}
-	return true, settle(ctx, suggestion.ID, Approved, decidedBy)
+	return true, settle(ctx, suggestion.ID, models.CorrectionApproved, decidedBy)
 }
 
-func settle(ctx context.Context, id int64, status string, decidedBy *int64) error {
-	_, err := db.Exec(ctx, "UPDATE community.corrections SET status = ?, decided_by = ?, decided_at = now() WHERE id = ?",
-		status, decidedBy, id)
+func settle(ctx context.Context, id int64, status models.CorrectionStatus, decidedBy *int64) error {
+	_, err := correction(id).Update(ctx, db.Values{"status": status, "decided_by": decidedBy, "decided_at": time.Now()})
 	return err
 }
 

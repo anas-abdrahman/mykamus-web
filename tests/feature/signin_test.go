@@ -21,6 +21,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
+	"app/database/tables"
 	"app/models"
 	"app/tests"
 )
@@ -86,11 +87,7 @@ func (g google) token(t *testing.T, subject, email string, change map[string]any
 
 func accounts(t *testing.T, client *laraveltest.Client) int {
 	t.Helper()
-	rows, err := db.Select[struct{ Total int }](client.Context(), "SELECT count(*) AS total FROM community.identities")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return rows[0].Total
+	return rowCount(t, client, tables.Identities)
 }
 
 // The first sign-in makes an account of our own; the next one finds it again. Deleting it erases the address.
@@ -101,12 +98,15 @@ func TestGoogleSignIn(t *testing.T) {
 	want(t, 200, sent.Status, sent.Body)
 	contains(t, browser.Get("/community").Body, "Nur Aisyah")
 
-	people, err := db.Select[struct{ Email, Handle, Role string }](client.Context(), `SELECT u.email, p.handle, u.role
-FROM community.identities i JOIN identity.users u ON u.id = i.user_id JOIN community.profiles p ON p.user_id = u.id`)
+	people, err := db.Table(tables.Identities+" as identity").
+		Join(tables.Users+" as user", "user.id", "=", "identity.user_id").
+		Join(tables.Profiles+" as profile", "profile.user_id", "=", "user.id").
+		Select("user.email", "profile.handle", "user.role").
+		Get[struct{ Email, Handle, Role string }](client.Context())
 	if err != nil || len(people) != 1 {
 		t.Fatalf("%v %v", people, err)
 	}
-	if got := people[0]; got.Email != "aisyah@example.test" || got.Handle != "nuraisyah" || got.Role != "learner" {
+	if got := people[0]; got.Email != "aisyah@example.test" || got.Handle != "nuraisyah" || got.Role != string(models.Learner) {
 		t.Errorf("account %+v", got)
 	}
 
@@ -117,9 +117,8 @@ FROM community.identities i JOIN identity.users u ON u.id = i.user_id JOIN commu
 
 	gone := browser.PostJSON("/community/account/delete", map[string]any{})
 	want(t, 200, gone.Status, gone.Body)
-	left, err := db.Select[struct{ Total int }](client.Context(),
-		"SELECT count(*) AS total FROM identity.users WHERE email = 'aisyah@example.test'")
-	if err != nil || left[0].Total != 0 || accounts(t, client) != 0 {
+	left, err := db.Table(tables.Users).WhereEq("email", "aisyah@example.test").Count(client.Context())
+	if err != nil || left != 0 || accounts(t, client) != 0 {
 		t.Fatalf("still there: %v %v", left, err)
 	}
 }
