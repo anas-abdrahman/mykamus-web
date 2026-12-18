@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
 	"app/modules/community"
 )
 
@@ -13,12 +14,7 @@ const TermsVersion = 1
 
 // Accepted reports whether a member agreed to the current terms of use.
 func Accepted(ctx context.Context, userID int64) (bool, error) {
-	rows, err := db.Select[struct{ Total int }](ctx,
-		"SELECT count(*) AS total FROM community.terms_acceptances WHERE user_id = ? AND version = ?", userID, TermsVersion)
-	if err != nil {
-		return false, err
-	}
-	return rows[0].Total > 0, nil
+	return db.Table(tables.TermsAcceptances).WhereEq("user_id", userID).WhereEq("version", TermsVersion).Exists(ctx)
 }
 
 // Accept records that a member agrees to the current terms of use.
@@ -26,9 +22,7 @@ func Accept(ctx context.Context, viewer community.Viewer) error {
 	if !viewer.SignedIn() {
 		return community.ErrSignIn
 	}
-	_, err := db.Exec(ctx,
-		"INSERT INTO community.terms_acceptances (user_id, version) VALUES (?, ?) ON CONFLICT DO NOTHING",
-		viewer.ID, TermsVersion)
+	_, err := db.Table(tables.TermsAcceptances).InsertOrIgnore(ctx, db.Values{"user_id": viewer.ID, "version": TermsVersion})
 	return err
 }
 

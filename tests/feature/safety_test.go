@@ -4,33 +4,25 @@ import (
 	"fmt"
 	"testing"
 
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
+	"app/database/tables"
 	"app/models"
 	"app/modules/community/access"
+	"app/modules/community/corrections"
 )
 
 // listed is how many suggestions a browser sees on a tab of the community page.
-func listed(t *testing.T, browser *laraveltest.Client, tab string) int {
+func listed(t *testing.T, browser *laraveltest.Client, tab corrections.Tab) int {
 	t.Helper()
-	response := browser.Get("/community?status=" + tab)
+	response := browser.Get("/community?status=" + string(tab))
 	want(t, 200, response.Status, response.Body)
 	return len(list(props(t, response.Body, "community/Index")["items"]))
 }
 
-func count(t *testing.T, client *laraveltest.Client, query string, args ...any) int {
-	t.Helper()
-	rows, err := db.Select[struct{ Total int }](client.Context(), query, args...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return rows[0].Total
-}
-
 func report(browser *laraveltest.Client, id int64) {
-	browser.PostJSON(fmt.Sprintf("/community/suggestions/%d/report", id), map[string]any{"reason": "abuse"})
+	browser.PostJSON(fmt.Sprintf("/community/suggestions/%d/report", id), map[string]any{"reason": string(models.ReasonAbuse)})
 }
 
 func TestNobodyWritesBeforeAgreeingToTheTerms(t *testing.T) {
@@ -63,19 +55,19 @@ func TestReportedSuggestionsAreHidden(t *testing.T) {
 	first, _ := join(t, client, "reporter_one")
 	report(first, id)
 	report(first, id)
-	if listed(t, first, "pending") != 0 || listed(t, bystander, "pending") != 1 {
+	if listed(t, first, corrections.TabPending) != 0 || listed(t, bystander, corrections.TabPending) != 1 {
 		t.Fatal("one report should hide it from the reporter only")
 	}
 	for _, handle := range []string{"reporter_two", "reporter_three"} {
 		browser, _ := join(t, client, handle)
 		report(browser, id)
 	}
-	if listed(t, bystander, "pending") != 0 {
+	if listed(t, bystander, corrections.TabPending) != 0 {
 		t.Fatal("three reports did not hide it")
 	}
 	// A hidden suggestion takes no more votes.
 	vote(bystander, id, true)
-	if got := count(t, client, "SELECT count(*) AS total FROM community.correction_votes"); got != 0 {
+	if got := rowCount(t, client, tables.CorrectionVotes); got != 0 {
 		t.Fatalf("%d votes on a hidden suggestion", got)
 	}
 
@@ -83,22 +75,22 @@ func TestReportedSuggestionsAreHidden(t *testing.T) {
 	refused := bystander.PostJSON(fmt.Sprintf("/community/suggestions/%d/dismiss", id), map[string]any{})
 	want(t, 403, refused.Status, refused.Body)
 	// A member asking for the staff's list gets the ordinary one.
-	if tab := props(t, bystander.Get("/community?status=reported").Body, "community/Index")["tab"]; tab != "pending" {
+	if tab := props(t, bystander.Get("/community?status=reported").Body, "community/Index")["tab"]; tab != string(corrections.TabPending) {
 		t.Errorf("a member opened the tab %v", tab)
 	}
 
 	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
 	staff := client.NewBrowser().ActingAs(&admin)
-	if listed(t, staff, "reported") != 1 {
+	if listed(t, staff, corrections.TabReported) != 1 {
 		t.Fatal("staff do not see the report")
 	}
 	staff.PostJSON(fmt.Sprintf("/community/suggestions/%d/dismiss", id), map[string]any{})
-	if listed(t, bystander, "pending") != 1 || listed(t, staff, "reported") != 0 {
+	if listed(t, bystander, corrections.TabPending) != 1 || listed(t, staff, corrections.TabReported) != 0 {
 		t.Fatal("dismissing did not bring it back")
 	}
 
 	staff.PostJSON(fmt.Sprintf("/community/suggestions/%d/remove", id), map[string]any{})
-	if listed(t, bystander, "rejected") != 0 || statusOf(t, client, id) != "rejected" {
+	if listed(t, bystander, corrections.TabRejected) != 0 || statusOf(t, client, id) != models.CorrectionRejected {
 		t.Fatal("removing did not take it away")
 	}
 }
@@ -110,11 +102,11 @@ func TestBlockingAndSuspending(t *testing.T) {
 	reader, _ := join(t, client, "quiet_reader")
 
 	reader.PostJSON(fmt.Sprintf("/community/suggestions/%d/block", id), map[string]any{})
-	if listed(t, reader, "pending") != 0 {
+	if listed(t, reader, corrections.TabPending) != 0 {
 		t.Fatal("a blocked author is still shown")
 	}
 	reader.PostJSON("/community/unblock", map[string]any{"handle": "noisy_author"})
-	if listed(t, reader, "pending") != 1 {
+	if listed(t, reader, corrections.TabPending) != 1 {
 		t.Fatal("unblocking did not bring them back")
 	}
 

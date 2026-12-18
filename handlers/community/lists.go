@@ -224,7 +224,7 @@ func ReportList(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := lists.Report(r, r.PathValue("code"), form.Reason); err != nil {
+	if err := lists.Report(r, r.PathValue("code"), models.ReportReason(form.Reason)); err != nil {
 		return refuse(err)
 	}
 	return web.JSON(map[string]string{"message": "Thank you. An admin will check this list."}).

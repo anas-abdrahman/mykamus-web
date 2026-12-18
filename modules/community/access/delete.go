@@ -9,8 +9,17 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
+	"app/database/tables"
 	"app/models"
 	"app/modules/community"
+)
+
+const (
+	// What an erased account is called, in place of who it was.
+	deletedName         = "Deleted account"
+	deletedHandlePrefix = "deleted_"
+	deletedEmailPrefix  = "deleted-"
+	deletedEmailDomain  = "@invalid"
 )
 
 // CheckPassword confirms that the person asking is the owner of the account.
@@ -44,15 +53,15 @@ func Delete(ctx context.Context, userID int64) error {
 		}
 
 		for _, owned := range []*db.Query{
-			db.Table("learning.decks").WhereEq("owner_id", userID),
-			db.Table("progress.study_records").WhereEq("user_id", userID),
-			db.Table("community.terms_acceptances").WhereEq("user_id", userID),
-			db.Table("community.identities").WhereEq("user_id", userID),
-			db.Table("community.blocks").WhereGroup(func(query *db.Query) *db.Query {
+			db.Table(tables.Decks).WhereEq("owner_id", userID),
+			db.Table(tables.StudyRecords).WhereEq("user_id", userID),
+			db.Table(tables.TermsAcceptances).WhereEq("user_id", userID),
+			db.Table(tables.Identities).WhereEq("user_id", userID),
+			db.Table(tables.Blocks).WhereGroup(func(query *db.Query) *db.Query {
 				return query.WhereEq("blocker_id", userID).OrWhereEq("blocked_id", userID)
 			}),
 			// Sessions hold the address and browser of whoever was signed in.
-			db.Table("sessions").WhereEq("user_id", userID),
+			db.Table(tables.Sessions).WhereEq("user_id", userID),
 		} {
 			if _, err := owned.Delete(ctx); err != nil {
 				return err
@@ -60,34 +69,35 @@ func Delete(ctx context.Context, userID int64) error {
 		}
 
 		// What a member wrote with a suggestion or a report goes; a suggestion nobody has decided yet is withdrawn.
-		suggestions := db.Table("community.corrections").WhereEq("author_id", userID)
+		suggestions := db.Table(tables.Corrections).WhereEq("author_id", userID)
 		if _, err := suggestions.Update(ctx, db.Values{"note": ""}); err != nil {
 			return err
 		}
-		if _, err := suggestions.WhereEq("status", "pending").Update(ctx, db.Values{"status": "rejected"}); err != nil {
+		if _, err := suggestions.WhereEq("status", models.CorrectionPending).
+			Update(ctx, db.Values{"status": models.CorrectionRejected}); err != nil {
 			return err
 		}
-		if _, err := db.Table("community.correction_reports").WhereEq("reporter_id", userID).Update(ctx, db.Values{"details": ""}); err != nil {
+		if _, err := db.Table(tables.CorrectionReports).WhereEq("reporter_id", userID).Update(ctx, db.Values{"details": ""}); err != nil {
 			return err
 		}
 
 		// The handle is replaced, not freed: whoever took it next would inherit what mentions it.
 		now := time.Now()
-		_, err = db.Table("community.profiles").WhereEq("user_id", userID).Update(ctx, db.Values{
-			"handle": "deleted_" + strconv.FormatInt(userID, 10), "display_name": "Deleted account", "bio": "",
+		_, err = db.Table(tables.Profiles).WhereEq("user_id", userID).Update(ctx, db.Values{
+			"handle": deletedHandlePrefix + strconv.FormatInt(userID, 10), "display_name": deletedName, "bio": "",
 			"updated_at": now,
 		})
 		if err != nil {
 			return err
 		}
 		_, err = model.Query[models.User]().WhereEq("id", userID).Update(ctx, db.Values{
-			"name": "Deleted account", "email": "deleted-" + strconv.FormatInt(userID, 10) + "@invalid",
-			"email_verified_at": nil, "password": "!", "remember_token": nil, "role": string(models.Learner),
+			"name": deletedName, "email": deletedEmailPrefix + strconv.FormatInt(userID, 10) + deletedEmailDomain,
+			"email_verified_at": nil, "password": unusablePassword, "remember_token": nil, "role": string(models.Learner),
 			"anonymised_at": now, "updated_at": now,
 		})
 		if err != nil {
 			return err
 		}
-		return community.Audit(ctx, userID, "account.delete", "user", userID, nil)
+		return community.Audit(ctx, userID, community.ActionAccountDelete, community.SubjectUser, userID, nil)
 	})
 }

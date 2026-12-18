@@ -8,6 +8,8 @@ import (
 	"slices"
 
 	"go.laravel.com/db"
+
+	"app/database/tables"
 )
 
 // Permissions, as access.permissions lists them: to take part (suggest, vote, make word lists), and to moderate.
@@ -59,14 +61,46 @@ func (e Invalid) Error() string { return e.Field + ": " + e.Message }
 // Missing is the answer for something that is not there, or that the viewer may not know is there.
 func Missing(table string) error { return &db.NotFoundError{Table: table} }
 
+// AuditAction names an act that the audit log records, and AuditSubject the kind of thing it was done to. Callers may
+// pass an untyped constant of their own, so that a module can record the acts it adds.
+type (
+	AuditAction  string
+	AuditSubject string
+)
+
+// The acts and subjects that the community records.
+const (
+	ActionAccountDelete     AuditAction = "account.delete"
+	ActionModerationLift    AuditAction = "moderation.lift"
+	ActionModerationSuspend AuditAction = "moderation.suspend"
+	ActionModerationDismiss AuditAction = "moderation.dismiss"
+	ActionModerationRemove  AuditAction = "moderation.remove"
+
+	SubjectUser       AuditSubject = "user"
+	SubjectDeck       AuditSubject = "deck"
+	SubjectCorrection AuditSubject = "correction"
+)
+
 // Audit records an act that changes what others see or may do.
-func Audit(ctx context.Context, actor int64, action, subject string, id int64, details map[string]any) error {
+func Audit(ctx context.Context, actor int64, action AuditAction, subject AuditSubject, id int64, details map[string]any) error {
 	if details == nil {
 		details = map[string]any{}
 	}
-	return db.Table("moderation.audit_log").Insert(ctx, db.Values{
+	return db.Table(tables.AuditLog).Insert(ctx, db.Values{
 		"actor_id": actor, "action": action, "subject_type": subject, "subject_id": id, "details": db.NewJSON(details),
 	})
+}
+
+// UnknownHandle is shown for the owner or author of something when the account has no profile, such as one that
+// staff created.
+const UnknownHandle = "admin"
+
+// HandleOf is a subquery for the handle of the member whose id is in the given column of the outer query, for a
+// query to select as a column. It aggregates so that a missing profile gives UnknownHandle instead of nothing.
+func HandleOf(userColumn string) *db.Query {
+	return db.Table(tables.Profiles+" as owner").
+		SelectRaw("coalesce(max(owner.handle), ?)", UnknownHandle).
+		WhereColumn("owner.user_id", "=", userColumn)
 }
 
 // PageSize is how many items a list returns at once.

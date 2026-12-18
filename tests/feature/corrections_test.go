@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/database/tables"
 	"app/models"
 	rules "app/modules/community"
 	"app/modules/community/access"
@@ -44,13 +45,13 @@ func join(t *testing.T, client *laraveltest.Client, handle string) (*laraveltest
 	return client.NewBrowser().ActingAs(&user), user.ID
 }
 
-func statusOf(t *testing.T, client *laraveltest.Client, id int64) string {
+func statusOf(t *testing.T, client *laraveltest.Client, id int64) models.CorrectionStatus {
 	t.Helper()
-	found, err := db.Select[struct{ Status string }](client.Context(), "SELECT status FROM community.corrections WHERE id = ?", id)
-	if err != nil || len(found) != 1 {
+	status, err := db.Table(tables.Corrections).WhereEq("id", id).Value[models.CorrectionStatus](client.Context(), "status")
+	if err != nil {
 		t.Fatalf("suggestion %d: %v", id, err)
 	}
-	return found[0].Status
+	return status
 }
 
 func malayOf(t *testing.T, client *laraveltest.Client, entry int64) string {
@@ -71,15 +72,15 @@ func suggest(t *testing.T, client, browser *laraveltest.Client, entry int64, mal
 		"arabic": current.Arabic, "malay": malay, "english": current.English,
 		"word_type": current.WordType, "root": current.Root, "plural": current.Plural, "note": "Checked a book",
 	})
-	found, err := db.Select[struct{ ID int64 }](client.Context(),
-		"SELECT id FROM community.corrections WHERE entry_id = ? AND status = 'pending' ORDER BY id DESC", entry)
+	found, err := db.Table(tables.Corrections).WhereEq("entry_id", entry).WhereEq("status", models.CorrectionPending).
+		OrderByDesc("id").Pluck[int64](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(found) == 0 {
 		return 0
 	}
-	return found[0].ID
+	return found[0]
 }
 
 func vote(browser *laraveltest.Client, id int64, agree bool) *webtest.Response {
@@ -110,7 +111,7 @@ func TestVotesNeverPublish(t *testing.T) {
 	}
 	crowd(t, client, "for", 3*corrections.SupportedAt, id, true)
 
-	if got := statusOf(t, client, id); got != corrections.Pending {
+	if got := statusOf(t, client, id); got != models.CorrectionPending {
 		t.Fatalf("votes decided it: %s", got)
 	}
 	if got := malayOf(t, client, 1); got != before {
@@ -120,14 +121,14 @@ func TestVotesNeverPublish(t *testing.T) {
 
 	approved := adminOf(client).PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", id), map[string]any{})
 	want(t, 200, approved.Status, approved.Body)
-	if statusOf(t, client, id) != corrections.Approved || malayOf(t, client, 1) != "Makna baharu" {
+	if statusOf(t, client, id) != models.CorrectionApproved || malayOf(t, client, 1) != "Makna baharu" {
 		t.Fatalf("not published by the admin: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
 	}
 	contains(t, client.Get("/api/v1/changes?after=0").Body, "Makna baharu")
 
 	undone := adminOf(client).PostJSON(fmt.Sprintf("/community/suggestions/%d/undo", id), map[string]any{})
 	want(t, 200, undone.Status, undone.Body)
-	if statusOf(t, client, id) != corrections.Undone || malayOf(t, client, 1) != before {
+	if statusOf(t, client, id) != models.CorrectionUndone || malayOf(t, client, 1) != before {
 		t.Fatalf("not undone: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
 	}
 }
@@ -142,15 +143,18 @@ func TestTrustedVotesNeverPublish(t *testing.T) {
 	for voter := range corrections.SupportedAt {
 		browser, userID := join(t, client, fmt.Sprintf("trusted_%d", voter))
 		for range 5 { // five approved suggestions make a member trusted
-			if _, err := db.Exec(client.Context(), `INSERT INTO community.corrections (entry_id, author_id, content, previous, status)
-				VALUES (2, ?, '{}', '{}', 'approved')`, userID); err != nil {
+			err := db.Table(tables.Corrections).Insert(client.Context(), db.Values{
+				"entry_id": 2, "author_id": userID, "content": db.NewJSON(map[string]any{}),
+				"previous": db.NewJSON(map[string]any{}), "status": models.CorrectionApproved,
+			})
+			if err != nil {
 				t.Fatal(err)
 			}
 		}
 		vote(browser, id, true)
 	}
 
-	if statusOf(t, client, id) != corrections.Pending || malayOf(t, client, 1) != before {
+	if statusOf(t, client, id) != models.CorrectionPending || malayOf(t, client, 1) != before {
 		t.Fatalf("trusted votes decided: %s, %q", statusOf(t, client, id), malayOf(t, client, 1))
 	}
 }
@@ -172,7 +176,7 @@ func TestOnlyAnAdminDecidesASuggestion(t *testing.T) {
 		refused := moderator.PostJSON(fmt.Sprintf("/community/suggestions/%d/%s", id, action), map[string]any{})
 		want(t, 403, refused.Status, refused.Body)
 	}
-	if statusOf(t, client, id) != corrections.Pending || malayOf(t, client, 1) != before {
+	if statusOf(t, client, id) != models.CorrectionPending || malayOf(t, client, 1) != before {
 		t.Fatalf("decided without an admin: %s", statusOf(t, client, id))
 	}
 }
@@ -187,7 +191,7 @@ func TestVotesOnlyRankWhatWaits(t *testing.T) {
 	crowd(t, client, "liked", 1, liked, true)
 	crowd(t, client, "disliked", -corrections.DisputedAt+1, disliked, false)
 
-	if got := statusOf(t, client, disliked); got != corrections.Pending {
+	if got := statusOf(t, client, disliked); got != models.CorrectionPending {
 		t.Fatalf("votes rejected it: %s", got)
 	}
 	items := list(props(t, client.NewBrowser().Get("/community").Body, "community/Index")["items"])
@@ -197,7 +201,7 @@ func TestVotesOnlyRankWhatWaits(t *testing.T) {
 
 	rejected := adminOf(client).PostJSON(fmt.Sprintf("/community/suggestions/%d/reject", disliked), map[string]any{})
 	want(t, 200, rejected.Status, rejected.Body)
-	if statusOf(t, client, disliked) != corrections.Rejected {
+	if statusOf(t, client, disliked) != models.CorrectionRejected {
 		t.Fatal("the admin could not reject it")
 	}
 }
@@ -226,7 +230,7 @@ func TestAnOutdatedSuggestionIsNotPublished(t *testing.T) {
 	staff.PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", a), map[string]any{})
 	staff.PostJSON(fmt.Sprintf("/community/suggestions/%d/approve", b), map[string]any{})
 
-	if statusOf(t, client, b) != corrections.Outdated || malayOf(t, client, 1) != "Versi pertama" {
+	if statusOf(t, client, b) != models.CorrectionOutdated || malayOf(t, client, 1) != "Versi pertama" {
 		t.Fatalf("%s, %q", statusOf(t, client, b), malayOf(t, client, 1))
 	}
 }

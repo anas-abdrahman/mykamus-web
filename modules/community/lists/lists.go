@@ -10,9 +10,10 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/database/tables"
+	"app/models"
 	"app/modules/community"
 	"app/modules/community/access"
-	"app/modules/community/corrections"
 )
 
 const (
@@ -47,54 +48,62 @@ type List struct {
 
 var codePattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
+// decks starts a read of the lists as "d", with the code that the public link carries in place of the private id.
+func decks() *db.Query {
+	return db.Table(tables.Decks + " as d").SelectRaw("d.public_id::text as code")
+}
+
+// openReports is the open reports of the list that the outer query reads as "d".
+func openReports() *db.Query {
+	return db.Table(tables.DeckReports+" as report").
+		WhereColumn("report.deck_id", "=", "d.id").
+		WhereEq("report.status", models.ReportOpen)
+}
+
 // Find reads the list with this code.
 func Find(ctx context.Context, code string) (List, error) {
-	list, err := head(ctx, code, "")
+	list, err := head(ctx, code, false)
 	if err != nil {
 		return List{}, err
 	}
-	entries, err := db.Select[struct{ EntryID int64 }](ctx,
-		"SELECT entry_id FROM learning.deck_entries WHERE deck_id = ? ORDER BY position", list.ID)
+	list.EntryIDs, err = db.Table(tables.DeckEntries).WhereEq("deck_id", list.ID).OrderBy("position").
+		Pluck[int64](ctx, "entry_id")
 	if err != nil {
 		return List{}, err
-	}
-	list.EntryIDs = make([]int64, len(entries))
-	for i, entry := range entries {
-		list.EntryIDs[i] = entry.EntryID
 	}
 	return list, nil
 }
 
-func head(ctx context.Context, code, lock string) (List, error) {
+// head reads a list without its words. Locked, it is held until the transaction ends.
+func head(ctx context.Context, code string, locked bool) (List, error) {
 	if !codePattern.MatchString(code) {
-		return List{}, community.Missing("learning.decks")
+		return List{}, community.Missing(tables.Decks)
 	}
-	found, err := db.Select[List](ctx, `SELECT d.id, d.owner_id, d.public_id::text AS code, coalesce(p.handle, 'admin') AS owner,
-d.title, d.description, d.hidden FROM learning.decks d LEFT JOIN community.profiles p ON p.user_id = d.owner_id
-WHERE d.public_id = ?::uuid `+lock, code)
-	if err != nil {
-		return List{}, err
+	query := decks().
+		Select("d.id", "d.owner_id", "d.title", "d.description", "d.hidden").
+		SelectSub(community.HandleOf("d.owner_id"), "owner").
+		WhereEq("d.public_id", code)
+	if locked {
+		query = query.LockForUpdate()
 	}
-	if len(found) == 0 {
-		return List{}, community.Missing("learning.decks")
-	}
-	return found[0], nil
+	return query.First[List](ctx)
 }
 
-const summaries = `SELECT d.public_id::text AS code, d.title, d.hidden,
-(SELECT count(*) FROM learning.deck_entries e WHERE e.deck_id = d.id) AS words,
-coalesce((SELECT string_agg(r.reason, ', ' ORDER BY r.id) FROM community.deck_reports r
-    WHERE r.deck_id = d.id AND r.status = 'open'), '') AS reports
-FROM learning.decks d `
+// summaries starts a read of lists for a summary, newest first.
+func summaries() *db.Query {
+	words := db.Table(tables.DeckEntries+" as entry").SelectRaw("count(*)").WhereColumn("entry.deck_id", "=", "d.id")
+	return decks().Select("d.title", "d.hidden").SelectSub(words, "words").OrderByDesc("d.id")
+}
 
-// Mine returns the member's lists, newest first.
+// withReasons adds the reasons of the open reports to a summary, for staff.
+func withReasons(query *db.Query) *db.Query {
+	reasons := openReports().SelectRaw("coalesce(string_agg(report.reason, ', ' ORDER BY report.id), '')")
+	return query.SelectSub(reasons, "reports")
+}
+
+// Mine returns the member's lists, newest first. Who said what about a list is for staff, so no reasons come with it.
 func Mine(ctx context.Context, userID int64) ([]Summary, error) {
-	found, err := db.Select[Summary](ctx, summaries+"WHERE d.owner_id = ? ORDER BY d.id DESC", userID)
-	for i := range found {
-		// Who said what about a list is for staff.
-		found[i].Reports = ""
-	}
-	return found, err
+	return summaries().WhereEq("d.owner_id", userID).Get[Summary](ctx)
 }
 
 // Reported returns the lists with open reports, for staff.
@@ -102,8 +111,7 @@ func Reported(ctx context.Context, viewer community.Viewer) ([]Summary, error) {
 	if err := viewer.May(community.Moderate); err != nil {
 		return nil, err
 	}
-	return db.Select[Summary](ctx, summaries+`WHERE EXISTS (SELECT 1 FROM community.deck_reports r
-    WHERE r.deck_id = d.id AND r.status = 'open') ORDER BY d.id DESC LIMIT ?`, community.PageSize)
+	return withReasons(summaries()).WhereExists(openReports()).Limit(community.PageSize).Get[Summary](ctx)
 }
 
 // Create starts an empty list and returns its code.
@@ -115,19 +123,21 @@ func Create(ctx context.Context, viewer community.Viewer, title, description str
 	if err := access.MayTakePart(ctx, viewer); err != nil {
 		return "", err
 	}
-	mine, err := Mine(ctx, viewer.ID)
+	kept, err := db.Table(tables.Decks).WhereEq("owner_id", viewer.ID).Count(ctx)
 	if err != nil {
 		return "", err
 	}
-	if len(mine) >= MostLists {
+	if kept >= MostLists {
 		return "", community.Invalid{Field: "title", Message: "You have the most lists one account can keep."}
 	}
-	made, err := db.Select[struct{ Code string }](ctx, `INSERT INTO learning.decks (owner_id, title, description, is_shared)
-VALUES (?, ?, ?, true) RETURNING public_id::text AS code`, viewer.ID, title, description)
+	id, err := db.Table(tables.Decks).InsertGetID(ctx, db.Values{
+		"owner_id": viewer.ID, "title": title, "description": description, "is_shared": true,
+	})
 	if err != nil {
 		return "", err
 	}
-	return made[0].Code, nil
+	made, err := decks().WhereEq("d.id", id).First[struct{ Code string }](ctx)
+	return made.Code, err
 }
 
 func checked(title, description string) (string, string, error) {
@@ -137,6 +147,9 @@ func checked(title, description string) (string, string, error) {
 	}
 	return title, description, nil
 }
+
+// deck is one list for a change, whatever the change is.
+func deck(listID int64) *db.Query { return db.Table(tables.Decks).WhereEq("id", listID) }
 
 // Rename changes what a list is called.
 func Rename(ctx context.Context, viewer community.Viewer, code, title, description string) error {
@@ -148,7 +161,7 @@ func Rename(ctx context.Context, viewer community.Viewer, code, title, descripti
 		return err
 	}
 	return own(ctx, viewer, code, func(ctx context.Context, list List) error {
-		_, err := db.Exec(ctx, "UPDATE learning.decks SET title = ?, description = ? WHERE id = ?", title, description, list.ID)
+		_, err := deck(list.ID).Update(ctx, db.Values{"title": title, "description": description})
 		return err
 	})
 }
@@ -169,16 +182,22 @@ func Add(ctx context.Context, viewer community.Viewer, code string, entryID int6
 		if len(current.EntryIDs) >= MostWords {
 			return community.Invalid{Field: "entry_id", Message: "This list is full."}
 		}
-		_, err = db.Exec(ctx, `INSERT INTO learning.deck_entries (deck_id, entry_id, position)
-SELECT ?, ?, coalesce(max(position) + 1, 0) FROM learning.deck_entries WHERE deck_id = ?`, list.ID, entryID, list.ID)
-		return err
+		last, err := db.Table(tables.DeckEntries).WhereEq("deck_id", list.ID).Max[*int64](ctx, "position")
+		if err != nil {
+			return err
+		}
+		next := int64(0)
+		if last != nil {
+			next = *last + 1
+		}
+		return db.Table(tables.DeckEntries).Insert(ctx, db.Values{"deck_id": list.ID, "entry_id": entryID, "position": next})
 	})
 }
 
 // Drop takes a word off a list.
 func Drop(ctx context.Context, viewer community.Viewer, code string, entryID int64) error {
 	return own(ctx, viewer, code, func(ctx context.Context, list List) error {
-		_, err := db.Exec(ctx, "DELETE FROM learning.deck_entries WHERE deck_id = ? AND entry_id = ?", list.ID, entryID)
+		_, err := db.Table(tables.DeckEntries).WhereEq("deck_id", list.ID).WhereEq("entry_id", entryID).Delete(ctx)
 		return err
 	})
 }
@@ -186,7 +205,7 @@ func Drop(ctx context.Context, viewer community.Viewer, code string, entryID int
 // Delete removes a list and its link for good.
 func Delete(ctx context.Context, viewer community.Viewer, code string) error {
 	return own(ctx, viewer, code, func(ctx context.Context, list List) error {
-		_, err := db.Exec(ctx, "DELETE FROM learning.decks WHERE id = ?", list.ID)
+		_, err := deck(list.ID).Delete(ctx)
 		return err
 	})
 }
@@ -197,12 +216,12 @@ func own(ctx context.Context, viewer community.Viewer, code string, change func(
 		return community.ErrSignIn
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		list, err := head(ctx, code, "FOR UPDATE OF d")
+		list, err := head(ctx, code, true)
 		if err != nil {
 			return err
 		}
 		if list.OwnerID != viewer.ID {
-			return community.Missing("learning.decks")
+			return community.Missing(tables.Decks)
 		}
 		return change(ctx, list)
 	})
@@ -210,44 +229,47 @@ func own(ctx context.Context, viewer community.Viewer, code string, change func(
 
 // Report tells staff that something is wrong with a list. Nothing about the visitor is stored, so reports alone never
 // hide a list: a person decides.
-func Report(ctx context.Context, code, reason string) error {
-	if !slices.Contains(corrections.Reasons, reason) {
+func Report(ctx context.Context, code string, reason models.ReportReason) error {
+	if !slices.Contains(models.ReportReasons(), reason) {
 		return community.Invalid{Field: "reason", Message: "Choose a reason."}
 	}
-	list, err := head(ctx, code, "")
+	list, err := head(ctx, code, false)
 	if err != nil {
 		return err
 	}
-	_, err = db.Exec(ctx, `INSERT INTO community.deck_reports (deck_id, reason) SELECT ?, ?
-WHERE (SELECT count(*) FROM community.deck_reports WHERE deck_id = ? AND status = 'open') < ?`, list.ID, reason, list.ID, mostReports)
-	return err
+	open, err := db.Table(tables.DeckReports).WhereEq("deck_id", list.ID).WhereEq("status", models.ReportOpen).Count(ctx)
+	if err != nil || open >= mostReports {
+		return err
+	}
+	return db.Table(tables.DeckReports).Insert(ctx, db.Values{"deck_id": list.ID, "reason": reason})
 }
 
 // Keep closes the reports of a list and shows it; Remove closes them and hides it from everyone but its owner.
 func Keep(ctx context.Context, viewer community.Viewer, code string) error {
-	return decide(ctx, viewer, code, false, "moderation.dismiss")
+	return decide(ctx, viewer, code, false, community.ActionModerationDismiss)
 }
 
 // Remove hides a list.
 func Remove(ctx context.Context, viewer community.Viewer, code string) error {
-	return decide(ctx, viewer, code, true, "moderation.remove")
+	return decide(ctx, viewer, code, true, community.ActionModerationRemove)
 }
 
-func decide(ctx context.Context, viewer community.Viewer, code string, hidden bool, action string) error {
+func decide(ctx context.Context, viewer community.Viewer, code string, hidden bool, action community.AuditAction) error {
 	if err := viewer.May(community.Moderate); err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		list, err := head(ctx, code, "FOR UPDATE OF d")
+		list, err := head(ctx, code, true)
 		if err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, "UPDATE learning.decks SET hidden = ? WHERE id = ?", hidden, list.ID); err != nil {
+		if _, err := deck(list.ID).Update(ctx, db.Values{"hidden": hidden}); err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, "UPDATE community.deck_reports SET status = 'closed' WHERE deck_id = ?", list.ID); err != nil {
+		_, err = db.Table(tables.DeckReports).WhereEq("deck_id", list.ID).Update(ctx, db.Values{"status": models.ReportClosed})
+		if err != nil {
 			return err
 		}
-		return community.Audit(ctx, viewer.ID, action, "deck", list.ID, nil)
+		return community.Audit(ctx, viewer.ID, action, community.SubjectDeck, list.ID, nil)
 	})
 }

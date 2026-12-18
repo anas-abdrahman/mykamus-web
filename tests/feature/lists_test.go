@@ -7,6 +7,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/database/tables"
+	"app/models"
 	rules "app/modules/community"
 	"app/modules/community/access"
 	"app/modules/community/lists"
@@ -33,13 +35,13 @@ func wordsOn(t *testing.T, client *laraveltest.Client, code string) []int64 {
 	return list.EntryIDs
 }
 
-func rowCount(t *testing.T, client *laraveltest.Client, query string) int {
+func rowCount(t *testing.T, client *laraveltest.Client, table string) int {
 	t.Helper()
-	found, err := db.Select[struct{ Total int }](client.Context(), query)
+	total, err := db.Table(table).Count(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return found[0].Total
+	return total
 }
 
 // A user fills a list, anyone reads it from the link without an account, and nobody else can change it.
@@ -89,7 +91,7 @@ func TestAReportedListIsRemovedByStaffOnly(t *testing.T) {
 	maker, owner := join(t, client, "pemilik")
 	code := makeList(t, client, maker, owner)
 
-	response := client.NewBrowser().PostJSON("/list/"+code+"/report", map[string]any{"reason": "spam"})
+	response := client.NewBrowser().PostJSON("/list/"+code+"/report", map[string]any{"reason": string(models.ReasonSpam)})
 	want(t, 201, response.Status, response.Body)
 	// A report alone hides nothing, and the owner is not a moderator.
 	maker.PostJSON("/community/lists/"+code+"/remove", nil)
@@ -98,7 +100,7 @@ func TestAReportedListIsRemovedByStaffOnly(t *testing.T) {
 
 	staff := rules.Viewer{ID: owner, Permissions: []string{rules.Moderate}}
 	found, err := lists.Reported(client.Context(), staff)
-	if err != nil || len(found) != 1 || found[0].Reports != "spam" {
+	if err != nil || len(found) != 1 || found[0].Reports != string(models.ReasonSpam) {
 		t.Fatalf("reported: %v %v", found, err)
 	}
 	if err := lists.Remove(client.Context(), staff, code); err != nil {
@@ -117,7 +119,7 @@ func TestListsNeedTheTermsAndGoWithTheAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.NewBrowser().ActingAs(&user).PostJSON("/community/lists", map[string]any{"title": "Too soon"})
-	if total := rowCount(t, client, "SELECT count(*) AS total FROM learning.decks"); total != 0 {
+	if total := rowCount(t, client, tables.Decks); total != 0 {
 		t.Fatalf("a list was made before agreeing to the terms: %d", total)
 	}
 
@@ -127,7 +129,7 @@ func TestListsNeedTheTermsAndGoWithTheAccount(t *testing.T) {
 	if err := access.Delete(client.Context(), owner); err != nil {
 		t.Fatal(err)
 	}
-	if total := rowCount(t, client, "SELECT count(*) AS total FROM learning.decks"); total != 0 {
+	if total := rowCount(t, client, tables.Decks); total != 0 {
 		t.Fatalf("lists left after deleting the account: %d", total)
 	}
 }
@@ -170,7 +172,7 @@ func TestWordListsOpenWithoutTheCommunity(t *testing.T) {
 		response := maker.PostJSON(path, map[string]any{"arabic": "x", "agree": true})
 		want(t, 404, response.Status, path)
 	}
-	if total := rowCount(t, client, "SELECT count(*) AS total FROM community.corrections"); total != 0 {
+	if total := rowCount(t, client, tables.Corrections); total != 0 {
 		t.Fatalf("a suggestion was made while the community is closed: %d", total)
 	}
 	response = client.Get("/api/v1/words/1/related")
