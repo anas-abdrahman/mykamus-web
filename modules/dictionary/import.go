@@ -11,7 +11,6 @@ import (
 
 	"go.laravel.com/db"
 
-	"app/database/repository"
 	"app/models"
 )
 
@@ -88,7 +87,7 @@ func ReadSeeds(path string) ([]Seed, error) {
 // Import fills an empty database from a seed file. It returns how many words were added: none when there are words
 // already.
 func Import(ctx context.Context, path string) (int, error) {
-	exists, err := repository.Queries(ctx).AnyEntry(ctx)
+	exists, err := entries().Exists(ctx)
 	if err != nil || exists {
 		return 0, err
 	}
@@ -103,7 +102,9 @@ func Import(ctx context.Context, path string) (int, error) {
 				return err
 			}
 		}
-		return repository.Queries(ctx).ContinueEntryIDs(ctx)
+		// The entries brought their own ids, so new ones are numbered after the last.
+		_, err := db.Exec(ctx, "SELECT setval(pg_get_serial_sequence('lexicon.entries', 'id'), (SELECT max(id) FROM lexicon.entries))")
+		return err
 	})
 	if err != nil {
 		return 0, fmt.Errorf("import %s: %w", path, err)
@@ -111,57 +112,43 @@ func Import(ctx context.Context, path string) (int, error) {
 	return len(seeds), nil
 }
 
-type entryRow struct {
-	ID int64 `json:"id"`
-}
+// insertBatch is how many entries are read into one batch of an import.
+const insertBatch = 5000
 
-type formRow struct {
-	EntryID  int64  `json:"entry_id"`
-	Language string `json:"language_code"`
-	Script   string `json:"script_code"`
-	Kind     string `json:"kind"`
-	Position int    `json:"position"`
-	Text     string `json:"text"`
-}
-
-type translationRow struct {
-	EntryID  int64  `json:"entry_id"`
-	Language string `json:"language_code"`
-	Sense    int    `json:"sense_group"`
-	Position int    `json:"position"`
-	Text     string `json:"text"`
-}
+// rowsPerInsert keeps each statement well under PostgreSQL's limit of 65,535 parameters.
+const rowsPerInsert = 2000
 
 func importBatch(ctx context.Context, seeds []Seed) error {
-	var entries []entryRow
-	var forms []formRow
-	var translations []translationRow
+	var entryRows, formRows, translationRows []db.Values
 	for _, seed := range seeds {
-		entries = append(entries, entryRow{seed.ID})
+		entryRows = append(entryRows, db.Values{"id": seed.ID})
 		terms := seed.terms()
 		if seed.Spelling != "" {
 			terms = append(terms, models.Term{EntryID: seed.ID, Language: string(Arabic), Kind: models.Spelling, Text: seed.Spelling})
 		}
 		for _, term := range terms {
 			if term.Kind == models.Meaning {
-				translations = append(translations, translationRow{seed.ID, term.Language, term.Sense, term.Position, term.Text})
+				translationRows = append(translationRows, db.Values{
+					"entry_id": seed.ID, "language_code": term.Language, "sense_group": term.Sense,
+					"position": term.Position, "text": term.Text,
+				})
 			} else {
-				forms = append(forms, formRow{seed.ID, term.Language, scripts[Language(term.Language)], string(term.Kind), term.Position, term.Text})
+				formRows = append(formRows, db.Values{
+					"entry_id": seed.ID, "language_code": term.Language, "script_code": scripts[Language(term.Language)],
+					"kind": string(term.Kind), "position": term.Position, "text": term.Text,
+				})
 			}
 		}
 	}
 
-	q := repository.Queries(ctx)
-	for _, insert := range []struct {
-		rows  any
-		query func(context.Context, json.RawMessage) error
-	}{{entries, q.ImportEntries}, {forms, q.ImportForms}, {translations, q.ImportTranslations}} {
-		encoded, err := asRows(insert.rows)
-		if err != nil {
-			return err
-		}
-		if err := insert.query(ctx, encoded); err != nil {
-			return err
+	for _, table := range []struct {
+		name string
+		rows []db.Values
+	}{{"lexicon.entries", entryRows}, {"lexicon.forms", formRows}, {"translation.translations", translationRows}} {
+		for chunk := range slices.Chunk(table.rows, rowsPerInsert) {
+			if err := db.Table(table.name).Insert(ctx, chunk...); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

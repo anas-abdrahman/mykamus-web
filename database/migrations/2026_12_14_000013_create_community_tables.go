@@ -82,6 +82,7 @@ func createCorrectionsTable(ctx context.Context) error {
 
 		table.Index("status", "id").Name("corrections_listing")
 		table.Index("author_id", "status").Name("corrections_author")
+		table.Index("entry_id", "status").Name("corrections_entry")
 		table.Check("corrections_content_check", "jsonb_typeof(content) = 'object'")
 		table.Check("corrections_previous_check", "jsonb_typeof(previous) = 'object'")
 		table.Check("corrections_note_check", "char_length(note) <= 500")

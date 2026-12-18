@@ -10,7 +10,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"app/database/repository"
 	"app/models"
 	"app/modules/community"
 	"app/modules/integrations/firebase"
@@ -92,10 +91,9 @@ func freeHandle(ctx context.Context, name string) (string, error) {
 		base = "member"
 	}
 
-	q := repository.Queries(ctx)
 	handle := base
 	for range 20 {
-		taken, err := q.HandleTaken(ctx, handle)
+		taken, err := handleTaken(ctx, handle)
 		if err != nil || !taken {
 			return handle, err
 		}

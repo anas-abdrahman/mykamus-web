@@ -15,7 +15,7 @@ the product gets a folder there, never at the root.
 | `routes` | Which address reaches which handler. Public pages have no session or cookies |
 | `handlers` | HTTP only, one package per resource with `Index`, `Show`, `Store`, `Update`, `Destroy` |
 | `policies` | Who may use a route; the rules themselves are also checked in `modules/community` |
-| `models`, `database` | Data and migrations. Never edit a migration that has been deployed. `database/repository` is the way to the sqlc queries |
+| `models`, `database` | Data, migrations, seeders and factories. Never edit a migration that has been deployed. Queries use the query builder in the module that owns the table |
 | `modules/dictionary` | Reading and writing entries, search, import |
 | `modules/dictionary/editorial` | The life of a change: draft, review, publish (business rules) |
 | `modules/dictionary/relations`, `modules/dictionary/ogimage` | Verified word relations; the share pictures |

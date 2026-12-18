@@ -13,8 +13,6 @@ import (
 
 	"go.laravel.com/model"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/models"
 	"app/modules/dictionary"
 	"app/services"
@@ -172,12 +170,13 @@ func draftForReview(ctx context.Context, admin models.User, files []string) (int
 		if want.Review == "" {
 			continue
 		}
-		asked, err := repository.Queries(ctx).ListEntryRevisions(ctx, want.ID)
+		asked, err := EntryRevisions(ctx, want.ID)
 		if err != nil {
 			return 0, fmt.Errorf("entry %d: %w", want.ID, err)
 		}
-		if slices.ContainsFunc(asked, func(revision queries.KnowledgeRevision) bool {
-			return revision.Status != string(models.Published) || strings.HasPrefix(revision.Note.String, pendingReview)
+		if slices.ContainsFunc(asked, func(revision models.EntryRevision) bool {
+			return revision.Status != models.Published ||
+				revision.Note != nil && strings.HasPrefix(*revision.Note, pendingReview)
 		}) {
 			continue
 		}

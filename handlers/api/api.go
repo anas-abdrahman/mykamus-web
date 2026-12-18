@@ -13,10 +13,9 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/web"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/handlers/words"
 	"app/modules/dictionary"
+	"app/modules/dictionary/editorial"
 	"app/modules/linguistics/arabic/wordforms"
 	"app/services"
 )
@@ -412,11 +411,7 @@ func Stats(r *web.Request) *web.Response {
 // current.
 func Changes(r *web.Request) *web.Response {
 	after, _ := dictionary.Number(r.URL.Query().Get("after"))
-	rows, err := repository.Queries(r).ListChanges(r, queries.ListChangesParams{After: after, Most: changesPerPage + 1})
-	if err != nil {
-		return web.Fail(err)
-	}
-	revisions, err := repository.Revisions(rows)
+	revisions, err := editorial.Changes(r, after, changesPerPage+1)
 	if err != nil {
 		return web.Fail(err)
 	}

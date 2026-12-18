@@ -13,7 +13,6 @@ import (
 
 	"go.laravel.com/db"
 
-	"app/database/repository"
 	"app/models"
 	"app/modules/community"
 	"app/modules/community/access"
@@ -207,8 +206,8 @@ func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := repository.Queries(ctx).LockEntry(ctx, entryID); err != nil {
-			return repository.Found(err, "lexicon.entries")
+		if err := dictionary.LockEntry(ctx, entryID); err != nil {
+			return err
 		}
 		if locked, err := Locked(ctx, entryID); err != nil || locked {
 			if err != nil {
@@ -367,7 +366,7 @@ func Lock(ctx context.Context, staff models.User, entryID int64, locked bool) er
 func change(ctx context.Context, work func(context.Context) (published bool, err error)) error {
 	var published bool
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if err := repository.Queries(ctx).LockPublishing(ctx); err != nil {
+		if err := editorial.LockPublishing(ctx); err != nil {
 			return err
 		}
 		var err error
@@ -399,7 +398,7 @@ func decide(ctx context.Context, id int64, work func(context.Context, Correction
 
 // unchanged reports whether a word still reads as given.
 func unchanged(ctx context.Context, entryID int64, content models.Content) (bool, error) {
-	if _, err := repository.Queries(ctx).LockEntry(ctx, entryID); err != nil {
+	if err := dictionary.LockEntry(ctx, entryID); err != nil {
 		return false, err
 	}
 	record, err := dictionary.Read(ctx, entryID)

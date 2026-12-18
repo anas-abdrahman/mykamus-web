@@ -2,98 +2,175 @@ package dictionary
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"time"
 
 	"go.laravel.com/db"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/models"
 )
 
 // The script of each language's terms.
 var scripts = map[Language]string{Arabic: "Arab", Malay: "Latn", English: "Latn"}
 
+// entryRow is an entry as it is read, with the letters of its root when it has one.
+type entryRow struct {
+	ID               int64
+	PartOfSpeechCode *string
+	Hidden           bool
+	Root             *string
+}
+
+// formRow is one Arabic form of an entry.
+type formRow struct {
+	EntryID  int64
+	Kind     string
+	Position int
+	Text     string
+}
+
+// translationRow is one meaning of an entry.
+type translationRow struct {
+	EntryID      int64
+	LanguageCode string
+	SenseGroup   int
+	Position     int
+	Text         string
+}
+
+// exampleTextRow is one language of an example; an example's languages come one to a row.
+type exampleTextRow struct {
+	EntryID      int64
+	ID           int64
+	LanguageCode string
+	Text         string
+}
+
+func entries() *db.Query { return db.Table("lexicon.entries") }
+
+func forms() *db.Query {
+	return db.Table("lexicon.forms").Select("entry_id", "kind", "position", "text")
+}
+
+func translations() *db.Query {
+	return db.Table("translation.translations").Select("entry_id", "language_code", "sense_group", "position", "text")
+}
+
+func exampleTexts() *db.Query {
+	return db.Table("corpus.examples as example").
+		Join("corpus.example_texts as text", "text.example_id", "=", "example.id").
+		Select("example.entry_id", "example.id", "text.language_code", "text.text")
+}
+
+// LockEntry holds an entry until the transaction ends, so that one change of it waits for another.
+func LockEntry(ctx context.Context, id int64) error {
+	_, err := entries().WhereEq("id", id).LockForUpdate().Value[int64](ctx, "id")
+	return err
+}
+
+// CreateHiddenEntry starts an entry under the next free id. Visitors see nothing of it until it is published.
+func CreateHiddenEntry(ctx context.Context) (int64, error) {
+	return entries().InsertGetID(ctx, db.Values{"hidden": true})
+}
+
+// DeleteEntry removes an entry and everything that belongs to it.
+func DeleteEntry(ctx context.Context, id int64) error {
+	_, err := entries().WhereEq("id", id).Delete(ctx)
+	return err
+}
+
 // Read returns one entry with everything that belongs to it, including a hidden one.
 func Read(ctx context.Context, id int64) (Record, error) {
-	q := repository.Queries(ctx)
-	row, err := q.GetEntry(ctx, id)
+	entry, err := entries().Select("id", "part_of_speech_code", "hidden").WhereEq("id", id).First[entryRow](ctx)
 	if err != nil {
-		return Record{}, repository.Found(err, "lexicon.entries")
+		return Record{}, err
 	}
-	record := Record{Entry: models.Entry{ID: row.ID, WordType: row.PartOfSpeechCode.String, Hidden: row.Hidden}}
+	record := Record{Entry: models.Entry{ID: entry.ID, WordType: text(entry.PartOfSpeechCode), Hidden: entry.Hidden}}
 
-	forms, err := q.ListEntryForms(ctx, id)
+	formRows, err := forms().WhereEq("entry_id", id).OrderBy("position").Get[formRow](ctx)
 	if err != nil {
 		return Record{}, fmt.Errorf("read the forms of entry %d: %w", id, err)
 	}
-	for _, form := range forms {
-		record.addForm(queries.ListFormsRow(form))
+	for _, form := range formRows {
+		record.addForm(form)
 	}
-	translations, err := q.ListEntryTranslations(ctx, id)
+	translationRows, err := translations().WhereEq("entry_id", id).OrderBy("language_code").OrderBy("position").
+		Get[translationRow](ctx)
 	if err != nil {
 		return Record{}, fmt.Errorf("read the translations of entry %d: %w", id, err)
 	}
-	for _, translation := range translations {
-		record.addTranslation(queries.ListTranslationsRow(translation))
+	for _, translation := range translationRows {
+		record.addTranslation(translation)
 	}
-	texts, err := q.ListEntryExampleTexts(ctx, id)
+	textRows, err := exampleTexts().WhereEq("example.entry_id", id).OrderBy("example.position").Get[exampleTextRow](ctx)
 	if err != nil {
 		return Record{}, fmt.Errorf("read the examples of entry %d: %w", id, err)
 	}
 	examples := exampleList{}
-	for _, text := range texts {
-		examples.add(text.ID, text.LanguageCode, text.Text)
+	for _, row := range textRows {
+		examples.add(row.ID, row.LanguageCode, row.Text)
 	}
 	record.Examples = examples.examples
 
-	// Only an entry that has a root has a row to find.
-	if root, err := q.GetEntryRoot(ctx, id); err == nil {
-		record.Entry.Root = root
+	roots, err := db.Table("morphology.entry_morphology as morphology").
+		Join("morphology.roots as root", "root.id", "=", "morphology.root_id").
+		WhereEq("morphology.entry_id", id).
+		Pluck[string](ctx, "root.letters")
+	if err != nil {
+		return Record{}, fmt.Errorf("read the root of entry %d: %w", id, err)
+	}
+	if len(roots) > 0 {
+		record.Entry.Root = roots[0]
 	}
 	return record, nil
 }
 
 // ReadAll returns every visible entry, ordered by id.
 func ReadAll(ctx context.Context) ([]Record, error) {
-	q := repository.Queries(ctx)
-	entries, err := q.ListVisibleEntries(ctx)
+	entryRows, err := db.Table("lexicon.entries as entry").
+		LeftJoin("morphology.entry_morphology as morphology", "morphology.entry_id", "=", "entry.id").
+		LeftJoin("morphology.roots as root", "root.id", "=", "morphology.root_id").
+		Select("entry.id", "entry.part_of_speech_code", "entry.hidden", "root.letters as root").
+		WhereEq("entry.hidden", false).
+		OrderBy("entry.id").
+		Get[entryRow](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the entries: %w", err)
 	}
-	forms, err := q.ListForms(ctx)
+	formRows, err := forms().OrderBy("entry_id").OrderBy("position").Get[formRow](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the forms: %w", err)
 	}
-	translations, err := q.ListTranslations(ctx)
+	translationRows, err := translations().OrderBy("entry_id").OrderBy("language_code").OrderBy("position").
+		Get[translationRow](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the translations: %w", err)
 	}
-	texts, err := q.ListExampleTexts(ctx)
+	textRows, err := exampleTexts().WhereNotNull("example.entry_id").OrderBy("example.entry_id").
+		OrderBy("example.position").Get[exampleTextRow](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the examples: %w", err)
 	}
 
 	// All four lists are ordered by entry, so one walk through each puts them together.
-	records := make([]Record, len(entries))
-	form, translation, text := 0, 0, 0
-	for i, entry := range entries {
-		record := &records[i]
-		record.Entry = models.Entry{ID: entry.ID, WordType: entry.PartOfSpeechCode.String, Root: entry.Root.String}
+	records := make([]Record, len(entryRows))
+	form, translation, example := 0, 0, 0
+	for index, entry := range entryRows {
+		record := &records[index]
+		record.Entry = models.Entry{ID: entry.ID, WordType: text(entry.PartOfSpeechCode), Root: text(entry.Root)}
 
-		var own []queries.ListFormsRow
-		own, form = run(forms, form, entry.ID, func(f queries.ListFormsRow) int64 { return f.EntryID })
+		var own []formRow
+		own, form = run(formRows, form, entry.ID, func(row formRow) int64 { return row.EntryID })
 		for _, row := range own {
 			record.addForm(row)
 		}
-		var meanings []queries.ListTranslationsRow
-		meanings, translation = run(translations, translation, entry.ID, func(t queries.ListTranslationsRow) int64 { return t.EntryID })
+		var meanings []translationRow
+		meanings, translation = run(translationRows, translation, entry.ID, func(row translationRow) int64 { return row.EntryID })
 		for _, row := range meanings {
 			record.addTranslation(row)
 		}
-		var sentences []queries.ListExampleTextsRow
-		sentences, text = run(texts, text, entry.ID, func(t queries.ListExampleTextsRow) int64 { return t.EntryID.Int64 })
+		var sentences []exampleTextRow
+		sentences, example = run(textRows, example, entry.ID, func(row exampleTextRow) int64 { return row.EntryID })
 		examples := exampleList{}
 		for _, row := range sentences {
 			examples.add(row.ID, row.LanguageCode, row.Text)
@@ -103,21 +180,37 @@ func ReadAll(ctx context.Context) ([]Record, error) {
 	return records, nil
 }
 
-func (r *Record) addForm(row queries.ListFormsRow) {
+// text is the value of a column that may be NULL, empty when it is.
+func text(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+// orNull is a value to write to a column that holds NULL rather than an empty text.
+func orNull(value string) any {
+	if value == "" {
+		return nil
+	}
+	return value
+}
+
+func (r *Record) addForm(row formRow) {
 	kind := models.TermKind(row.Kind)
 	if kind == models.Spelling {
 		r.Entry.Spelling = row.Text
 		return
 	}
 	r.Terms = append(r.Terms, models.Term{
-		EntryID: row.EntryID, Language: string(Arabic), Kind: kind, Position: int(row.Position), Text: row.Text,
+		EntryID: row.EntryID, Language: string(Arabic), Kind: kind, Position: row.Position, Text: row.Text,
 	})
 }
 
-func (r *Record) addTranslation(row queries.ListTranslationsRow) {
+func (r *Record) addTranslation(row translationRow) {
 	r.Terms = append(r.Terms, models.Term{
 		EntryID: row.EntryID, Language: row.LanguageCode, Kind: models.Meaning,
-		Sense: int(row.SenseGroup), Position: int(row.Position), Text: row.Text,
+		Sense: row.SenseGroup, Position: row.Position, Text: row.Text,
 	})
 }
 
@@ -159,11 +252,9 @@ func run[T any](rows []T, from int, id int64, entryOf func(T) int64) ([]T, int) 
 // Write makes an entry hold what the content says. Rows are updated in place, so whatever refers to them stays
 // attached. Call it inside a transaction.
 func Write(ctx context.Context, record Record, content models.Content) error {
-	q := repository.Queries(ctx)
 	id := record.Entry.ID
-
-	err := q.UpdateEntry(ctx, queries.UpdateEntryParams{
-		ID: id, PartOfSpeechCode: repository.Text(content.WordType), Hidden: content.Hidden,
+	_, err := entries().WhereEq("id", id).Update(ctx, db.Values{
+		"part_of_speech_code": orNull(content.WordType), "hidden": content.Hidden, "updated_at": time.Now(),
 	})
 	if err != nil {
 		return fmt.Errorf("save entry %d: %w", id, err)
@@ -195,29 +286,28 @@ type place struct {
 }
 
 func writeTerms(ctx context.Context, id int64, spelling string, content models.Content) error {
-	q := repository.Queries(ctx)
 	terms := Terms(id, content)
 	if spelling != "" {
 		terms = append(terms, models.Term{EntryID: id, Language: string(Arabic), Kind: models.Spelling, Text: spelling})
 	}
 
 	// The position after the last one written in each list; what is left beyond it is removed.
-	end := map[place]int16{}
+	end := map[place]int{}
 	for _, term := range terms {
 		language := Language(term.Language)
-		position := int16(term.Position)
-		end[place{language, term.Kind}] = position + 1
+		end[place{language, term.Kind}] = term.Position + 1
 
 		var err error
 		if term.Kind == models.Meaning {
-			err = q.UpsertTranslation(ctx, queries.UpsertTranslationParams{
-				EntryID: id, LanguageCode: term.Language, SenseGroup: int16(term.Sense), Position: position, Text: term.Text,
-			})
+			_, err = db.Table("translation.translations").Upsert(ctx, []db.Values{{
+				"entry_id": id, "language_code": term.Language, "sense_group": term.Sense, "position": term.Position,
+				"text": term.Text,
+			}}, []string{"entry_id", "language_code", "position"}, []string{"text", "sense_group"})
 		} else {
-			err = q.UpsertForm(ctx, queries.UpsertFormParams{
-				EntryID: id, LanguageCode: term.Language, ScriptCode: scripts[language], Kind: string(term.Kind),
-				Position: position, Text: term.Text,
-			})
+			_, err = db.Table("lexicon.forms").Upsert(ctx, []db.Values{{
+				"entry_id": id, "language_code": term.Language, "script_code": scripts[language], "kind": string(term.Kind),
+				"position": term.Position, "text": term.Text,
+			}}, []string{"entry_id", "kind", "position"}, []string{"text"})
 		}
 		if err != nil {
 			return err
@@ -225,17 +315,15 @@ func writeTerms(ctx context.Context, id int64, spelling string, content models.C
 	}
 
 	for _, kind := range []models.TermKind{models.Headword, models.Related, models.Plural, models.Spelling} {
-		err := q.DeleteFormsFrom(ctx, queries.DeleteFormsFromParams{
-			EntryID: id, Kind: string(kind), Position: end[place{Arabic, kind}],
-		})
+		_, err := db.Table("lexicon.forms").WhereEq("entry_id", id).WhereEq("kind", string(kind)).
+			WhereGe("position", end[place{Arabic, kind}]).Delete(ctx)
 		if err != nil {
 			return err
 		}
 	}
 	for _, language := range []Language{Malay, English} {
-		err := q.DeleteTranslationsFrom(ctx, queries.DeleteTranslationsFromParams{
-			EntryID: id, LanguageCode: string(language), Position: end[place{language, models.Meaning}],
-		})
+		_, err := db.Table("translation.translations").WhereEq("entry_id", id).WhereEq("language_code", string(language)).
+			WhereGe("position", end[place{language, models.Meaning}]).Delete(ctx)
 		if err != nil {
 			return err
 		}
@@ -243,52 +331,66 @@ func writeTerms(ctx context.Context, id int64, spelling string, content models.C
 	return nil
 }
 
+// writeRoot gives an entry its root, or takes it away when the letters are empty. A root that changes is unverified
+// again: whoever checked it checked the old one.
 func writeRoot(ctx context.Context, id int64, letters string) error {
-	q := repository.Queries(ctx)
-	root := repository.ID(0)
+	var rootID any
 	if letters != "" {
-		rootID, err := q.UpsertRoot(ctx, letters)
+		roots := db.Table("morphology.roots").WhereEq("language_code", string(Arabic)).WhereEq("letters", letters)
+		if _, err := db.Table("morphology.roots").InsertOrIgnore(ctx, db.Values{"letters": letters}); err != nil {
+			return err
+		}
+		found, err := roots.Value[int64](ctx, "id")
 		if err != nil {
 			return err
 		}
-		root = repository.ID(rootID)
+		rootID = found
 	}
-	return q.SetEntryRoot(ctx, queries.SetEntryRootParams{EntryID: id, RootID: root})
+
+	morphology := db.Table("morphology.entry_morphology").WhereEq("entry_id", id)
+	exists, err := morphology.Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return db.Table("morphology.entry_morphology").Insert(ctx, db.Values{"entry_id": id, "root_id": rootID})
+	}
+	_, err = morphology.WhereDistinctFrom("root_id", rootID).Update(ctx, db.Values{
+		"root_id": rootID, "review_status": "unverified", "verified_by": nil, "verified_at": nil,
+	})
+	return err
 }
 
+// writeExamples writes the examples in order and removes those past the last. An example written again is unverified:
+// whoever checked it checked the old words.
 func writeExamples(ctx context.Context, id int64, examples []models.Example) error {
-	q := repository.Queries(ctx)
 	for position, example := range examples {
-		exampleID, err := q.UpsertExample(ctx, queries.UpsertExampleParams{EntryID: id, Position: int16(position)})
+		if _, err := db.Table("corpus.examples").InsertOrIgnore(ctx, db.Values{"entry_id": id, "position": position}); err != nil {
+			return err
+		}
+		exampleID, err := db.Table("corpus.examples").WhereEq("entry_id", id).WhereEq("position", position).
+			Value[int64](ctx, "id")
 		if err != nil {
 			return err
 		}
-		for language, text := range map[Language]string{Arabic: example.Arabic, Malay: example.Malay, English: example.English} {
-			if text == "" {
-				err = q.DeleteExampleText(ctx, queries.DeleteExampleTextParams{ExampleID: exampleID, LanguageCode: string(language)})
+		for language, words := range map[Language]string{Arabic: example.Arabic, Malay: example.Malay, English: example.English} {
+			texts := db.Table("corpus.example_texts")
+			if words == "" {
+				_, err = texts.WhereEq("example_id", exampleID).WhereEq("language_code", string(language)).Delete(ctx)
 			} else {
-				err = q.SetExampleText(ctx, queries.SetExampleTextParams{ExampleID: exampleID, LanguageCode: string(language), Text: text})
+				_, err = texts.Upsert(ctx, []db.Values{{"example_id": exampleID, "language_code": string(language), "text": words}},
+					[]string{"example_id", "language_code"}, []string{"text"})
 			}
 			if err != nil {
 				return err
 			}
 		}
-		if _, err := db.Exec(ctx, `UPDATE corpus.examples SET review_status = 'unverified', verified_by = NULL, verified_at = NULL
-WHERE id = ? AND review_status <> 'unverified'`, exampleID); err != nil {
+		_, err = db.Table("corpus.examples").WhereEq("id", exampleID).WhereNe("review_status", "unverified").
+			Update(ctx, db.Values{"review_status": "unverified", "verified_by": nil, "verified_at": nil})
+		if err != nil {
 			return err
 		}
 	}
-	return q.DeleteExamplesFrom(ctx, queries.DeleteExamplesFromParams{EntryID: id, Position: int16(len(examples))})
-}
-
-// insertBatch is how many entries go into the database with each statement of an import.
-const insertBatch = 5000
-
-// asRows encodes a batch for a query that reads its rows from JSON.
-func asRows(rows any) (json.RawMessage, error) {
-	encoded, err := json.Marshal(rows)
-	if err != nil {
-		return nil, fmt.Errorf("encode rows: %w", err)
-	}
-	return encoded, nil
+	_, err := db.Table("corpus.examples").WhereEq("entry_id", id).WhereGe("position", len(examples)).Delete(ctx)
+	return err
 }

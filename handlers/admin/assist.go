@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -11,9 +10,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/models"
+	"app/modules/dictionary/editorial"
 	"app/modules/integrations/claude"
 	"app/services"
 )
@@ -55,7 +53,7 @@ func Assist(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	recent, err := repository.Queries(r).CountRecentSuggestions(r)
+	recent, err := editorial.CountRecentSuggestions(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -81,19 +79,15 @@ func Assist(r *web.Request) *web.Response {
 		return web.JSON(map[string]string{"error": message})
 	}
 
-	content, err := json.Marshal(answer.Suggestion)
-	if err != nil {
-		return web.Fail(err)
-	}
 	// A word that is not in the dictionary yet has no entry to point at.
-	err = repository.Queries(r).SaveSuggestion(r, queries.SaveSuggestionParams{
-		EntryID:      repository.ID(question.ID),
+	err = editorial.SaveSuggestion(r, editorial.Suggestion{
+		EntryID:      question.ID,
 		Arabic:       question.Arabic,
 		Model:        answer.Model,
-		Content:      content,
-		InputTokens:  int32(answer.InputTokens),
-		OutputTokens: int32(answer.OutputTokens),
-		RequestedBy:  repository.ID(models.CurrentUser(r).ID),
+		Content:      answer.Suggestion,
+		InputTokens:  answer.InputTokens,
+		OutputTokens: answer.OutputTokens,
+		RequestedBy:  models.CurrentUser(r).ID,
 	})
 	if err != nil {
 		return web.Fail(err)

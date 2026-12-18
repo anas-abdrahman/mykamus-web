@@ -14,9 +14,9 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/database/repository"
 	"app/models"
 	"app/modules/dictionary"
+	"app/modules/dictionary/editorial"
 	"app/services"
 )
 
@@ -42,15 +42,11 @@ func Entries(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	rows, err := repository.Queries(r).ListOpenRevisions(r, mostWaiting)
+	waiting, err := editorial.OpenRevisions(r, mostWaiting)
 	if err != nil {
 		return web.Fail(err)
 	}
-	waiting, err := repository.Revisions(rows)
-	if err != nil {
-		return web.Fail(err)
-	}
-	published, err := repository.Queries(r).CountPublications(r)
+	published, err := editorial.CountPublications(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -132,11 +128,7 @@ func Entry(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	// Publications first, newest first; the copy of the original has no version and comes last.
-	rows, err := repository.Queries(r).ListEntryRevisions(r, id)
-	if err != nil {
-		return web.Fail(err)
-	}
-	revisions, err := repository.Revisions(rows)
+	revisions, err := editorial.EntryRevisions(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -159,7 +151,7 @@ func Entry(r *web.Request) *web.Response {
 		people[strconv.FormatInt(person.ID, 10)] = person.Name
 	}
 
-	reports, err := repository.Queries(r).ListOpenEntryReports(r, id)
+	reports, err := editorial.OpenEntryReports(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -185,7 +177,7 @@ func Entry(r *web.Request) *web.Response {
 	return inertia.Render("admin/Entry", inertia.Props{
 		"id":         id,
 		"entry":      record.Content(),
-		"reports":    repository.Reports(reports),
+		"reports":    reports,
 		"suggestion": suggestion,
 		"open":       open,
 		"history":    history,

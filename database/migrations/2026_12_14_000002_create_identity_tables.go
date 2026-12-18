@@ -25,7 +25,7 @@ func createUsersTable(ctx context.Context) error {
 		table.Text("email").Unique()
 		table.Timestamp("email_verified_at").Nullable()
 		table.Text("password")
-		table.Text("role")
+		table.Text("role").Default("learner")
 		table.Text("remember_token").Nullable()
 		table.Timestamp("created_at").UseCurrent()
 		table.Timestamp("updated_at").UseCurrent()

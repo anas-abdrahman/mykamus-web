@@ -8,14 +8,15 @@ import (
 	"go.laravel.com/auth"
 )
 
-// Role is the kind of account: an admin or a user.
+// Role is the kind of account, one of access.roles. What each may do is in access.role_permissions.
 type Role string
 
-// Admins run the dictionary. Everyone else is a user, stored as "learner". The old "teacher" kind counts as a user;
-// migration 024 renames what is left of it.
 const (
+	// Admin runs the dictionary; only admins see the admin pages.
 	Admin Role = "admin"
-	// Learner is someone who studies; learners never see the admin pages.
+	// Moderator looks after the community: reports, hidden content and suspensions. Not the admin pages.
+	Moderator Role = "moderator"
+	// Learner is everyone else: someone who studies, suggests corrections and makes word lists.
 	Learner Role = "learner"
 )
 

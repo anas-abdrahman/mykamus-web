@@ -2,13 +2,10 @@ package editorial
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"go.laravel.com/db"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/models"
 	"app/services"
 )
@@ -18,18 +15,13 @@ import (
 // work in progress is overwritten.
 func PublishAll(ctx context.Context, publisher models.User, corrections map[int64]Correction) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		q := repository.Queries(ctx)
-		if err := q.LockPublishing(ctx); err != nil {
+		if err := LockPublishing(ctx); err != nil {
 			return err
 		}
 		for id, correction := range corrections {
-			content, err := json.Marshal(correction.Content)
-			if err != nil {
-				return fmt.Errorf("encode the correction of entry %d: %w", id, err)
-			}
-			revisionID, err := q.CreateRevision(ctx, queries.CreateRevisionParams{
-				EntryID: id, Content: content, Note: repository.Text(correction.Note),
-				Status: string(models.Draft), AuthorID: publisher.ID,
+			revisionID, err := createRevision(ctx, newRevision{
+				EntryID: id, Content: correction.Content, Note: correction.Note, Status: models.Draft,
+				AuthorID: publisher.ID,
 			})
 			if err != nil {
 				return fmt.Errorf("entry %d (does it have an open draft?): %w", id, err)
@@ -37,9 +29,7 @@ func PublishAll(ctx context.Context, publisher models.User, corrections map[int6
 			if err := apply(ctx, publisher, models.EntryRevision{EntryID: id, Content: correction.Content}); err != nil {
 				return fmt.Errorf("entry %d: %w", id, err)
 			}
-			if err := q.PublishRevision(ctx, queries.PublishRevisionParams{
-				ID: revisionID, PublisherID: repository.ID(publisher.ID),
-			}); err != nil {
+			if err := publishRevision(ctx, revisionID, publisher.ID); err != nil {
 				return err
 			}
 		}

@@ -11,9 +11,8 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/models"
+	"app/modules/dictionary/editorial"
 	"app/modules/integrations/claude"
 	"app/services"
 )
@@ -115,12 +114,12 @@ func TestStaffAskTheAssistant(t *testing.T) {
 	post(t, staff(client, models.Learner), "/admin/assist", question, 403)
 
 	// The proposal is recorded, and the dictionary is as it was.
-	count, err := repository.Queries(client.Context()).CountRecentSuggestions(client.Context())
+	count, err := editorial.CountRecentSuggestions(client.Context())
 	if err != nil || count != 1 {
 		t.Fatalf("%d suggestions (%v)", count, err)
 	}
-	open, err := repository.Queries(client.Context()).ListOpenRevisions(client.Context(), 1)
+	open, err := editorial.OpenRevisions(client.Context(), 1)
 	if err != nil || len(open) != 0 {
-		t.Fatalf("asking opened a draft: %v (%v)", []queries.KnowledgeRevision(open), err)
+		t.Fatalf("asking opened a draft: %v (%v)", open, err)
 	}
 }

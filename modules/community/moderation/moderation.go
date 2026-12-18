@@ -6,48 +6,47 @@ import (
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 
-	"app/database/queries"
-	"app/database/repository"
+	"app/models"
 	"app/modules/community"
 )
 
-// Suspend stops an account from writing for some days; zero days lifts it.
+// Suspend stops an account from writing for some days; zero days lifts it. Nobody suspends themselves or an admin.
 func Suspend(ctx context.Context, viewer community.Viewer, handle string, days int, reason string) error {
 	if err := viewer.May(community.Moderate); err != nil {
 		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		q := repository.Queries(ctx)
-		profile, err := q.GetProfileByHandle(ctx, handle)
+		userID, err := db.Table("community.profiles").WhereEq("handle", handle).Value[int64](ctx, "user_id")
 		if err != nil {
-			return repository.Found(err, "community.profiles")
+			return err
 		}
-		if profile.UserID == viewer.ID {
+		if userID == viewer.ID {
 			return community.ErrForbidden
 		}
-		roles, err := q.UserRoles(ctx, profile.UserID)
+		admin, err := model.Query[models.User]().WhereEq("id", userID).WhereEq("role", string(models.Admin)).Exists(ctx)
 		if err != nil {
 			return err
 		}
-		for _, role := range roles {
-			if role == "admin" {
-				return community.ErrForbidden
-			}
+		if admin {
+			return community.ErrForbidden
 		}
+
+		suspensions := db.Table("moderation.suspensions")
 		if days <= 0 {
-			if err := q.LiftSuspensions(ctx, profile.UserID); err != nil {
+			if _, err := suspensions.WhereEq("user_id", userID).WhereFuture("until").Update(ctx, db.Values{"until": time.Now()}); err != nil {
 				return err
 			}
-			return community.Audit(ctx, viewer.ID, "moderation.lift", "user", profile.UserID, nil)
+			return community.Audit(ctx, viewer.ID, "moderation.lift", "user", userID, nil)
 		}
-		if err := q.Suspend(ctx, queries.SuspendParams{
-			UserID: profile.UserID, Reason: reason, CreatedBy: viewer.ID,
-			Until: time.Now().AddDate(0, 0, days),
-		}); err != nil {
+		err = suspensions.Insert(ctx, db.Values{
+			"user_id": userID, "reason": reason, "until": time.Now().AddDate(0, 0, days), "created_by": viewer.ID,
+		})
+		if err != nil {
 			return err
 		}
-		return community.Audit(ctx, viewer.ID, "moderation.suspend", "user", profile.UserID,
+		return community.Audit(ctx, viewer.ID, "moderation.suspend", "user", userID,
 			map[string]any{"days": days, "reason": reason})
 	})
 }

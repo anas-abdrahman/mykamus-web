@@ -9,8 +9,6 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/models"
 	"app/modules/community"
 )
@@ -25,13 +23,12 @@ func Create(ctx context.Context, form Registration) (models.User, error) {
 	email := strings.ToLower(strings.TrimSpace(form.Email))
 	var user models.User
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		q := repository.Queries(ctx)
 		if exists, err := model.Query[models.User]().WhereEq("email", email).Exists(ctx); err != nil {
 			return err
 		} else if exists {
 			return community.Invalid{Field: "email", Message: "This e-mail already has an account."}
 		}
-		if taken, err := q.HandleTaken(ctx, form.Handle); err != nil {
+		if taken, err := handleTaken(ctx, form.Handle); err != nil {
 			return err
 		} else if taken {
 			return community.Invalid{Field: "handle", Message: "This handle is taken."}
@@ -45,27 +42,29 @@ func Create(ctx context.Context, form Registration) (models.User, error) {
 		if err := model.Create(ctx, &user); err != nil {
 			return err
 		}
-		return q.CreateProfile(ctx, queries.CreateProfileParams{
-			UserID: user.ID, Handle: form.Handle, DisplayName: form.Name,
+		return db.Table("community.profiles").Insert(ctx, db.Values{
+			"user_id": user.ID, "handle": form.Handle, "display_name": form.Name,
 		})
 	})
 	return user, err
 }
 
-// ViewerOf gathers what an account may do.
+// ViewerOf gathers what an account may do: the permissions of its role, unless it is suspended.
 func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
-	q := repository.Queries(ctx)
-	permissions, err := q.UserPermissions(ctx, userID)
+	role := db.Table("identity.users").Select("role").WhereEq("id", userID)
+	permissions, err := db.Table("access.role_permissions").WhereIn("role_code", role).OrderBy("permission_code").
+		Pluck[string](ctx, "permission_code")
 	if err != nil {
 		return community.Viewer{}, err
 	}
-	suspended, err := q.IsSuspended(ctx, userID)
+	suspended, err := db.Table("moderation.suspensions").WhereEq("user_id", userID).WhereFuture("until").Exists(ctx)
 	if err != nil {
 		return community.Viewer{}, err
 	}
 	return community.Viewer{ID: userID, Permissions: permissions, Suspended: suspended}, nil
 }
 
-// Grantable are the groups of permissions that can be added to a user. They are not kinds of account and none of
-// them opens the admin pages.
-var Grantable = []string{"moderator"}
+// handleTaken reports whether a profile has the handle already.
+func handleTaken(ctx context.Context, handle string) (bool, error) {
+	return db.Table("community.profiles").WhereEq("handle", handle).Exists(ctx)
+}

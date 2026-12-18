@@ -166,13 +166,11 @@ func TestOnlyAnAdminDecidesASuggestion(t *testing.T) {
 	refused := author.PostJSON(approve, map[string]any{})
 	want(t, 403, refused.Status, refused.Body)
 
-	for _, group := range access.Grantable {
-		browser, userID := join(t, client, "holder_"+group)
-		grant(t, client, userID, group)
-		for _, action := range []string{"approve", "reject", "undo"} {
-			refused := browser.PostJSON(fmt.Sprintf("/community/suggestions/%d/%s", id, action), map[string]any{})
-			want(t, 403, refused.Status, refused.Body)
-		}
+	moderator, moderatorID := join(t, client, "moderator_one")
+	setRole(t, client, moderatorID, models.Moderator)
+	for _, action := range []string{"approve", "reject", "undo"} {
+		refused := moderator.PostJSON(fmt.Sprintf("/community/suggestions/%d/%s", id, action), map[string]any{})
+		want(t, 403, refused.Status, refused.Body)
 	}
 	if statusOf(t, client, id) != corrections.Pending || malayOf(t, client, 1) != before {
 		t.Fatalf("decided without an admin: %s", statusOf(t, client, id))

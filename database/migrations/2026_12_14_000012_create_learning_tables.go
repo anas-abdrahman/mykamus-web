@@ -40,6 +40,7 @@ func createDeckEntriesTable(ctx context.Context) error {
 		table.Integer("position")
 
 		table.Primary("deck_id", "entry_id")
+		table.Index("entry_id").Name("deck_entries_entry")
 		table.Check("deck_entries_position_check", "position >= 0")
 	})
 }

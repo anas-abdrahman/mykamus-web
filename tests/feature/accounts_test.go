@@ -7,16 +7,17 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 
 	"app/database/factories"
 	"app/models"
 	"app/modules/community/access"
 )
 
-// grant gives an account a group of permissions, as roles saved earlier are held.
-func grant(t *testing.T, client *laraveltest.Client, userID int64, group string) {
+// setRole makes an account another kind of account.
+func setRole(t *testing.T, client *laraveltest.Client, userID int64, role models.Role) {
 	t.Helper()
-	if _, err := db.Exec(client.Context(), "INSERT INTO access.user_roles (user_id, role_code) VALUES (?, ?)", userID, group); err != nil {
+	if _, err := model.Query[models.User]().WhereEq("id", userID).Update(client.Context(), db.Values{"role": string(role)}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -48,12 +49,9 @@ func TestOnlyAdminsReachTheAdminPages(t *testing.T) {
 		}
 	}
 
-	// A user, and users holding each group of permissions.
-	others := map[string]models.User{"user": newAccount(client, models.Learner)}
-	for _, group := range access.Grantable {
-		holder := newAccount(client, models.Learner)
-		grant(t, client, holder.ID, group)
-		others["holds "+group] = holder
+	others := map[string]models.User{
+		"a learner":   newAccount(client, models.Learner),
+		"a moderator": newAccount(client, models.Moderator),
 	}
 	for who, user := range others {
 		browser := client.NewBrowser().ActingAs(&user).WithoutRedirects()
@@ -65,7 +63,7 @@ func TestOnlyAdminsReachTheAdminPages(t *testing.T) {
 	}
 
 	// Refused, they may still sign out there, to sign in again as an admin.
-	learner := others["user"]
+	learner := others["a learner"]
 	post(t, client.NewBrowser().ActingAs(&learner).WithoutRedirects(), "/admin/logout", nil, 302)
 }
 
@@ -79,21 +77,17 @@ func TestOnlyAdminsSignInToTheAdminPages(t *testing.T) {
 	visitor.WithoutRedirects().Get("/admin").AssertRedirect("/admin/login")
 }
 
-// A grant of the admin group, which no code writes, gives a user nothing: being an admin is the kind of account.
-func TestAnAdminGrantGivesNothing(t *testing.T) {
+// Each kind of account may do what access.role_permissions gives it, and nothing more.
+func TestEachRoleHasItsPermissions(t *testing.T) {
 	client := open(t)
-	plain := permissionsOf(t, client, newAccount(client, models.Learner).ID)
-	granted := newAccount(client, models.Learner)
-	grant(t, client, granted.ID, "admin")
-	if got := permissionsOf(t, client, granted.ID); !slices.Equal(got, plain) {
-		t.Errorf("permissions %v, a user has %v", got, plain)
-	}
-	if slices.Contains(access.Grantable, "admin") {
-		t.Error("admin can be given")
-	}
-	admin := newAccount(client, models.Admin)
-	if got := permissionsOf(t, client, admin.ID); !slices.Contains(got, "content.moderate") {
-		t.Errorf("an admin has %v", got)
+	for role, permissions := range map[models.Role][]string{
+		models.Learner:   {"content.create"},
+		models.Moderator: {"content.create", "content.moderate"},
+		models.Admin:     {"content.create", "content.moderate"},
+	} {
+		if got := permissionsOf(t, client, newAccount(client, role).ID); !slices.Equal(got, permissions) {
+			t.Errorf("%s has %v, want %v", role, got, permissions)
+		}
 	}
 }
 

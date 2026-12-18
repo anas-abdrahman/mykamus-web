@@ -32,8 +32,10 @@ The migrations are in `database/migrations`, one file for each schema with all i
 builder. A change is a new migration (`go run . make:migration`), never an edit of one that has run. Each connection
 sets its `search_path` to every schema (`configure` in `bootstrap/app.go`).
 
-`database/sql/queries` holds the statements that `sqlc generate` turns into Go, against `database/sql/sqlc-schema.sql`:
-the schema written by `pg_dump`, for sqlc only.
+Queries are written with the query builder (`db.Table`, `model.Query`) in the module that owns the tables:
+`modules/dictionary` for the entries, `modules/dictionary/editorial` for revisions, reports and AI suggestions, and
+`modules/community` for accounts, roles and moderation. An account has one role (`admin`, `moderator` or `learner`);
+`access.role_permissions` says what each may do.
 
 ## AI suggestions (optional)
 

@@ -8,8 +8,8 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
-	"app/database/repository"
 	"app/models"
+	"app/modules/dictionary/editorial"
 )
 
 // staff returns a browser signed in as a new member of staff.
@@ -24,15 +24,11 @@ func correction(malay string) url.Values {
 
 func onlyRevision(t *testing.T, client *laraveltest.Client) models.EntryRevision {
 	t.Helper()
-	rows, err := repository.Queries(client.Context()).ListOpenRevisions(client.Context(), 10)
-	if err != nil || len(rows) != 1 {
-		t.Fatalf("want one open revision, got %d (%v)", len(rows), err)
+	open, err := editorial.OpenRevisions(client.Context(), 10)
+	if err != nil || len(open) != 1 {
+		t.Fatalf("want one open revision, got %d (%v)", len(open), err)
 	}
-	revision, err := repository.Revision(rows[0])
-	if err != nil {
-		t.Fatal(err)
-	}
-	return revision
+	return open[0]
 }
 
 func step(revision models.EntryRevision, action string) string {
@@ -58,7 +54,7 @@ func TestLogin(t *testing.T) {
 		t.Errorf("the sign-in page says someone is signed in: %v", who)
 	}
 
-	user := client.Create(factories.User)
+	user := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
 	visitor := client.NewBrowser()
 	wrong := url.Values{"email": {user.Email}, "password": {"wrong"}}
 	contains(t, visitor.From("/admin/login").Post("/admin/login", wrong).Body, "Wrong e-mail address or password.")
@@ -95,11 +91,7 @@ func TestDraftReachesNobodyUntilPublished(t *testing.T) {
 	contains(t, client.Get("/api/v1/changes?after=1").Body, `"results":[]`)
 
 	// The history keeps how the entry was.
-	rows, err := repository.Queries(client.Context()).ListEntryRevisions(client.Context(), 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	history, err := repository.Revisions(rows)
+	history, err := editorial.EntryRevisions(client.Context(), 1)
 	if err != nil || len(history) != 2 || history[1].Version != nil || history[1].Content.Malay != before["malay"] {
 		t.Errorf("history = %+v (%v)", history, err)
 	}

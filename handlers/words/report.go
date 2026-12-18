@@ -8,9 +8,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/database/queries"
-	"app/database/repository"
 	"app/modules/dictionary"
+	"app/modules/dictionary/editorial"
 	"app/services"
 )
 
@@ -53,14 +52,12 @@ func Report(r *web.Request) *web.Response {
 	if form.Website != "" {
 		return thanks
 	}
-	q := repository.Queries(r)
-	open, err := q.CountOpenEntryReports(r, id)
+	open, err := editorial.CountOpenEntryReports(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if open < mostOpenReports {
-		report := queries.CreateReportParams{EntryID: id, Message: strings.TrimSpace(form.Message)}
-		if err := q.CreateReport(r, report); err != nil {
+		if err := editorial.CreateReport(r, id, strings.TrimSpace(form.Message)); err != nil {
 			return web.Fail(err)
 		}
 	}

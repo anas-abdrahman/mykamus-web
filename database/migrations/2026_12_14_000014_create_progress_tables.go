@@ -28,6 +28,7 @@ func createStudyRecordsTable(ctx context.Context) error {
 		table.BigInteger("answered_at").Default(0)
 
 		table.Primary("user_id", "entry_id", "skill")
+		table.Index("entry_id").Name("study_records_entry")
 		table.Check("study_records_skill_check", "skill IN ('meaning', 'spelling')")
 		table.Check("study_records_box_check", "box BETWEEN 0 AND 5")
 		table.Check("study_records_recalls_check", "recalls >= 0")

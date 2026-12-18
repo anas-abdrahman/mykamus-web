@@ -4,14 +4,10 @@ package community
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"slices"
 
 	"go.laravel.com/db"
-
-	"app/database/queries"
-	"app/database/repository"
 )
 
 // Permissions, as access.permissions lists them: to take part (suggest, vote, make word lists), and to moderate.
@@ -68,12 +64,8 @@ func Audit(ctx context.Context, actor int64, action, subject string, id int64, d
 	if details == nil {
 		details = map[string]any{}
 	}
-	encoded, err := json.Marshal(details)
-	if err != nil {
-		return err
-	}
-	return repository.Queries(ctx).WriteAudit(ctx, queries.WriteAuditParams{
-		ActorID: actor, Action: action, SubjectType: subject, SubjectID: id, Details: encoded,
+	return db.Table("moderation.audit_log").Insert(ctx, db.Values{
+		"actor_id": actor, "action": action, "subject_type": subject, "subject_id": id, "details": db.NewJSON(details),
 	})
 }
 

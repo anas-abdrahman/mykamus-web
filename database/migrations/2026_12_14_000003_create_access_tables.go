@@ -16,7 +16,6 @@ func createAccessTables(ctx context.Context) error {
 		createRolesTable,
 		createPermissionsTable,
 		createRolePermissionsTable,
-		createUserRolesTable,
 		addUsersRoleKey,
 	)
 }
@@ -70,17 +69,6 @@ func createRolePermissionsTable(ctx context.Context) error {
 		db.Values{"role_code": "admin", "permission_code": "content.create"},
 		db.Values{"role_code": "admin", "permission_code": "content.moderate"},
 	)
-}
-
-func createUserRolesTable(ctx context.Context) error {
-	return schema.Create(ctx, "access.user_roles", func(table *schema.Blueprint) {
-		table.ForeignID("user_id").References("identity.users").CascadeOnDelete()
-		table.Text("role_code").References("access.roles", "code")
-		table.ForeignID("granted_by").Nullable().References("identity.users").NullOnDelete()
-		table.Timestamp("granted_at").UseCurrent()
-
-		table.Primary("user_id", "role_code")
-	})
 }
 
 func addUsersRoleKey(ctx context.Context) error {

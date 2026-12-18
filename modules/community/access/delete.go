@@ -2,12 +2,13 @@ package access
 
 import (
 	"context"
+	"strconv"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
-	"app/database/repository"
 	"app/models"
 	"app/modules/community"
 )
@@ -21,54 +22,70 @@ func CheckPassword(ctx context.Context, userID int64, password string) (bool, er
 	return hash.Check(password, user.Password), nil
 }
 
-// Delete erases who an account was, and what was only its owner's: roles, word lists, study records, blocks, the
-// Google identity and sessions. What others rely on stays, under "Deleted account": decided suggestions, votes,
-// reports and the audit log. The last admin cannot be deleted.
+// Delete erases who an account was, and what was only its owner's: word lists, study records, blocks, the Google
+// identity and sessions. What others rely on stays, under "Deleted account": decided suggestions, votes, reports and
+// the audit log. The last admin cannot be deleted.
 func Delete(ctx context.Context, userID int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		q := repository.Queries(ctx)
-		account, err := q.LockAccount(ctx, userID)
+		account, err := model.Query[models.User]().WhereEq("id", userID).WhereNull("anonymised_at").LockForUpdate().
+			First(ctx)
 		if err != nil {
-			return repository.Found(err, "identity.users")
+			return err
 		}
-		if account.Role == string(models.Admin) {
-			others, err := q.CountOtherAdmins(ctx, userID)
+		if account.Role == models.Admin {
+			others, err := model.Query[models.User]().WhereEq("role", string(models.Admin)).WhereNe("id", userID).
+				WhereNull("anonymised_at").Exists(ctx)
 			if err != nil {
 				return err
 			}
-			if others == 0 {
+			if !others {
 				return community.Invalid{Field: "account", Message: "The last admin cannot be deleted."}
 			}
 		}
-		for _, erase := range []func(context.Context, int64) error{
-			q.EraseRoles, q.EraseDecks, q.AnonymiseProfile, q.AnonymiseUser,
+
+		for _, owned := range []*db.Query{
+			db.Table("learning.decks").WhereEq("owner_id", userID),
+			db.Table("progress.study_records").WhereEq("user_id", userID),
+			db.Table("community.terms_acceptances").WhereEq("user_id", userID),
+			db.Table("community.identities").WhereEq("user_id", userID),
+			db.Table("community.blocks").WhereGroup(func(query *db.Query) *db.Query {
+				return query.WhereEq("blocker_id", userID).OrWhereEq("blocked_id", userID)
+			}),
+			// Sessions hold the address and browser of whoever was signed in.
+			db.Table("sessions").WhereEq("user_id", userID),
 		} {
-			if err := erase(ctx, userID); err != nil {
+			if _, err := owned.Delete(ctx); err != nil {
 				return err
 			}
 		}
-		// What a member wrote with a suggestion goes; a suggestion nobody has decided yet is withdrawn.
-		if _, err := db.Exec(ctx, `UPDATE community.corrections SET note = '',
-status = CASE status WHEN 'pending' THEN 'rejected' ELSE status END WHERE author_id = ?`, userID); err != nil {
+
+		// What a member wrote with a suggestion or a report goes; a suggestion nobody has decided yet is withdrawn.
+		suggestions := db.Table("community.corrections").WhereEq("author_id", userID)
+		if _, err := suggestions.Update(ctx, db.Values{"note": ""}); err != nil {
 			return err
 		}
-		for _, statement := range []string{
-			"DELETE FROM community.blocks WHERE blocker_id = ? OR blocked_id = ?",
-			"DELETE FROM community.terms_acceptances WHERE user_id = ? AND user_id = ?",
-			"UPDATE community.correction_reports SET details = '' WHERE reporter_id = ? AND reporter_id = ?",
-		} {
-			if _, err := db.Exec(ctx, statement, userID, userID); err != nil {
-				return err
-			}
-		}
-		if _, err := db.Exec(ctx, "DELETE FROM progress.study_records WHERE user_id = ?", userID); err != nil {
+		if _, err := suggestions.WhereEq("status", "pending").Update(ctx, db.Values{"status": "rejected"}); err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, "DELETE FROM community.identities WHERE user_id = ?", userID); err != nil {
+		if _, err := db.Table("community.correction_reports").WhereEq("reporter_id", userID).Update(ctx, db.Values{"details": ""}); err != nil {
 			return err
 		}
-		// Sessions hold the address and browser of whoever was signed in.
-		if _, err := db.Table("sessions").Where("user_id", "=", userID).Delete(ctx); err != nil {
+
+		// The handle is replaced, not freed: whoever took it next would inherit what mentions it.
+		now := time.Now()
+		_, err = db.Table("community.profiles").WhereEq("user_id", userID).Update(ctx, db.Values{
+			"handle": "deleted_" + strconv.FormatInt(userID, 10), "display_name": "Deleted account", "bio": "",
+			"updated_at": now,
+		})
+		if err != nil {
+			return err
+		}
+		_, err = model.Query[models.User]().WhereEq("id", userID).Update(ctx, db.Values{
+			"name": "Deleted account", "email": "deleted-" + strconv.FormatInt(userID, 10) + "@invalid",
+			"email_verified_at": nil, "password": "!", "remember_token": nil, "role": string(models.Learner),
+			"anonymised_at": now, "updated_at": now,
+		})
+		if err != nil {
 			return err
 		}
 		return community.Audit(ctx, userID, "account.delete", "user", userID, nil)
