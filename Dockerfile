@@ -37,7 +37,7 @@ COPY --from=assets /app/public ./public
 COPY --from=assets /app/bootstrap/ssr ./bootstrap/ssr
 COPY --from=packages /app/node_modules ./node_modules
 COPY package.json ./package.json
-COPY resources/data ./resources/data
+COPY database/data ./database/data
 COPY docker-start.sh ./docker-start.sh
 RUN mkdir -p storage/logs && chown -R node:node storage
 

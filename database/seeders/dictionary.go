@@ -11,7 +11,7 @@ import (
 )
 
 // SeedFile is the dictionary a new database starts with.
-const SeedFile = "resources/data/dictionary.jsonl.gz"
+const SeedFile = "database/data/dictionary.jsonl.gz"
 
 // groupingRounds is how many times the phrases and the senses are worked out: the second round reads what the first
 // wrote, and a third changes nothing.

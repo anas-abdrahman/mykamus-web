@@ -21,7 +21,7 @@ import (
 // CheckedFolder holds the checked corrections, one file a round, applied in the order of their names
 // (2026-12-14-1-corrections.jsonl, then 2026-12-14-2-review.jsonl). A new round is a new file: one already applied
 // is left as it is, since each line says the text it was written for.
-const CheckedFolder = "resources/data/corrections"
+const CheckedFolder = "database/data/corrections"
 
 // pendingReview starts the note of every draft that waits for a person.
 const pendingReview = "pending_human_review"

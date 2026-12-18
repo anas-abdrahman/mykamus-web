@@ -48,7 +48,7 @@ func TestContentSurvivesStorage(t *testing.T) {
 
 // Every word of the shipped dictionary must come out of the tables exactly as it went in.
 func TestSeedFile(t *testing.T) {
-	seeds, err := ReadSeeds("../../resources/data/dictionary.jsonl.gz")
+	seeds, err := ReadSeeds("../../database/data/dictionary.jsonl.gz")
 	if err != nil {
 		t.Fatal(err)
 	}
