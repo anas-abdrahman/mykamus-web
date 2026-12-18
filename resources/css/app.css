@@ -2960,6 +2960,11 @@ main.wide,
     font-weight: 700;
     font-size: 0.92rem;
 }
+.meaning-of {
+    font-size: 0.8em;
+    font-weight: 500;
+    color: var(--muted);
+}
 .sense-index {
     padding: 14px 12px 12px;
     animation: rise 0.5s 0.1s both;

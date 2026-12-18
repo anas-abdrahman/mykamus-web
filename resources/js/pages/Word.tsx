@@ -33,14 +33,24 @@ type MeaningProps = {
     voice: string;
     senses: string[][];
     text: string;
+    /** For a word with several senses, which of them this card gives: "Meaning 1". */
+    sense?: string;
 };
 
 /** The meanings of one language: a numbered line for each sense, each meaning a link to the words that share it. */
-function Meanings({ label, language, voice, senses, text }: MeaningProps) {
+function Meanings({ label, language, voice, senses, text, sense }: MeaningProps) {
     return (
         <section className={`card meanings ${language}`} lang={language}>
             <header>
-                <h2>{label}</h2>
+                <h2>
+                    {label}
+                    {sense && (
+                        <small className="meaning-of" lang="en">
+                            {' '}
+                            · {sense}
+                        </small>
+                    )}
+                </h2>
                 <button
                     type="button"
                     className="icon"
@@ -126,6 +136,9 @@ export default function Word({
     const [heartClicks, setHeartClicks] = useState(0);
     const [backUrl, setBackUrl] = useState('/');
     const meanings = [entry.malay, entry.english].filter(Boolean);
+    // On a word with several senses, the Malay and English cards give this page's sense only, and say so.
+    const position = senses && senses.length > 1 ? senses.find((sense) => sense.id === entry.id)?.position : undefined;
+    const senseLabel = position ? `Meaning ${position}` : undefined;
     const facts = [
         ['Type', wordTypes[detail.word_type] ?? detail.word_type],
         ['Root', detail.root],
@@ -232,6 +245,7 @@ export default function Word({
                         voice="ms-MY"
                         senses={detail.malay_senses}
                         text={entry.malay}
+                        sense={senseLabel}
                     />
                 )}
                 {detail.english_senses.length > 0 && (
@@ -241,6 +255,7 @@ export default function Word({
                         voice="en-US"
                         senses={detail.english_senses}
                         text={entry.english}
+                        sense={senseLabel}
                     />
                 )}
             </div>
