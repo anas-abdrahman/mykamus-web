@@ -427,28 +427,3 @@ func (q *Queries) ReviewRevision(ctx context.Context, arg ReviewRevisionParams) 
 	_, err := q.db.ExecContext(ctx, reviewRevision, arg.ID, arg.ReviewerID)
 	return err
 }
-
-const saveDraft = `-- name: SaveDraft :exec
-INSERT INTO knowledge.revisions (entry_id, content, note, status, author_id) VALUES ($1, $2, $3, 'draft', $4)
-ON CONFLICT (entry_id) WHERE status <> 'published'
-DO UPDATE SET content = excluded.content, note = excluded.note, status = 'draft', author_id = excluded.author_id,
-    reviewer_id = NULL, updated_at = now()
-`
-
-type SaveDraftParams struct {
-	EntryID  int64           `json:"entry_id"`
-	Content  json.RawMessage `json:"content"`
-	Note     sql.NullString  `json:"note"`
-	AuthorID int64           `json:"author_id"`
-}
-
-// A changed text is a draft again: the review was of the old words.
-func (q *Queries) SaveDraft(ctx context.Context, arg SaveDraftParams) error {
-	_, err := q.db.ExecContext(ctx, saveDraft,
-		arg.EntryID,
-		arg.Content,
-		arg.Note,
-		arg.AuthorID,
-	)
-	return err
-}

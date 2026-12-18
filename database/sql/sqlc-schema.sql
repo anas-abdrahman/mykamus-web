@@ -117,70 +117,6 @@ CREATE SCHEMA semantics;
 CREATE SCHEMA translation;
 
 
---
--- Name: unverify_example(); Type: FUNCTION; Schema: corpus; Owner: -
---
-
-CREATE FUNCTION corpus.unverify_example() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    UPDATE corpus.examples SET review_status = 'unverified', verified_by = NULL, verified_at = NULL
-    WHERE id IN (NEW.example_id, OLD.example_id) AND review_status <> 'unverified';
-    RETURN NULL;
-END
-$$;
-
-
---
--- Name: unverify_on_change(); Type: FUNCTION; Schema: knowledge; Owner: -
---
-
-CREATE FUNCTION knowledge.unverify_on_change() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-    review text[] := ARRAY['review_status', 'verified_by', 'verified_at'];
-BEGIN
-    IF to_jsonb(NEW) - review IS DISTINCT FROM to_jsonb(OLD) - review THEN
-        NEW.review_status := 'unverified';
-        NEW.verified_by := NULL;
-        NEW.verified_at := NULL;
-    END IF;
-    RETURN NEW;
-END
-$$;
-
-
---
--- Name: keep_entry(); Type: FUNCTION; Schema: lexicon; Owner: -
---
-
-CREATE FUNCTION lexicon.keep_entry() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF NOT OLD.hidden OR EXISTS (SELECT 1 FROM knowledge.revisions WHERE entry_id = OLD.id) THEN
-        RAISE EXCEPTION 'entry % is hidden, never erased', OLD.id USING ERRCODE = 'restrict_violation';
-    END IF;
-    RETURN OLD;
-END
-$$;
-
-
---
--- Name: keep_audit_log(); Type: FUNCTION; Schema: moderation; Owner: -
---
-
-CREATE FUNCTION moderation.keep_audit_log() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    RAISE EXCEPTION 'the audit log is append-only' USING ERRCODE = 'restrict_violation';
-END
-$$;
-
-
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -1828,13 +1764,6 @@ CREATE INDEX corrections_listing ON community.corrections USING btree (status, i
 
 
 --
--- Name: corrections_one_pending; Type: INDEX; Schema: community; Owner: -
---
-
-CREATE UNIQUE INDEX corrections_one_pending ON community.corrections USING btree (entry_id, author_id) WHERE (status = 'pending'::text);
-
-
---
 -- Name: deck_reports_open; Type: INDEX; Schema: community; Owner: -
 --
 
@@ -1860,13 +1789,6 @@ CREATE INDEX reports_open ON knowledge.reports USING btree (resolved_at, created
 --
 
 CREATE INDEX revisions_entry ON knowledge.revisions USING btree (entry_id);
-
-
---
--- Name: revisions_one_open; Type: INDEX; Schema: knowledge; Owner: -
---
-
-CREATE UNIQUE INDEX revisions_one_open ON knowledge.revisions USING btree (entry_id) WHERE (status <> 'published'::text);
 
 
 --
@@ -1958,55 +1880,6 @@ CREATE INDEX sessions_user_id_index ON public.sessions USING btree (user_id);
 --
 
 CREATE INDEX relations_to ON semantics.relations USING btree (to_entry_id);
-
-
---
--- Name: example_texts example_unverified; Type: TRIGGER; Schema: corpus; Owner: -
---
-
-CREATE TRIGGER example_unverified AFTER INSERT OR DELETE OR UPDATE ON corpus.example_texts FOR EACH ROW EXECUTE FUNCTION corpus.unverify_example();
-
-
---
--- Name: examples unverified_on_change; Type: TRIGGER; Schema: corpus; Owner: -
---
-
-CREATE TRIGGER unverified_on_change BEFORE UPDATE ON corpus.examples FOR EACH ROW EXECUTE FUNCTION knowledge.unverify_on_change();
-
-
---
--- Name: entries entries_kept; Type: TRIGGER; Schema: lexicon; Owner: -
---
-
-CREATE TRIGGER entries_kept BEFORE DELETE ON lexicon.entries FOR EACH ROW EXECUTE FUNCTION lexicon.keep_entry();
-
-
---
--- Name: audit_log audit_log_append_only; Type: TRIGGER; Schema: moderation; Owner: -
---
-
-CREATE TRIGGER audit_log_append_only BEFORE DELETE OR UPDATE ON moderation.audit_log FOR EACH ROW EXECUTE FUNCTION moderation.keep_audit_log();
-
-
---
--- Name: entry_morphology unverified_on_change; Type: TRIGGER; Schema: morphology; Owner: -
---
-
-CREATE TRIGGER unverified_on_change BEFORE UPDATE ON morphology.entry_morphology FOR EACH ROW EXECUTE FUNCTION knowledge.unverify_on_change();
-
-
---
--- Name: roots unverified_on_change; Type: TRIGGER; Schema: morphology; Owner: -
---
-
-CREATE TRIGGER unverified_on_change BEFORE UPDATE ON morphology.roots FOR EACH ROW EXECUTE FUNCTION knowledge.unverify_on_change();
-
-
---
--- Name: relations unverified_on_change; Type: TRIGGER; Schema: semantics; Owner: -
---
-
-CREATE TRIGGER unverified_on_change BEFORE UPDATE ON semantics.relations FOR EACH ROW EXECUTE FUNCTION knowledge.unverify_on_change();
 
 
 --

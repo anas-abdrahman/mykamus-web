@@ -67,7 +67,7 @@ func createBlocksTable(ctx context.Context) error {
 }
 
 func createCorrectionsTable(ctx context.Context) error {
-	err := schema.Create(ctx, "community.corrections", func(table *schema.Blueprint) {
+	return schema.Create(ctx, "community.corrections", func(table *schema.Blueprint) {
 		table.ID()
 		table.ForeignID("entry_id").References("lexicon.entries").CascadeOnDelete()
 		table.ForeignID("author_id").References("identity.users")
@@ -87,13 +87,6 @@ func createCorrectionsTable(ctx context.Context) error {
 		table.Check("corrections_note_check", "char_length(note) <= 500")
 		table.Check("corrections_status_check", "status IN ('pending', 'approved', 'rejected', 'outdated', 'undone')")
 	})
-	if err != nil {
-		return err
-	}
-
-	return runStatements(ctx,
-		`CREATE UNIQUE INDEX corrections_one_pending ON community.corrections (entry_id, author_id) WHERE status = 'pending'`,
-	)
 }
 
 func createCorrectionVotesTable(ctx context.Context) error {

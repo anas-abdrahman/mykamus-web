@@ -31,7 +31,7 @@ func createSuspensionsTable(ctx context.Context) error {
 }
 
 func createAuditLogTable(ctx context.Context) error {
-	err := schema.Create(ctx, "moderation.audit_log", func(table *schema.Blueprint) {
+	return schema.Create(ctx, "moderation.audit_log", func(table *schema.Blueprint) {
 		table.ID()
 		table.BigInteger("actor_id")
 		table.Text("action")
@@ -42,18 +42,4 @@ func createAuditLogTable(ctx context.Context) error {
 
 		table.Index("subject_type", "subject_id").Name("audit_log_subject")
 	})
-	if err != nil {
-		return err
-	}
-
-	return runStatements(ctx,
-		`CREATE FUNCTION moderation.keep_audit_log() RETURNS trigger
-    LANGUAGE plpgsql AS $$
-BEGIN
-    RAISE EXCEPTION 'the audit log is append-only' USING ERRCODE = 'restrict_violation';
-END
-$$`,
-		`CREATE TRIGGER audit_log_append_only BEFORE UPDATE OR DELETE ON moderation.audit_log
-    FOR EACH ROW EXECUTE FUNCTION moderation.keep_audit_log()`,
-	)
 }

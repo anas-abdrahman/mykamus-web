@@ -12,32 +12,13 @@ func createKnowledgeTables(ctx context.Context) error {
 	}
 
 	return runInOrder(ctx,
-		createUnverifyOnChangeFunction,
 		createRevisionsTable,
 		createReportsTable,
 	)
 }
 
-func createUnverifyOnChangeFunction(ctx context.Context) error {
-	return runStatements(ctx,
-		`CREATE FUNCTION knowledge.unverify_on_change() RETURNS trigger
-    LANGUAGE plpgsql AS $$
-DECLARE
-    review text[] := ARRAY['review_status', 'verified_by', 'verified_at'];
-BEGIN
-    IF to_jsonb(NEW) - review IS DISTINCT FROM to_jsonb(OLD) - review THEN
-        NEW.review_status := 'unverified';
-        NEW.verified_by := NULL;
-        NEW.verified_at := NULL;
-    END IF;
-    RETURN NEW;
-END
-$$`,
-	)
-}
-
 func createRevisionsTable(ctx context.Context) error {
-	err := schema.Create(ctx, "knowledge.revisions", func(table *schema.Blueprint) {
+	return schema.Create(ctx, "knowledge.revisions", func(table *schema.Blueprint) {
 		table.ID()
 		table.ForeignID("entry_id").References("lexicon.entries").CascadeOnDelete()
 		table.JSONB("content")
@@ -55,13 +36,6 @@ func createRevisionsTable(ctx context.Context) error {
 		table.Check("revisions_status_check", "status IN ('draft', 'reviewed', 'published')")
 		table.Check("revisions_version_check", "version IS NULL OR status = 'published'")
 	})
-	if err != nil {
-		return err
-	}
-
-	return runStatements(ctx,
-		`CREATE UNIQUE INDEX revisions_one_open ON knowledge.revisions (entry_id) WHERE status <> 'published'`,
-	)
 }
 
 func createReportsTable(ctx context.Context) error {

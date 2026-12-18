@@ -474,7 +474,9 @@ func (q *Queries) LockEntry(ctx context.Context, id int64) (int64, error) {
 
 const setEntryRoot = `-- name: SetEntryRoot :exec
 INSERT INTO morphology.entry_morphology (entry_id, root_id) VALUES ($1, $2)
-ON CONFLICT (entry_id) DO UPDATE SET root_id = excluded.root_id
+ON CONFLICT (entry_id) DO UPDATE SET root_id = excluded.root_id, review_status = 'unverified', verified_by = NULL,
+    verified_at = NULL
+WHERE morphology.entry_morphology.root_id IS DISTINCT FROM excluded.root_id
 `
 
 type SetEntryRootParams struct {

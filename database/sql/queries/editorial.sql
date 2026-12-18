@@ -6,13 +6,6 @@ SELECT pg_advisory_xact_lock(7205190001);
 INSERT INTO knowledge.revisions (entry_id, content, note, status, version, author_id, publisher_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id;
 
--- name: SaveDraft :exec
--- A changed text is a draft again: the review was of the old words.
-INSERT INTO knowledge.revisions (entry_id, content, note, status, author_id) VALUES ($1, $2, $3, 'draft', $4)
-ON CONFLICT (entry_id) WHERE status <> 'published'
-DO UPDATE SET content = excluded.content, note = excluded.note, status = 'draft', author_id = excluded.author_id,
-    reviewer_id = NULL, updated_at = now();
-
 -- name: LockOpenRevision :one
 SELECT * FROM knowledge.revisions WHERE id = $1 AND status <> 'published' FOR UPDATE;
 

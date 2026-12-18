@@ -49,9 +49,21 @@ func saveDraft(ctx context.Context, author models.User, entryID int64, correctio
 	if err != nil {
 		return fmt.Errorf("encode the correction: %w", err)
 	}
-	return repository.Queries(ctx).SaveDraft(ctx, queries.SaveDraftParams{
-		EntryID: entryID, Content: content, Note: repository.Text(correction.Note), AuthorID: author.ID,
-	})
+	note := repository.Text(correction.Note)
+	// A changed text is a draft again: the review was of the old words. The caller holds the entry, so no other
+	// draft of it can be written in between.
+	updated, err := db.Exec(ctx, `UPDATE knowledge.revisions SET content = ?, note = ?, status = 'draft', author_id = ?,
+    reviewer_id = NULL, updated_at = now()
+WHERE entry_id = ? AND status <> 'published'`, string(content), note, author.ID, entryID)
+	if err != nil {
+		return err
+	}
+	if changed, err := updated.RowsAffected(); err != nil || changed > 0 {
+		return err
+	}
+	_, err = db.Exec(ctx, "INSERT INTO knowledge.revisions (entry_id, content, note, status, author_id) VALUES (?, ?, ?, 'draft', ?)",
+		entryID, string(content), note, author.ID)
+	return err
 }
 
 // Discard drops a draft, and the word itself if it was new and never published.

@@ -20,7 +20,7 @@ func createLexiconTables(ctx context.Context) error {
 }
 
 func createEntriesTable(ctx context.Context) error {
-	err := schema.Create(ctx, "lexicon.entries", func(table *schema.Blueprint) {
+	return schema.Create(ctx, "lexicon.entries", func(table *schema.Blueprint) {
 		table.ID()
 		table.UUID("public_id").Unique().Default(db.Raw("gen_random_uuid()"))
 		table.Text("language_code").Default("ar").References("language.languages", "code")
@@ -41,22 +41,6 @@ func createEntriesTable(ctx context.Context) error {
 		table.Check("entries_sense_position_check", "sense_position >= 1")
 		table.Check("entries_grouping_origin_check", "grouping_origin IN ('rule', 'person')")
 	})
-	if err != nil {
-		return err
-	}
-
-	return runStatements(ctx,
-		`CREATE FUNCTION lexicon.keep_entry() RETURNS trigger
-    LANGUAGE plpgsql AS $$
-BEGIN
-    IF NOT OLD.hidden OR EXISTS (SELECT 1 FROM knowledge.revisions WHERE entry_id = OLD.id) THEN
-        RAISE EXCEPTION 'entry % is hidden, never erased', OLD.id USING ERRCODE = 'restrict_violation';
-    END IF;
-    RETURN OLD;
-END
-$$`,
-		`CREATE TRIGGER entries_kept BEFORE DELETE ON lexicon.entries FOR EACH ROW EXECUTE FUNCTION lexicon.keep_entry()`,
-	)
 }
 
 func createFormsTable(ctx context.Context) error {

@@ -32,16 +32,6 @@ func createSchema(ctx context.Context, name string) error {
 	return err
 }
 
-func runStatements(ctx context.Context, statements ...string) error {
-	for _, statement := range statements {
-		if _, err := db.Unprepared(ctx, statement); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 func runInOrder(ctx context.Context, steps ...func(context.Context) error) error {
 	for _, step := range steps {
 		if err := step(ctx); err != nil {

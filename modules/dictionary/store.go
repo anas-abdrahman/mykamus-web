@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"go.laravel.com/db"
+
 	"app/database/queries"
 	"app/database/repository"
 	"app/models"
@@ -270,6 +272,10 @@ func writeExamples(ctx context.Context, id int64, examples []models.Example) err
 			if err != nil {
 				return err
 			}
+		}
+		if _, err := db.Exec(ctx, `UPDATE corpus.examples SET review_status = 'unverified', verified_by = NULL, verified_at = NULL
+WHERE id = ? AND review_status <> 'unverified'`, exampleID); err != nil {
+			return err
 		}
 	}
 	return q.DeleteExamplesFrom(ctx, queries.DeleteExamplesFromParams{EntryID: id, Position: int16(len(examples))})
