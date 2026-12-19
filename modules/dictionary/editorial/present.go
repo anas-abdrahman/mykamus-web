@@ -6,6 +6,7 @@ import (
 
 	"app/models"
 	"app/modules/dictionary"
+	"app/modules/linguistics/arabic"
 	"app/modules/linguistics/arabic/babguess"
 	"app/modules/linguistics/arabic/sarf"
 )
@@ -16,6 +17,9 @@ var (
 	ErrNotAllowed = errors.New("The rules of sarf do not allow this mudari' for this verb.")
 	ErrHasDraft   = errors.New("This entry already has a draft. Open the entry to edit or publish it first.")
 )
+
+// babChosenNote is the note an admin reads on the draft that ChoosePresent writes.
+const babChosenNote = "Bab chosen in Bab review: "
 
 // ChoosePresent writes the present an admin chose into an entry that gives its past alone, as "past - present"
 // (أَبَرَ becomes أَبَرَ - يَأْبُرُ), or whose present lacks the vowel of its bab, which it replaces (دَحَضَ - يَدْحضُ
@@ -52,8 +56,8 @@ func ChoosePresent(ctx context.Context, admin models.User, entryID int64, presen
 		return "", ErrHasDraft
 	}
 
-	content.Arabic = pastText + " - " + chosen
-	correction := Correction{Content: content, Note: "Bab chosen in Bab review: " + chosen}
+	content.Arabic = pastText + arabic.FormSeparator + chosen
+	correction := Correction{Content: content, Note: babChosenNote + chosen}
 	if err := SaveDraft(ctx, admin, entryID, correction); err != nil {
 		return "", err
 	}

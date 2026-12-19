@@ -17,6 +17,7 @@ import (
 	"app/models"
 	"app/modules/dictionary"
 	"app/modules/dictionary/editorial"
+	"app/modules/dictionary/reports"
 	"app/services"
 )
 
@@ -151,7 +152,7 @@ func Entry(r *web.Request) *web.Response {
 		people[strconv.FormatInt(person.ID, 10)] = person.Name
 	}
 
-	reports, err := editorial.OpenEntryReports(r, id)
+	openReports, err := reports.OpenEntryReports(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -177,7 +178,7 @@ func Entry(r *web.Request) *web.Response {
 	return inertia.Render("admin/Entry", inertia.Props{
 		"id":         id,
 		"entry":      record.Content(),
-		"reports":    reports,
+		"reports":    openReports,
 		"suggestion": suggestion,
 		"open":       open,
 		"history":    history,

@@ -1,5 +1,5 @@
 // Package community is the open side of the platform: what members ask, write and share, and who may do what with
-// it. None of it is reference knowledge until an editor accepts it (see package knowledge).
+// it. None of it changes the dictionary until an editor accepts it.
 package community
 
 import (
@@ -21,21 +21,21 @@ type Viewer struct {
 }
 
 // SignedIn reports whether the viewer has an account.
-func (v Viewer) SignedIn() bool { return v.ID != 0 }
+func (viewer Viewer) SignedIn() bool { return viewer.ID != 0 }
 
 // Can reports whether one of the viewer's roles gives the permission.
-func (v Viewer) Can(permission models.Permission) bool {
-	return slices.Contains(v.Permissions, permission)
+func (viewer Viewer) Can(permission models.Permission) bool {
+	return slices.Contains(viewer.Permissions, permission)
 }
 
 // May checks that the viewer is signed in, not suspended and holds the permission.
-func (v Viewer) May(permission models.Permission) error {
+func (viewer Viewer) May(permission models.Permission) error {
 	switch {
-	case !v.SignedIn():
+	case !viewer.SignedIn():
 		return ErrSignIn
-	case v.Suspended:
+	case viewer.Suspended:
 		return ErrSuspended
-	case !v.Can(permission):
+	case !viewer.Can(permission):
 		return ErrForbidden
 	}
 	return nil
@@ -53,7 +53,7 @@ var (
 // Invalid is an input that the rules of the community refuse.
 type Invalid struct{ Field, Message string }
 
-func (e Invalid) Error() string { return e.Field + ": " + e.Message }
+func (invalid Invalid) Error() string { return invalid.Field + ": " + invalid.Message }
 
 // Missing is the answer for something that is not there, or that the viewer may not know is there.
 func Missing(table string) error { return &db.NotFoundError{Table: table} }
@@ -72,10 +72,14 @@ const (
 	ActionModerationSuspend AuditAction = "moderation.suspend"
 	ActionModerationDismiss AuditAction = "moderation.dismiss"
 	ActionModerationRemove  AuditAction = "moderation.remove"
+	ActionSensesKeep        AuditAction = "senses.keep"
+	ActionSensesSeparate    AuditAction = "senses.separate"
+	ActionSensesMerge       AuditAction = "senses.merge"
 
 	SubjectUser       AuditSubject = "user"
 	SubjectDeck       AuditSubject = "deck"
 	SubjectCorrection AuditSubject = "correction"
+	SubjectEntry      AuditSubject = "entry"
 )
 
 // Audit records an act that changes what others see or may do.
@@ -88,16 +92,56 @@ func Audit(ctx context.Context, actor int64, action AuditAction, subject AuditSu
 	})
 }
 
-// UnknownHandle is shown for the owner or author of something when the account has no profile, such as one that
+// unknownHandle is shown for the owner or author of something when the account has no profile, such as one that
 // staff created.
-const UnknownHandle = "admin"
+const unknownHandle = "admin"
 
 // HandleOf is a subquery for the handle of the member whose id is in the given column of the outer query, for a
-// query to select as a column. It aggregates so that a missing profile gives UnknownHandle instead of nothing.
+// query to select as a column. It aggregates so that a missing profile gives unknownHandle instead of nothing.
 func HandleOf(userColumn string) *db.Query {
 	return db.Table(tables.Profiles+" as owner").
-		SelectRaw("coalesce(max(owner.handle), ?)", UnknownHandle).
+		SelectRaw("coalesce(max(owner.handle), ?)", unknownHandle).
 		WhereColumn("owner.user_id", "=", userColumn)
+}
+
+// ReasonStyle says how the open reports of something are joined into one text for staff to read.
+type ReasonStyle struct {
+	// expression is what each report adds, and separator what goes between them.
+	expression, separator string
+}
+
+// The two ways reports are read: a word list's by their reasons, a suggestion's with what the reporter wrote.
+var (
+	ReasonsOnly        = ReasonStyle{expression: "report.reason", separator: ", "}
+	ReasonsWithDetails = ReasonStyle{
+		expression: "report.reason || CASE WHEN report.details = '' THEN '' ELSE ': ' || report.details END",
+		separator:  "; ",
+	}
+)
+
+// ReasonsOf is a subquery that joins the reports it is given, which the query must name "report", in the order they
+// were made, for a query to select as a column. It aggregates so that no reports give an empty text.
+func ReasonsOf(reports *db.Query, style ReasonStyle) *db.Query {
+	// Raw: the builder has no string aggregate.
+	return reports.SelectRaw("coalesce(string_agg("+style.expression+", ?::text ORDER BY report.id), '')", style.separator)
+}
+
+// Decide runs what staff decided about something that was reported, closes its reports and records the act in the
+// audit log, all or none. The reports are a plain query over the table of the subject's reports, narrowed to them.
+func Decide(ctx context.Context, viewer Viewer, reports *db.Query, action AuditAction, subject AuditSubject, subjectID int64,
+	decision func(context.Context) error) error {
+	if err := viewer.May(models.PermissionModerate); err != nil {
+		return err
+	}
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := decision(ctx); err != nil {
+			return err
+		}
+		if _, err := reports.Update(ctx, db.Values{"status": models.ReportClosed}); err != nil {
+			return err
+		}
+		return Audit(ctx, viewer.ID, action, subject, subjectID, nil)
+	})
 }
 
 // PageSize is how many items a list returns at once.

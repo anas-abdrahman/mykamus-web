@@ -3,6 +3,8 @@ package phrases
 import (
 	"strings"
 	"unicode"
+
+	"app/modules/dictionary/meaningwords"
 )
 
 // Several entries may be spelt alike and mean different things: صَرْف is "pemecatan", "morfologi" and "peredaran zaman",
@@ -18,25 +20,14 @@ const (
 	fewestCommonMeaning = 100
 )
 
-// notMeaningWords are words of a meaning that say nothing of it.
-var notMeaningWords = setOf(
+// notMeaningWords are words of a meaning that say nothing of it: the ones every rule shares, and these.
+var notMeaningWords = meaningwords.StopWords(
 	// Malay
-	"dan", "atau", "yang", "di", "ke", "dari", "daripada", "untuk", "utk", "dlm", "dalam", "dengan", "dgn", "akan",
-	"kepada", "pada", "ini", "itu", "oleh", "sbg", "sebagai", "tentang", "tidak", "tdk", "ada", "yg", "kpd", "spt",
-	"seperti", "sesuatu", "seseorang", "sso", "sst", "lain", "lebih", "sangat", "amat", "juga", "suatu", "satu", "para",
-	"bagi", "secara", "jadi", "menjadi", "buat", "membuat",
+	"tdk", "lain", "lebih", "sangat", "amat", "juga", "suatu", "satu", "para", "bagi", "secara", "jadi", "menjadi",
+	"buat", "membuat",
 	// English
-	"to", "the", "of", "a", "an", "and", "or", "in", "on", "for", "with", "by", "from", "as", "at", "be", "is", "one",
-	"something", "someone", "sth", "sb", "into", "out", "up", "not", "his", "her", "its", "their", "very", "make",
+	"into", "out", "up", "not", "his", "her", "its", "their", "very", "make",
 )
-
-func setOf(words ...string) map[string]bool {
-	set := make(map[string]bool, len(words))
-	for _, word := range words {
-		set[word] = true
-	}
-	return set
-}
 
 // meaningWords are the words of a meaning, each with the stems it may come from, so "penukaran" meets "tukar" and
 // "clauses" meets "clause".
@@ -69,12 +60,6 @@ var malayPrefixes = []struct {
 	{"per", nil}, {"ber", nil}, {"ter", nil}, {"me", nil}, {"pe", nil}, {"di", nil}, {"ke", nil}, {"se", nil},
 }
 
-// suffixes are taken off a Malay or an English word.
-var suffixes = []string{"kan", "an", "nya", "i", "s"}
-
-// shortestStem is the fewest letters a word keeps once a prefix or a suffix is taken off.
-const shortestStem = 4
-
 // stemsOf are the word and what it may be built on, by taking off at most one prefix and one suffix.
 func stemsOf(word string) []string {
 	bases := []string{word}
@@ -92,14 +77,10 @@ func stemsOf(word string) []string {
 	}
 	stems := []string{word}
 	for _, base := range bases {
-		if base != word && len([]rune(base)) >= shortestStem {
+		if base != word && len([]rune(base)) >= meaningwords.ShortestStem {
 			stems = append(stems, base)
 		}
-		for _, suffix := range suffixes {
-			if rest, found := strings.CutSuffix(base, suffix); found && len([]rune(rest)) >= shortestStem {
-				stems = append(stems, rest)
-			}
-		}
+		stems = append(stems, meaningwords.SuffixStems(base)...)
 	}
 	return stems
 }

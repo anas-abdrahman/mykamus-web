@@ -1,4 +1,5 @@
-package editorial
+// Package reports keeps what visitors say is wrong with an entry, until staff deal with it.
+package reports
 
 import (
 	"context"
@@ -39,12 +40,12 @@ func CountOpenEntryReports(ctx context.Context, entryID int64) (int, error) {
 
 // OpenReports are the reports nobody has dealt with yet, the latest first.
 func OpenReports(ctx context.Context, most int) ([]models.Report, error) {
-	return reports(openReports().OrderByDesc("id").Limit(most).Get[reportRow](ctx))
+	return toReports(openReports().OrderByDesc("id").Limit(most).Get[reportRow](ctx))
 }
 
 // OpenEntryReports are the reports on one entry that nobody has dealt with yet, the latest first.
 func OpenEntryReports(ctx context.Context, entryID int64) ([]models.Report, error) {
-	return reports(openReports().WhereEq("entry_id", entryID).OrderByDesc("id").Get[reportRow](ctx))
+	return toReports(openReports().WhereEq("entry_id", entryID).OrderByDesc("id").Get[reportRow](ctx))
 }
 
 // ResolveReport takes a report off the list. It reports false when there was no open report with the id.
@@ -55,7 +56,7 @@ func ResolveReport(ctx context.Context, id int64, resolver models.User) (bool, e
 	return changed > 0, err
 }
 
-func reports(rows []reportRow, err error) ([]models.Report, error) {
+func toReports(rows []reportRow, err error) ([]models.Report, error) {
 	if err != nil {
 		return nil, err
 	}

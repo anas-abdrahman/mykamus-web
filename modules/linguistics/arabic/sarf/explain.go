@@ -38,21 +38,21 @@ var babNames = map[[2]rune]string{
 // formMeanings say what each derived form usually adds to the meaning. They are the common uses that sarf books teach
 // first; a verb may have others.
 var formMeanings = map[int]string{
-	2:                        "Wazan فَعَّلَ biasanya menguatkan atau membanyakkan perbuatan (كَسَّرَ: memecahkan berkali-kali), atau menjadikan kata kerja menerima objek (عَلَّمَ: mengajar, daripada عَلِمَ: tahu).",
-	3:                        "Wazan فَاعَلَ biasanya bermaksud perbuatan antara dua pihak (قَاتَلَ: berperang dengan, شَارَكَ: berkongsi dengan).",
-	4:                        "Wazan أَفْعَلَ biasanya menjadikan kata kerja menerima objek (أَخْرَجَ: mengeluarkan, daripada خَرَجَ: keluar).",
-	5:                        "Wazan تَفَعَّلَ biasanya kesan daripada فَعَّلَ (تَعَلَّمَ: belajar, kesan daripada عَلَّمَ: mengajar), atau berusaha melakukan sesuatu.",
-	6:                        "Wazan تَفَاعَلَ biasanya bermaksud saling melakukan (تَعَاوَنَ: saling membantu), atau berpura-pura (تَمَارَضَ: berpura-pura sakit).",
-	7:                        "Wazan اِنْفَعَلَ biasanya kesan daripada perbuatan, tanpa objek (اِنْكَسَرَ: pecah, kesan daripada كَسَرَ: memecahkan).",
-	8:                        "Wazan اِفْتَعَلَ biasanya kesan daripada perbuatan atau berusaha (اِجْتَمَعَ: berkumpul, daripada جَمَعَ: mengumpulkan).",
-	9:                        "Wazan اِفْعَلَّ biasanya untuk warna dan kecacatan (اِحْمَرَّ: menjadi merah).",
+	FormTwo:                  "Wazan فَعَّلَ biasanya menguatkan atau membanyakkan perbuatan (كَسَّرَ: memecahkan berkali-kali), atau menjadikan kata kerja menerima objek (عَلَّمَ: mengajar, daripada عَلِمَ: tahu).",
+	FormThree:                "Wazan فَاعَلَ biasanya bermaksud perbuatan antara dua pihak (قَاتَلَ: berperang dengan, شَارَكَ: berkongsi dengan).",
+	FormFour:                 "Wazan أَفْعَلَ biasanya menjadikan kata kerja menerima objek (أَخْرَجَ: mengeluarkan, daripada خَرَجَ: keluar).",
+	FormFive:                 "Wazan تَفَعَّلَ biasanya kesan daripada فَعَّلَ (تَعَلَّمَ: belajar, kesan daripada عَلَّمَ: mengajar), atau berusaha melakukan sesuatu.",
+	FormSix:                  "Wazan تَفَاعَلَ biasanya bermaksud saling melakukan (تَعَاوَنَ: saling membantu), atau berpura-pura (تَمَارَضَ: berpura-pura sakit).",
+	FormSeven:                "Wazan اِنْفَعَلَ biasanya kesan daripada perbuatan, tanpa objek (اِنْكَسَرَ: pecah, kesan daripada كَسَرَ: memecahkan).",
+	FormEight:                "Wazan اِفْتَعَلَ biasanya kesan daripada perbuatan atau berusaha (اِجْتَمَعَ: berkumpul, daripada جَمَعَ: mengumpulkan).",
+	FormNine:                 "Wazan اِفْعَلَّ biasanya untuk warna dan kecacatan (اِحْمَرَّ: menjadi merah).",
 	FormNineLengthened:       "Wazan اِفْعَالَّ seperti اِفْعَلَّ (warna dan rupa), tetapi lebih kuat maknanya (اِدْهَامَّ: menjadi hijau tua kehitaman).",
 	FormQuadriliteralDoubled: "Wazan اِفْعَلَلَّ ialah ruba'i mazid tanpa objek, biasanya untuk keadaan yang kuat (اِقْشَعَرَّ: meremang, اِطْمَأَنَّ: tenang).",
-	10:                       "Wazan اِسْتَفْعَلَ biasanya bermaksud meminta (اِسْتَغْفَرَ: meminta ampun) atau menganggap sesuatu begitu.",
+	FormTen:                  "Wazan اِسْتَفْعَلَ biasanya bermaksud meminta (اِسْتَغْفَرَ: meminta ampun) atau menganggap sesuatu begitu.",
 }
 
 // cellOf finds the form of a person in a row of the table.
-func cellOf(cells []Cell, personKey string) string {
+func cellOf(cells []Cell, personKey PersonKey) string {
 	for _, cell := range cells {
 		if cell.Person.Key == personKey {
 			return cell.Text
@@ -64,7 +64,7 @@ func cellOf(cells []Cell, personKey string) string {
 func show(after string) Example { return Example{After: after} }
 
 // original writes a word as the rules first made it, before a weak letter changed: قَوَلَ for قَالَ.
-func (verb Verb) original(pieces ...any) string { return arabic.Normal(compose(pieces...)) }
+func original(pieces ...any) string { return arabic.Normal(arabic.Compose(pieces...)) }
 
 // explain lists the rules this verb went through.
 func (verb Verb) explain(table Table) []Note {
@@ -84,7 +84,7 @@ func (verb Verb) explain(table Table) []Note {
 		notes = append(notes, verb.passiveNote(table))
 	}
 	notes = append(notes, verb.nounNote(table))
-	if verb.Form == 1 {
+	if verb.Form == FormOne {
 		notes = append(notes, heardFormsNote())
 	}
 	return notes
@@ -92,12 +92,12 @@ func (verb Verb) explain(table Table) []Note {
 
 func (verb Verb) patternNote(table Table) Note {
 	text := "Kata kerja ini ditimbang (mizan) dengan huruf ف ع ل menjadi " + table.Pattern + "."
-	if verb.Form == 1 {
+	if verb.Form == FormOne {
 		if name, ok := babNames[verb.babVowelsPair()]; ok {
 			text += " Ia thulathi mujarrad (tiga huruf akar tanpa tambahan) daripada bab " + name + ". Bab ditentukan oleh baris 'ain fi'il dalam madi dan mudari', dan ia perlu dihafal bersama kata kerja."
 		}
 	} else if category := Category(verb.Form); category != "" {
-		text += " Ia " + strings.ToLower(category[:1]) + category[1:] + "."
+		text += " Ia " + strings.ToLower(category) + "."
 	}
 	return Note{Rule: "Wazan dan bab", Text: text, Examples: []Example{show(table.Past[0].Text), show(table.Present[0].Text)}}
 }
@@ -116,12 +116,12 @@ func (verb Verb) kindNotes(table Table) []Note {
 			Rule: "Hamzah (mahmuz)",
 			Text: "Salah satu huruf akar ialah hamzah. Hamzah ditulis di atas kerusi mengikut barisnya sendiri dan baris huruf sebelumnya: kasrah paling kuat (ئ), kemudian dhammah (ؤ), kemudian fathah (أ). Di hujung perkataan, baris huruf sebelumnya sahaja yang menentukan.",
 		}
-		for _, form := range []string{cellOf(table.Past, "3mp"), cellOf(table.Present, "2fs"), table.Active, table.Passive} {
-			if form != "" && strings.ContainsAny(form, "أإؤئء") {
+		for _, form := range []string{cellOf(table.Past, ThirdMasculinePlural), cellOf(table.Present, SecondFeminineSingular), table.Active, table.Passive} {
+			if form != "" && strings.ContainsFunc(form, arabic.IsHamza) {
 				note.Examples = append(note.Examples, show(form))
 			}
 		}
-		if strings.ContainsRune(strings.Join([]string{cellOf(table.Present, "1s"), table.Noun, table.Past[0].Text, table.Active}, " "), arabic.AlifMadda) {
+		if strings.ContainsRune(strings.Join([]string{cellOf(table.Present, FirstSingular), table.Noun, table.Past[0].Text, table.Active}, " "), arabic.AlifMadda) {
 			note.Text += " Dua hamzah berturut (yang kedua bersukun) dijadikan satu huruf mad: أَأْ menjadi آ، أُؤْ menjadi أُو، إِئْ menjadi إِي."
 		}
 		notes = append(notes, note)
@@ -132,7 +132,7 @@ func (verb Verb) kindNotes(table Table) []Note {
 			notes = append(notes, Note{
 				Rule:     "Mithal: wau gugur",
 				Text:     "Huruf pertama ialah wau. Dalam mudari' (dan amr) wau itu gugur kerana ia jatuh antara fathah dan kasrah, atau kerana bab ini mengikut kebiasaan Arab.",
-				Examples: []Example{{Before: verb.original(arabic.Ya, arabic.Fatha, first, arabic.Sukun, middle, verb.PresentVowel, last, arabic.Damma), After: table.Present[0].Text}},
+				Examples: []Example{{Before: original(arabic.Ya, arabic.Fatha, first, arabic.Sukun, middle, verb.PresentVowel, last, arabic.Damma), After: table.Present[0].Text}},
 			})
 		} else {
 			notes = append(notes, Note{Rule: "Mithal: wau kekal", Text: "Huruf pertama ialah wau, dan dalam kata kerja ini ia kekal dalam mudari'. Dalam amr, wau bersukun selepas kasrah ditulis ya."})
@@ -145,10 +145,10 @@ func (verb Verb) kindNotes(table Table) []Note {
 		notes = append(notes, Note{
 			Rule:     "Mudha'af: idgham",
 			Text:     "Huruf kedua dan ketiga akar sama. Apabila kedua-duanya berbaris, ia digabung menjadi satu huruf bersyaddah (idgham); jika huruf sebelumnya bersukun, baris huruf pertama dipindah kepadanya. Apabila huruf ketiga bersukun (sebelum ـتُ، ـنَا، ـنَ), ia ditulis terpisah.",
-			Examples: []Example{show(table.Past[0].Text), show(cellOf(table.Past, "1s")), show(table.Present[0].Text)},
+			Examples: []Example{show(table.Past[0].Text), show(cellOf(table.Past, FirstSingular)), show(table.Present[0].Text)},
 		})
 	}
-	if verb.Form == 8 {
+	if verb.Form == FormEight {
 		if ta, joined := formEightTa(first); ta != arabic.Ta || joined {
 			text := "Dalam wazan اِفْتَعَلَ, huruf ت selepas huruf pertama berubah supaya mudah disebut (ibdal): selepas ص dan ض ia menjadi ط, selepas ز ia menjadi د."
 			if joined {
@@ -168,12 +168,12 @@ func (verb Verb) ajwafNote(table Table) Note {
 	note := Note{
 		Rule: "Ajwaf: huruf tengah illah",
 		Text: "Huruf tengah akar ialah wau atau ya. Ia berbaris dan huruf sebelumnya berbaris fathah, maka ia bertukar menjadi alif. Apabila huruf akhir bersukun, alif itu dibuang kerana dua huruf mati tidak boleh bertemu (iltiqa' sakinain); baris huruf pertama menunjukkan asal huruf yang dibuang.",
-		Examples: []Example{show(table.Past[0].Text), show(cellOf(table.Past, "1s")), show(table.Present[0].Text),
-			show(cellOf(table.Jussive, "3ms"))},
+		Examples: []Example{show(table.Past[0].Text), show(cellOf(table.Past, FirstSingular)), show(table.Present[0].Text),
+			show(cellOf(table.Jussive, ThirdMasculineSingular))},
 	}
-	if verb.Form == 1 && middle != unknownWeakLetter {
-		note.Examples[0].Before = verb.original(first, arabic.Fatha, middle, arabic.Fatha, last, arabic.Fatha)
-		note.Examples[1].Before = verb.original(first, arabic.Fatha, middle, arabic.Fatha, last, arabic.Sukun, arabic.Ta,
+	if verb.Form == FormOne && middle != arabic.UnknownWeak {
+		note.Examples[0].Before = original(first, arabic.Fatha, middle, arabic.Fatha, last, arabic.Fatha)
+		note.Examples[1].Before = original(first, arabic.Fatha, middle, arabic.Fatha, last, arabic.Sukun, arabic.Ta,
 			arabic.Damma)
 	}
 	return note
@@ -191,15 +191,15 @@ func (verb Verb) passiveNote(table Table) Note {
 		},
 	}
 	switch {
-	case verb.Kind == Ajwaf && verb.Form == 1:
+	case verb.Kind == Ajwaf && verb.Form == FormOne:
 		note.Text += " Bagi ajwaf, kasrah huruf tengah dipindah ke huruf pertama dan huruf tengah menjadi ya; dalam mudari' ia menjadi alif."
-		if middle != unknownWeakLetter {
-			note.Examples[0].Before = verb.original(first, arabic.Damma, middle, arabic.Kasra, last, arabic.Fatha)
+		if middle != arabic.UnknownWeak {
+			note.Examples[0].Before = original(first, arabic.Damma, middle, arabic.Kasra, last, arabic.Fatha)
 		}
 	case verb.Kind == Naqis:
 		note.Text += " Bagi naqis, huruf akhir selepas kasrah ditulis ya dalam madi, dan alif maqsurah dalam mudari'."
-		if verb.Form == 1 && last == arabic.Waw {
-			note.Examples[0].Before = verb.original(first, arabic.Damma, middle, arabic.Kasra, last, arabic.Fatha)
+		if verb.Form == FormOne && last == arabic.Waw {
+			note.Examples[0].Before = original(first, arabic.Damma, middle, arabic.Kasra, last, arabic.Fatha)
 		}
 	}
 	return note
@@ -219,12 +219,12 @@ func (verb Verb) naqisNote(table Table) Note {
 	note := Note{
 		Rule: "Naqis: huruf akhir illah",
 		Text: text,
-		Examples: []Example{show(table.Past[0].Text), show(cellOf(table.Past, "1s")), show(cellOf(table.Past, "3mp")),
-			show(table.Present[0].Text), {Before: table.Present[0].Text, After: cellOf(table.Jussive, "3ms")},
+		Examples: []Example{show(table.Past[0].Text), show(cellOf(table.Past, FirstSingular)), show(cellOf(table.Past, ThirdMasculinePlural)),
+			show(table.Present[0].Text), {Before: table.Present[0].Text, After: cellOf(table.Jussive, ThirdMasculineSingular)},
 			show(table.Imperative[0].Text)},
 	}
-	if verb.Form == 1 && verb.PastVowel == arabic.Fatha && verb.lastLetter() != unknownWeakLetter {
-		note.Examples[0].Before = verb.original(verb.firstLetter(), arabic.Fatha, verb.middleLetter(), arabic.Fatha,
+	if verb.Form == FormOne && verb.PastVowel == arabic.Fatha && verb.lastLetter() != arabic.UnknownWeak {
+		note.Examples[0].Before = original(verb.firstLetter(), arabic.Fatha, verb.middleLetter(), arabic.Fatha,
 			verb.lastLetter(), arabic.Fatha)
 	}
 	return note
@@ -232,13 +232,13 @@ func (verb Verb) naqisNote(table Table) Note {
 
 func (verb Verb) imperativeNote(table Table) Note {
 	text := "Amr dibentuk daripada mudari' majzum bagi orang kedua: buang huruf ت di awalnya. Jika huruf seterusnya bersukun, tambah hamzah wasl di depan (berbaris dhammah jika 'ain fi'il mudari' berdhammah, kasrah jika tidak); jika berbaris, tiada hamzah."
-	if verb.Form == 4 {
+	if verb.Form == FormFour {
 		text = "Amr wazan أَفْعَلَ dibentuk daripada mudari' majzum, dengan hamzah qath' berbaris fathah di awalnya (أَ)."
 	}
 	return Note{
 		Rule:     "Amr (perintah)",
 		Text:     text,
-		Examples: []Example{{Before: cellOf(table.Jussive, "2ms"), After: table.Imperative[0].Text}},
+		Examples: []Example{{Before: cellOf(table.Jussive, SecondMasculineSingular), After: table.Imperative[0].Text}},
 	}
 }
 
@@ -249,7 +249,7 @@ func (verb Verb) moodNote(table Table) Note {
 		Examples: []Example{
 			{Before: table.Present[0].Text, After: table.Subjunctive[0].Text},
 			{Before: table.Present[0].Text, After: table.Jussive[0].Text},
-			{Before: cellOf(table.Present, "3mp"), After: cellOf(table.Jussive, "3mp")},
+			{Before: cellOf(table.Present, ThirdMasculinePlural), After: cellOf(table.Jussive, ThirdMasculinePlural)},
 		},
 	}
 }
@@ -269,7 +269,7 @@ func heardFormsNote() Note {
 
 func (verb Verb) nounNote(table Table) Note {
 	text := "Ism fa'il ialah pelaku dan ism maf'ul ialah yang dikenakan perbuatan."
-	if verb.Form == 1 {
+	if verb.Form == FormOne {
 		text += " Masdar thulathi mujarrad tidak dijana kerana ia sama'i (didengar daripada orang Arab), contohnya كِتَابَة، جُلُوس، فَتْح."
 	} else {
 		text += " Masdar wazan mazid mengikut kaedah wazannya."
@@ -288,13 +288,13 @@ func (verb Verb) nounNote(table Table) Note {
 // emphaticNote explains the emphatic nun with forms of the verb's own table.
 func emphaticNote(table Table) Note {
 	examples := []Example{}
-	for _, personKey := range []string{"3ms", "3mp", "2fs", "3fp"} {
+	for _, personKey := range []PersonKey{ThirdMasculineSingular, ThirdMasculinePlural, SecondFeminineSingular, ThirdFemininePlural} {
 		if before, after := cellOf(table.Present, personKey), cellOf(table.Emphatic.Present, personKey); after != "" {
 			examples = append(examples, Example{Before: before, After: after})
 		}
 	}
-	if imperative := cellOf(table.Emphatic.Imperative, "2ms"); imperative != "" {
-		examples = append(examples, Example{Before: cellOf(table.Imperative, "2ms"), After: imperative})
+	if imperative := cellOf(table.Emphatic.Imperative, SecondMasculineSingular); imperative != "" {
+		examples = append(examples, Example{Before: cellOf(table.Imperative, SecondMasculineSingular), After: imperative})
 	}
 	return Note{
 		Rule:     "Nun taukid",

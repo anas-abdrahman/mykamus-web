@@ -1,6 +1,7 @@
 package dictionary
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"regexp"
@@ -11,13 +12,13 @@ import (
 
 	"app/database/tables"
 	"app/models"
+	"app/modules/linguistics/arabic"
 )
 
-// A phrase (أَلْقَى تَحِيَّةً أو سَلَاماً) is an entry built on words of the dictionary (أَلْقَى، تَحِيَّة، سَلَام). The links
-// are made by package phrases and kept in lexicon.phrase_words; here they are held in memory, so a word can show its
-// phrases as examples and a search can list a phrase under its word rather than beside it.
-
-// phraseLink is one word a phrase is built on.
+// phraseLink is one word a phrase is built on. A phrase (أَلْقَى تَحِيَّةً أو سَلَاماً) is an entry built on words of the
+// dictionary (أَلْقَى، تَحِيَّة، سَلَام). Package phrases makes the links and keeps them in the table tables.PhraseWords;
+// here they are held in memory, so a word can show its phrases as examples and a search can list a phrase under its
+// word rather than beside it.
 type phraseLink struct {
 	PhraseEntryID int64
 	WordEntryID   int64
@@ -49,58 +50,62 @@ func readPhrases(ctx context.Context) (phraseIDs []int64, links []phraseLink, er
 }
 
 // withPhrases marks the phrases and links each word to its phrases.
-func (d *Dictionary) withPhrases(phraseIDs []int64, links []phraseLink) {
-	d.phrasesOf = map[int64][]*Entry{}
-	d.wordsOf = map[int64][]*Entry{}
+func (lexicon *Dictionary) withPhrases(phraseIDs []int64, links []phraseLink) {
+	lexicon.phrasesOf = map[int64][]*Entry{}
+	lexicon.wordsOf = map[int64][]*Entry{}
 	for _, id := range phraseIDs {
-		if entry := d.Find(id); entry != nil {
+		if entry := lexicon.Find(id); entry != nil {
 			entry.Phrase = true
 		}
 	}
 	for _, link := range links {
-		phrase, word := d.Find(link.PhraseEntryID), d.Find(link.WordEntryID)
+		phrase, word := lexicon.Find(link.PhraseEntryID), lexicon.Find(link.WordEntryID)
 		if phrase == nil || word == nil || !phrase.Phrase {
 			continue
 		}
-		d.phrasesOf[word.ID] = append(d.phrasesOf[word.ID], phrase)
-		d.wordsOf[phrase.ID] = append(d.wordsOf[phrase.ID], word)
+		lexicon.phrasesOf[word.ID] = append(lexicon.phrasesOf[word.ID], phrase)
+		lexicon.wordsOf[phrase.ID] = append(lexicon.wordsOf[phrase.ID], word)
 	}
-	// The shortest phrases first: they show a word's use most plainly.
-	for id := range d.phrasesOf {
-		slices.SortStableFunc(d.phrasesOf[id], func(a, b *Entry) int { return len(a.Arabic) - len(b.Arabic) })
+	for id := range lexicon.phrasesOf {
+		shortestFirst(lexicon.phrasesOf[id])
 	}
 }
 
+// shortestFirst orders phrases with the shortest first: they show a word's use most plainly.
+func shortestFirst(phrases []*Entry) {
+	slices.SortStableFunc(phrases, func(first, second *Entry) int { return cmp.Compare(len(first.Arabic), len(second.Arabic)) })
+}
+
 // PhrasesOf are the phrases built on a word, shortest first.
-func (d *Dictionary) PhrasesOf(id int64) []*Entry { return d.phrasesOf[id] }
+func (lexicon *Dictionary) PhrasesOf(id int64) []*Entry { return lexicon.phrasesOf[id] }
 
 // WordsOf are the words a phrase is built on, in the order they are written.
-func (d *Dictionary) WordsOf(id int64) []*Entry { return d.wordsOf[id] }
+func (lexicon *Dictionary) WordsOf(id int64) []*Entry { return lexicon.wordsOf[id] }
 
 // Grouped is a page of search results in which a phrase whose word was found too is not listed: it is shown under
 // that word instead. A phrase none of whose words was found is listed as before. A word written as several entries is
 // listed once, as its main entry with its senses numbered.
-func (d *Dictionary) Grouped(query string, language Language, offset, limit int) ([]*Entry, int) {
-	ranked := d.rank(query, language)
+func (lexicon *Dictionary) Grouped(query string, language Language, offset, limit int) ([]*Entry, int) {
+	ranked := lexicon.rank(query, language)
 	// Then the words that mean a synonym of it (ketenteraman for keamanan), after all the words that mean it.
 	seen := make(map[*Entry]bool, len(ranked))
 	for _, entry := range ranked {
 		seen[entry] = true
 	}
-	nearBySynonym, _ := d.bySynonyms(d.Synonyms(query, language), seen)
-	ranked = append(ranked, nearBySynonym...)
+	nearBySynonym, _ := lexicon.bySynonyms(lexicon.Synonyms(query, language), seen)
+	ranked = slices.Concat(ranked, nearBySynonym)
 	found := make(map[int64]bool, len(ranked))
 	for _, entry := range ranked {
 		found[entry.ID] = true
 	}
 	listed := make([]*Entry, 0, len(ranked))
 	for _, entry := range ranked {
-		if entry.Phrase && slices.ContainsFunc(d.wordsOf[entry.ID], func(word *Entry) bool { return found[word.ID] }) {
+		if entry.Phrase && slices.ContainsFunc(lexicon.wordsOf[entry.ID], func(word *Entry) bool { return found[word.ID] }) {
 			continue
 		}
 		listed = append(listed, entry)
 	}
-	listed = d.byWord(listed)
+	listed = lexicon.byWord(listed)
 	start := min(max(offset, 0), len(listed))
 	end := start + min(max(limit, 0), len(listed)-start)
 	return listed[start:end], len(listed)
@@ -115,35 +120,58 @@ type Examples struct {
 // ExamplesOf gives each word of a page of results its first phrases, at most shown each. An Arabic search gives them
 // only to the words it names: searching علم shows the phrases of عِلْم, not those of صَرْف, which was found because
 // عِلْمُ الصَّرْف is written under it.
-func (d *Dictionary) ExamplesOf(entries []*Entry, query string, language Language, shown int) map[int64]Examples {
+func (lexicon *Dictionary) ExamplesOf(entries []*Entry, query string, language Language, shown int) map[int64]Examples {
 	examples := map[int64]Examples{}
 	for _, entry := range entries {
 		if language == Arabic && !entry.writtenAs(query) {
 			continue
 		}
-		if phrases := d.examplePhrases(entry, query, language); len(phrases) > 0 {
+		if phrases := lexicon.examplePhrases(entry, query, language); len(phrases) > 0 {
 			examples[entry.ID] = Examples{Total: len(phrases), Items: phrases[:min(shown, len(phrases))]}
 		}
 	}
 	return examples
 }
 
-// headwordParts splits a headword into the ways it is written: its spellings (قَلَعَ، قَلَّعَ) and its past and present
+// headwordSeparators split a headword into the ways it is written: its spellings (قَلَعَ، قَلَّعَ) and its past and present
 // (كَتَبَ - يَكْتُبُ). What is in brackets is left out.
-var headwordParts = regexp.MustCompile(`[،,]|\s-\s|\([^)]*\)|\[[^\]]*\]`)
+var headwordSeparators = regexp.MustCompile(`[` + string(arabic.Comma) + `,]|\s-\s|` + bracketedNote.String())
+
+// headwordSpellings are the ways a headword is written, as compared: without marks, notes in brackets or of the plural.
+func headwordSpellings(headword string) []string {
+	spellings := []string{}
+	for _, part := range headwordSeparators.Split(pluralAfter.ReplaceAllString(headword, ""), -1) {
+		if written := NormalizeArabic(part); written != "" {
+			spellings = append(spellings, written)
+		}
+	}
+	return spellings
+}
+
+// fewestLettersAfterArticle is how many letters a word keeps when its article is taken off: a word of one letter and
+// the article is not an article and a word (الا).
+const fewestLettersAfterArticle = 2
+
+// HeadwordWords are the words a headword is written as, as compared: each spelling, the past before its present,
+// without a note of the plural, and without the article when it leaves a word (الشَّمْس is شَمْس).
+func HeadwordWords(headword string) []string {
+	words := headwordSpellings(headword)
+	for index, spelling := range words {
+		if rest, found := strings.CutPrefix(spelling, definiteArticle); found && len([]rune(rest)) >= fewestLettersAfterArticle {
+			words[index] = rest
+		}
+	}
+	return words
+}
 
 // writtenAs says whether a search names this entry's own headword, in one of its spellings, with or without the
 // article, rather than another form written under it.
-func (e *Entry) writtenAs(query string) bool {
+func (entry *Entry) writtenAs(query string) bool {
 	wanted := stripArticle(NormalizeArabic(query))
 	if wanted == "" {
 		return false
 	}
-	for _, part := range headwordParts.Split(e.Arabic, -1) {
-		written := NormalizeArabic(part)
-		if written == "" {
-			continue
-		}
+	for _, written := range headwordSpellings(entry.Arabic) {
 		if stripArticle(written) == wanted || stripArticle(strings.Fields(written)[0]) == wanted {
 			return true
 		}
@@ -153,30 +181,30 @@ func (e *Entry) writtenAs(query string) bool {
 
 // examplePhrases are the phrases a result card shows: those of the sense the search met before the word's others, and
 // of a Malay or English search, those whose meaning says what was searched first ("Dengan suara lantang" for suara).
-func (d *Dictionary) examplePhrases(entry *Entry, query string, language Language) []*Entry {
+func (lexicon *Dictionary) examplePhrases(entry *Entry, query string, language Language) []*Entry {
 	// A copy: the dictionary's own lists are shared by every request.
-	phrases := slices.Clone(d.phrasesOfWord(entry))
-	if senses := d.sensesOf[entry.ID]; len(senses) > 1 {
+	phrases := slices.Clone(lexicon.phrasesOfWord(entry))
+	if senses := lexicon.sensesOf[entry.ID]; len(senses) > 1 {
 		nearest, best := senses[0], -1
 		for _, sense := range senses {
-			if score := d.relevanceOf(sense, query, language); score > best {
+			if score := lexicon.relevanceOf(sense, query, language); score > best {
 				nearest, best = sense, score
 			}
 		}
-		own := d.phrasesOf[nearest.ID]
-		phrases = append(slices.Clone(own), slices.DeleteFunc(slices.Clone(phrases), func(phrase *Entry) bool {
-			return slices.Contains(own, phrase)
+		ofNearest := lexicon.phrasesOf[nearest.ID]
+		phrases = append(slices.Clone(ofNearest), slices.DeleteFunc(slices.Clone(phrases), func(phrase *Entry) bool {
+			return slices.Contains(ofNearest, phrase)
 		})...)
 	}
 	if language != Arabic {
-		searched := NormalizeLatin(query)
+		searched := normalizeLatin(query)
 		saying := func(phrase *Entry) int {
 			if strings.Contains(phrase.searchText(language), searched) {
 				return 0
 			}
 			return 1
 		}
-		slices.SortStableFunc(phrases, func(a, b *Entry) int { return saying(a) - saying(b) })
+		slices.SortStableFunc(phrases, func(first, second *Entry) int { return cmp.Compare(saying(first), saying(second)) })
 	}
 	return phrases
 }

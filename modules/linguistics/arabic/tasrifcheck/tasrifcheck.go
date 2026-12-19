@@ -5,9 +5,9 @@ package tasrifcheck
 
 import (
 	"errors"
-	"sync"
 
 	"app/modules/linguistics/arabic/sarf"
+	"app/modules/linguistics/dictcache"
 )
 
 // The kinds of problem, in the order the screen shows them.
@@ -65,19 +65,10 @@ func Find(entries []Entry) []Problem {
 // Cache keeps the last list, so a screen opened again and again reads the dictionary once. It reads again when asked
 // about another dictionary, as after every publication. It is safe for concurrent use.
 type Cache struct {
-	lock       sync.Mutex
-	dictionary any
-	problems   []Problem
+	lists dictcache.Cache[[]Entry, []Problem]
 }
 
 // Problems returns the problems of the dictionary, working them out only when it is not the one read last.
 func (cache *Cache) Problems(dictionary any, entries func() []Entry) []Problem {
-	cache.lock.Lock()
-	defer cache.lock.Unlock()
-	if cache.dictionary != nil && cache.dictionary == dictionary {
-		return cache.problems
-	}
-	cache.problems = Find(entries())
-	cache.dictionary = dictionary
-	return cache.problems
+	return cache.lists.Get(dictionary, entries, Find)
 }

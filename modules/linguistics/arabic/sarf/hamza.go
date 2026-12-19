@@ -8,74 +8,47 @@ func spellWord(word string) string {
 	if word == "" {
 		return ""
 	}
-	wordLetters := mergeTwoHamzas(splitLetters(word))
+	wordLetters := mergeTwoHamzas(arabic.Split(word))
 	for index := range wordLetters {
-		if wordLetters[index].character == arabic.Hamza {
-			wordLetters[index].character = hamzaSeat(wordLetters, index)
+		if wordLetters[index].Character == arabic.Hamza {
+			wordLetters[index].Character = hamzaSeat(wordLetters, index)
 		}
 	}
 	wordLetters = writeMadda(wordLetters)
 	wordLetters = writeWeakLetterWithSukun(wordLetters)
 	wordLetters = writeAlifAfterYa(wordLetters)
-	return arabic.Normal(joinLetters(wordLetters))
+	return arabic.Normal(arabic.Join(wordLetters))
 }
 
 // writeAlifAfterYa: an alif maqsura at the end after a ya is written as a tall alif, so the two ya shapes do not meet
 // (يَحْيَا، أَحْيَا، مُحْيًا، like دُنْيَا).
-func writeAlifAfterYa(wordLetters []letter) []letter {
+func writeAlifAfterYa(wordLetters []arabic.Letter) []arabic.Letter {
 	last := len(wordLetters) - 1
-	if last >= 1 && wordLetters[last].character == arabic.AlifMaqsura && wordLetters[last-1].character == arabic.Ya {
-		wordLetters[last].character = arabic.Alif
+	if last >= 1 && wordLetters[last].Character == arabic.AlifMaqsura && wordLetters[last-1].Character == arabic.Ya {
+		wordLetters[last].Character = arabic.Alif
 	}
 	return wordLetters
 }
 
-// joinLetters writes letters back as a word.
-func joinLetters(wordLetters []letter) string {
-	characters := []rune{}
-	for _, written := range wordLetters {
-		characters = append(characters, written.character)
-		characters = append(characters, written.marks...)
-	}
-	return string(characters)
-}
-
-// ownMark is the vowel or sukun a letter carries, or 0.
-func (written letter) ownMark() rune {
-	if vowel := written.vowelMark(); vowel != 0 {
-		return vowel
-	}
-	if written.hasMark(arabic.Sukun) {
-		return arabic.Sukun
-	}
-	return 0
-}
-
-// isLongVowel says the letter lengthens the vowel before it: an alif, or a waw or ya with no mark of its own.
-func (written letter) isLongVowel() bool {
-	return len(written.marks) == 0 &&
-		(written.character == arabic.Alif || written.character == arabic.Waw || written.character == arabic.Ya)
-}
-
 // mergeTwoHamzas: a hamza with a vowel then one with sukun become one long vowel: أَأْ is آ, أُؤْ is أُو, إِئْ is إِي.
-func mergeTwoHamzas(wordLetters []letter) []letter {
-	merged := []letter{}
+func mergeTwoHamzas(wordLetters []arabic.Letter) []arabic.Letter {
+	merged := []arabic.Letter{}
 	for index := 0; index < len(wordLetters); index++ {
 		current := wordLetters[index]
-		nextIsHamzaWithSukun := index+1 < len(wordLetters) && wordLetters[index+1].character == arabic.Hamza &&
-			wordLetters[index+1].hasMark(arabic.Sukun)
-		if current.character == arabic.Hamza && nextIsHamzaWithSukun {
-			switch current.vowelMark() {
+		nextIsHamzaWithSukun := index+1 < len(wordLetters) && wordLetters[index+1].Character == arabic.Hamza &&
+			wordLetters[index+1].HasMark(arabic.Sukun)
+		if current.Character == arabic.Hamza && nextIsHamzaWithSukun {
+			switch current.VowelMark() {
 			case arabic.Fatha:
-				merged = append(merged, letter{character: arabic.AlifMadda})
+				merged = append(merged, arabic.Letter{Character: arabic.AlifMadda})
 				index++
 				continue
 			case arabic.Damma:
-				merged = append(merged, current, letter{character: arabic.Waw})
+				merged = append(merged, current, arabic.Letter{Character: arabic.Waw})
 				index++
 				continue
 			case arabic.Kasra:
-				merged = append(merged, current, letter{character: arabic.Ya})
+				merged = append(merged, current, arabic.Letter{Character: arabic.Ya})
 				index++
 				continue
 			}
@@ -86,8 +59,8 @@ func mergeTwoHamzas(wordLetters []letter) []letter {
 }
 
 // hamzaSeat chooses where the hamza at index sits, by the rules of writing it (qawa'id al-imla').
-func hamzaSeat(wordLetters []letter, index int) rune {
-	ownVowel := wordLetters[index].ownMark()
+func hamzaSeat(wordLetters []arabic.Letter, index int) rune {
+	ownVowel := wordLetters[index].OwnMark()
 	if index == 0 {
 		if ownVowel == arabic.Kasra {
 			return arabic.HamzaUnderAlif
@@ -95,10 +68,10 @@ func hamzaSeat(wordLetters []letter, index int) rune {
 		return arabic.HamzaOnAlif
 	}
 	previousLetter := wordLetters[index-1]
-	previousVowel := previousLetter.vowelMark() // 0 after a sukun or a long vowel
+	previousVowel := previousLetter.VowelMark() // 0 after a sukun or a long vowel
 	// A hamza with the tanwin of kasra was in the middle of the word before its last weak letter dropped (مُرْتَئِي is
 	// مُرْتَئٍ), so it sits on a ya; after a long alif it stays on the line (رَاءٍ، جَاءٍ).
-	if wordLetters[index].hasMark(arabic.Kasratan) && !previousLetter.isLongVowel() {
+	if wordLetters[index].HasMark(arabic.Kasratan) && !previousLetter.IsLongVowel() {
 		return arabic.HamzaOnYa
 	}
 	if index == len(wordLetters)-1 {
@@ -114,15 +87,15 @@ func hamzaSeat(wordLetters []letter, index int) rune {
 		return arabic.Hamza
 	}
 	switch {
-	case previousLetter.character == arabic.Ya && (previousLetter.isLongVowel() || previousLetter.hasMark(arabic.Sukun)):
+	case previousLetter.Character == arabic.Ya && (previousLetter.IsLongVowel() || previousLetter.HasMark(arabic.Sukun)):
 		return arabic.HamzaOnYa
-	case previousLetter.isLongVowel():
+	case previousLetter.IsLongVowel():
 		// After a long vowel: on the line unless its own vowel is kasra or damma (سَائِل، تَسَاؤُل، تَسَاءَلَ).
 		switch ownVowel {
 		case arabic.Kasra:
 			return arabic.HamzaOnYa
 		case arabic.Damma:
-			if previousLetter.character == arabic.Alif {
+			if previousLetter.Character == arabic.Alif {
 				return arabic.HamzaOnWaw
 			}
 		}
@@ -144,16 +117,16 @@ func hamzaSeat(wordLetters []letter, index int) rune {
 }
 
 // writeMadda: a hamza on an alif with a fatha, then an alif, is written آ: قَرَأَا is قَرَآ.
-func writeMadda(wordLetters []letter) []letter {
-	written := []letter{}
+func writeMadda(wordLetters []arabic.Letter) []arabic.Letter {
+	written := []arabic.Letter{}
 	for index := 0; index < len(wordLetters); index++ {
 		current := wordLetters[index]
-		isHamzaWithFathaOnly := current.character == arabic.HamzaOnAlif && current.vowelMark() == arabic.Fatha &&
-			len(current.marks) == 1
-		nextIsBareAlif := index+1 < len(wordLetters) && wordLetters[index+1].character == arabic.Alif &&
-			len(wordLetters[index+1].marks) == 0
+		isHamzaWithFathaOnly := current.Character == arabic.HamzaOnAlif && current.VowelMark() == arabic.Fatha &&
+			len(current.Marks) == 1
+		nextIsBareAlif := index+1 < len(wordLetters) && wordLetters[index+1].Character == arabic.Alif &&
+			len(wordLetters[index+1].Marks) == 0
 		if isHamzaWithFathaOnly && nextIsBareAlif {
-			written = append(written, letter{character: arabic.AlifMadda})
+			written = append(written, arabic.Letter{Character: arabic.AlifMadda})
 			index++
 			continue
 		}
@@ -164,19 +137,19 @@ func writeMadda(wordLetters []letter) []letter {
 
 // writeWeakLetterWithSukun: a waw or ya with sukun becomes the long vowel of the vowel before it. After a kasra it is a
 // ya (اِوْجَلْ is اِيجَلْ، إِوْجَاد is إِيجَاد); after a damma it is a waw (يُوْجِدُ is يُوجِدُ، يُيْقِظُ is يُوقِظُ).
-func writeWeakLetterWithSukun(wordLetters []letter) []letter {
+func writeWeakLetterWithSukun(wordLetters []arabic.Letter) []arabic.Letter {
 	for index := 1; index < len(wordLetters); index++ {
 		current := wordLetters[index]
-		isWeakWithSukun := (current.character == arabic.Waw || current.character == arabic.Ya) &&
-			len(current.marks) == 1 && current.hasMark(arabic.Sukun)
+		isWeakWithSukun := (current.Character == arabic.Waw || current.Character == arabic.Ya) &&
+			len(current.Marks) == 1 && current.HasMark(arabic.Sukun)
 		if !isWeakWithSukun {
 			continue
 		}
-		switch wordLetters[index-1].vowelMark() {
+		switch wordLetters[index-1].VowelMark() {
 		case arabic.Kasra:
-			wordLetters[index] = letter{character: arabic.Ya}
+			wordLetters[index] = arabic.Letter{Character: arabic.Ya}
 		case arabic.Damma:
-			wordLetters[index] = letter{character: arabic.Waw}
+			wordLetters[index] = arabic.Letter{Character: arabic.Waw}
 		}
 	}
 	return wordLetters

@@ -167,7 +167,8 @@ func TestReviewOfADictionary(t *testing.T) {
 // The temperature only softens: it never changes which present comes first, and it keeps probabilities that add up.
 func TestCalibrationSoftensWithoutReordering(t *testing.T) {
 	examples := known(t, teaching...)
-	plain, calibrated := Train(examples), TrainCalibrated(examples)
+	plain, calibrated := Train(examples), Train(examples)
+	calibrated.temperature = Calibrate(examples)
 	if calibrated.temperature < 1 {
 		t.Fatalf("temperature %f", calibrated.temperature)
 	}

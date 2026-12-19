@@ -16,13 +16,6 @@ type Saved struct {
 	Words, Phrases, Links int
 }
 
-// link is a word a phrase is built on, as it is written.
-type link struct {
-	phrase, word int64
-	position     int
-	basis        models.PhraseBasis
-}
-
 // Save writes what the rules find for every entry: its kind, and for a phrase the words it is built on. What a person
 // decided stays: a kind a person set, and a link a person made, verified or rejected. The rules' own unchecked links
 // are made again, so Save can be run again after the dictionary changes.
@@ -30,7 +23,7 @@ func Save(ctx context.Context, entries []Entry) (Saved, error) {
 	linker := NewLinker(entries)
 	saved := Saved{}
 	idsOfKind := map[models.EntryKind][]int64{}
-	links := []link{}
+	links := []Link{}
 	for _, entry := range entries {
 		kind := linker.Kind(entry.Headword)
 		idsOfKind[kind] = append(idsOfKind[kind], entry.ID)
@@ -43,7 +36,7 @@ func Save(ctx context.Context, entries []Entry) (Saved, error) {
 		for _, found := range linker.Links(entry) {
 			if found.WordID != entry.ID && !seen[found.WordID] {
 				seen[found.WordID] = true
-				links = append(links, link{entry.ID, found.WordID, found.Position, found.Basis})
+				links = append(links, found)
 			}
 		}
 	}
@@ -81,7 +74,7 @@ func saveKind(ctx context.Context, kind models.EntryKind, ids []int64) error {
 }
 
 // saveLinks writes the links of the entries that are phrases. A link a person kept or rejected is left as it is.
-func saveLinks(ctx context.Context, links []link) error {
+func saveLinks(ctx context.Context, links []Link) error {
 	phraseIDs, err := db.Table(tables.Entries).WhereEq("entry_kind", models.EntryPhrase).Pluck[int64](ctx, "id")
 	if err != nil {
 		return err
@@ -90,14 +83,14 @@ func saveLinks(ctx context.Context, links []link) error {
 	for _, id := range phraseIDs {
 		isPhrase[id] = true
 	}
-	links = slices.DeleteFunc(links, func(found link) bool { return !isPhrase[found.phrase] })
+	links = slices.DeleteFunc(links, func(found Link) bool { return !isPhrase[found.PhraseID] })
 
 	for chunk := range slices.Chunk(links, dictionary.RowsPerStatement) {
 		rows := make([]db.Values, len(chunk))
 		for index, found := range chunk {
 			rows[index] = db.Values{
-				"phrase_entry_id": found.phrase, "word_entry_id": found.word, "position": found.position,
-				"basis": found.basis,
+				"phrase_entry_id": found.PhraseID, "word_entry_id": found.WordID, "position": found.Position,
+				"basis": found.Basis,
 			}
 		}
 		if _, err := db.Table(tables.PhraseWords).InsertOrIgnore(ctx, rows...); err != nil {

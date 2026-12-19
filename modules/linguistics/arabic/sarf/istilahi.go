@@ -37,8 +37,8 @@ func (table Table) Istilahi() []Part {
 	}
 	add("ism fa'il", string([]rune{arabic.Fa, arabic.Fatha, arabic.Heh, arabic.Damma, arabic.Waw, arabic.Fatha}), nominative(table.Active))
 	add("ism maf'ul", string([]rune{arabic.Waw, arabic.Fatha, arabic.Thal, arabic.Fatha, arabic.Alif, arabic.Kaf, arabic.Fatha}), nominative(table.Passive))
-	add("amr", "", cellOf(table.Imperative, "2ms"))
-	add("nahi", "", cellOf(table.Prohibition, "2ms"))
+	add("amr", "", cellOf(table.Imperative, SecondMasculineSingular))
+	add("nahi", "", cellOf(table.Prohibition, SecondMasculineSingular))
 	add("ism makan / zaman", "", nominative(table.Place))
 	return parts
 }
@@ -80,12 +80,12 @@ func accusative(word string) string {
 // HeadwordMasdar reads the masdar an entry writes after its past and present (فَرِحَ - يَفْرَحُ - فَرَحًا), which is how the
 // dictionary gives a masdar that no rule makes. It returns it as written, without its tanwin and alif, or "".
 func HeadwordMasdar(headword string) string {
-	parts := strings.Split(headword, " - ")
+	parts := strings.Split(headword, arabic.FormSeparator)
 	if len(parts) != 3 {
 		return ""
 	}
 	word := strings.TrimSpace(parts[2])
-	if word == "" || strings.ContainsAny(word, " ()،,") || !strings.ContainsRune(word, arabic.Fathatan) {
+	if word == "" || arabic.IsPhrase(word) || !strings.ContainsRune(word, arabic.Fathatan) {
 		return ""
 	}
 	word = strings.ReplaceAll(word, string(arabic.Fathatan), "")

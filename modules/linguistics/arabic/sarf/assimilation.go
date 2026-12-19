@@ -36,7 +36,7 @@ func formEightTa(first rune) (ta rune, joined bool) {
 // assimilateFormEight applies the change to one word of a form 8 verb: where its first root letter, with sukun, meets
 // the ta. A word of another form, or of a first letter that changes nothing, comes back as it went.
 func (verb Verb) assimilateFormEight(word string) string {
-	if verb.Form != 8 || word == "" {
+	if verb.Form != FormEight || word == "" {
 		return word
 	}
 	first := verb.firstLetter()
@@ -44,18 +44,18 @@ func (verb Verb) assimilateFormEight(word string) string {
 	if ta == arabic.Ta && !joined {
 		return word
 	}
-	wordLetters := splitLetters(word)
+	wordLetters := arabic.Split(word)
 	for index := 0; index+1 < len(wordLetters); index++ {
-		if wordLetters[index].character != first || !wordLetters[index].hasMark(arabic.Sukun) ||
-			wordLetters[index+1].character != arabic.Ta {
+		if wordLetters[index].Character != first || !wordLetters[index].HasMark(arabic.Sukun) ||
+			wordLetters[index+1].Character != arabic.Ta {
 			continue
 		}
-		wordLetters[index+1].character = ta
+		wordLetters[index+1].Character = ta
 		if joined {
-			wordLetters[index+1].marks = append([]rune{arabic.Shadda}, wordLetters[index+1].marks...)
+			wordLetters[index+1].Marks = append([]rune{arabic.Shadda}, wordLetters[index+1].Marks...)
 			wordLetters = slices.Delete(wordLetters, index, index+1)
 		}
-		return arabic.Normal(joinLetters(wordLetters))
+		return arabic.Normal(arabic.Join(wordLetters))
 	}
 	return word
 }

@@ -9,13 +9,13 @@ import (
 	"app/modules/linguistics/arabic"
 )
 
+// spelling is a word as its marks are compared: its letters, the vowel on each (fatha, damma, kasra, sukun or none)
+// and whether each is doubled.
+//
 // How much a word is used is counted by its letters and its marks: without marks, حول is both حَوْل (a year) and
 // حَوَّلَ (to turn), and خلق is خَلَق (worn), خَلْق (creation) and خُلُق (character). A spelling without marks cannot
 // tell which word it is, so it is not counted (بال in راحة البال is بَال, the mind, not بالٍ, worn); a spelling that
 // is another word counts a quarter.
-
-// spelling is a word as its marks are compared: its letters, the vowel on each (fatha, damma, kasra, sukun or none)
-// and whether each is doubled.
 type spelling struct {
 	letters []rune
 	vowels  []rune
@@ -36,7 +36,7 @@ func spellingOf(word string) spelling {
 			if last >= 0 {
 				written.doubled[last] = true
 			}
-		case isWrittenMark(character), !unicode.Is(unicode.Arabic, character):
+		case arabic.IsWrittenMark(character), !unicode.Is(unicode.Arabic, character):
 		default:
 			written.letters = append(written.letters, character)
 			written.vowels = append(written.vowels, 0)
@@ -44,13 +44,6 @@ func spellingOf(word string) spelling {
 		}
 	}
 	return written
-}
-
-// isWrittenMark says whether a character is written on a letter rather than being one: a mark, the small alif, the
-// tatweel. Unicode counts the marks as no script of their own, so a word is not split at them.
-func isWrittenMark(character rune) bool {
-	return arabic.IsMark(character) || character >= 0x0653 && character <= 0x065F || character == 0x0670 ||
-		character == 0x0640
 }
 
 // marked says whether a word is written with any vowel or shadda.
@@ -61,8 +54,10 @@ func (written spelling) marked() bool {
 
 // withoutArticle is the word after its article, if it has one and more than one letter after it.
 func (written spelling) withoutArticle() spelling {
-	if len(written.letters) > 3 && written.letters[0] == arabic.Alif && written.letters[1] == arabic.Lam {
-		return spelling{written.letters[2:], written.vowels[2:], written.doubled[2:]}
+	if len(written.letters) > articleLetterCount+1 && written.letters[0] == arabic.Alif && written.letters[1] == arabic.Lam {
+		return spelling{
+			written.letters[articleLetterCount:], written.vowels[articleLetterCount:], written.doubled[articleLetterCount:],
+		}
 	}
 	return written
 }
@@ -97,8 +92,8 @@ func (written spelling) agrees(other spelling) bool {
 		if index == len(written.letters)-1 {
 			continue
 		}
-		mine, theirs := written.vowels[index], other.vowels[index]
-		if mine != 0 && theirs != 0 && mine != theirs {
+		ownVowel, otherVowel := written.vowels[index], other.vowels[index]
+		if ownVowel != 0 && otherVowel != 0 && ownVowel != otherVowel {
 			return false
 		}
 	}
@@ -115,34 +110,46 @@ type usedSpelling struct {
 	entries  int
 }
 
+// countedSpelling is a spelling counted under a word without marks.
+type countedSpelling struct {
+	word     string
+	spelling spelling
+}
+
+// writtenSpelling is a word without marks and the text of one spelling of it, to tell whether an entry wrote it
+// already.
+type writtenSpelling struct {
+	word, spellingText string
+}
+
 // countArabicUse counts, for each Arabic word, the entries whose headword or forms write it, by spelling.
 func countArabicUse(entries []Entry) map[string][]usedSpelling {
 	use := map[string][]usedSpelling{}
 	for index := range entries {
-		seen := map[string]bool{}
+		seen := map[writtenSpelling]bool{}
 		for _, word := range strings.FieldsFunc(entries[index].Arabic+" "+entries[index].Form,
-			func(character rune) bool { return !unicode.Is(unicode.Arabic, character) && !isWrittenMark(character) }) {
+			func(character rune) bool {
+				return !unicode.Is(unicode.Arabic, character) && !arabic.IsWrittenMark(character)
+			}) {
 			plain := NormalizeArabic(word)
 			if plain == "" {
 				continue
 			}
 			written := spellingOf(word)
-			for _, one := range []struct {
-				key     string
-				written spelling
-			}{{plain, written}, {stripArticle(plain), written.withoutArticle()}} {
-				if seen[one.key+" "+one.written.text()] {
+			for _, counted := range []countedSpelling{{plain, written}, {stripArticle(plain), written.withoutArticle()}} {
+				spellingKey := writtenSpelling{counted.word, counted.spelling.text()}
+				if seen[spellingKey] {
 					continue
 				}
-				seen[one.key+" "+one.written.text()] = true
-				spellings := use[one.key]
+				seen[spellingKey] = true
+				spellings := use[counted.word]
 				if found := slices.IndexFunc(spellings, func(used usedSpelling) bool {
-					return used.spelling.text() == one.written.text()
+					return used.spelling.text() == spellingKey.spellingText
 				}); found >= 0 {
 					spellings[found].entries++
 					continue
 				}
-				use[one.key] = append(spellings, usedSpelling{one.written, 1})
+				use[counted.word] = append(spellings, usedSpelling{counted.spelling, 1})
 			}
 		}
 	}
@@ -152,32 +159,32 @@ func countArabicUse(entries []Entry) map[string][]usedSpelling {
 // commonness is how much a word is used in the dictionary itself: the entries whose Arabic writes it (in a phrase, a
 // related form, a plural) and the phrases built on it. Of two words that mean what was searched (صَغِير and دَقِيق for
 // "kecil"), the one more used is the more likely answer: صَغِير is written in 69 entries, دَقِيق in 32.
-func (d *Dictionary) commonness(entry *Entry) int {
-	main := d.MainOf(entry)
-	spellings := d.arabicUse[usedKey(main.Arabic)]
+func (lexicon *Dictionary) commonness(entry *Entry) int {
+	mainEntry := lexicon.MainOf(entry)
+	spellings := lexicon.arabicUse[usedKey(mainEntry.Arabic)]
 	usedAs := func(written spelling) int {
 		used := 0.0
-		for _, one := range spellings {
+		for _, counted := range spellings {
 			switch {
-			case !one.spelling.marked():
-			case written.agrees(one.spelling):
-				used += float64(one.entries)
+			case !counted.spelling.marked():
+			case written.agrees(counted.spelling):
+				used += float64(counted.entries)
 			default:
-				used += otherReadingWeight * float64(one.entries)
+				used += otherReadingWeight * float64(counted.entries)
 			}
 		}
 		return int(math.Round(used))
 	}
-	written := headwordSpelling(main.Arabic)
+	written := headwordSpelling(mainEntry.Arabic)
 	used := usedAs(written)
 	// A headword written without marks is taken as its most used reading.
 	if !written.marked() {
 		used = 0
-		for _, one := range spellings {
-			used = max(used, usedAs(one.spelling))
+		for _, counted := range spellings {
+			used = max(used, usedAs(counted.spelling))
 		}
 	}
-	return used + len(d.phrasesOfWord(main))
+	return used + len(lexicon.phrasesOfWord(mainEntry))
 }
 
 // usedKey is the word of a headword as its use is counted: its first word, without marks or the article.

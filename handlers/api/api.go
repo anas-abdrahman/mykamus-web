@@ -142,7 +142,7 @@ func Search(r *web.Request) *web.Response {
 		Results    []word              `json:"results"`
 		Examples   map[int64]examples  `json:"examples,omitempty"`
 		// Relevance is, for a grouped search, how near each result is to the search, in percent.
-		Relevance map[int64]dictionary.Match `json:"relevance,omitempty"`
+		Relevance map[int64]dictionary.ResultRelevance `json:"relevance,omitempty"`
 		// Similar are, for a grouped search, the meanings the dictionary gives together with the one searched.
 		Similar []dictionary.Synonym `json:"similar,omitempty"`
 	}{query, language, total, limit, offset, next, s.wordsOf(entries), nil, nil, nil}
@@ -251,7 +251,7 @@ func Related(r *web.Request) *web.Response {
 	}
 	results := make([]relatedWord, len(related))
 	for i, one := range related {
-		results[i] = relatedWord{one.Relation, s.wordOf(one.Word)}
+		results[i] = relatedWord{Relation: string(one.Relation), Word: s.wordOf(one.Word)}
 	}
 	body := map[string]any{"results": results}
 	// Where to suggest a correction, only while the community takes them; the Android app shows its button by this.

@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/modules/dictionary/editorial"
 	"app/modules/integrations/claude"
 	"app/services"
 )
@@ -53,7 +52,7 @@ func Assist(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	recent, err := editorial.CountRecentSuggestions(r)
+	recent, err := claude.CountRecentSuggestions(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,7 +79,7 @@ func Assist(r *web.Request) *web.Response {
 	}
 
 	// A word that is not in the dictionary yet has no entry to point at.
-	err = editorial.SaveSuggestion(r, editorial.Suggestion{
+	err = claude.SaveSuggestion(r, claude.SavedSuggestion{
 		EntryID:      question.ID,
 		Arabic:       question.Arabic,
 		Model:        answer.Model,

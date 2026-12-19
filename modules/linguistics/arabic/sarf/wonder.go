@@ -28,24 +28,24 @@ var (
 
 // wonder makes the verb of wonder of a verb, or nil when it has none the rules can write.
 func (verb Verb) wonder(table Table) *Wonder {
-	if verb.Form == 1 && !verb.ActiveUnknown && !verb.DropsHamza {
+	if verb.Form == FormOne && !verb.ActiveUnknown && !verb.DropsHamza {
 		first, middle, last := verb.firstLetter(), verb.middleLetter(), verb.lastLetter()
 		switch {
-		case verb.Kind == Naqis && middle != unknownWeakLetter:
+		case verb.Kind == Naqis && middle != arabic.UnknownWeak:
 			return &Wonder{
-				First:  wonderWhat + " " + spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, arabic.Alif)+ofHim),
-				Second: spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra)) + " " + withHim,
+				First:  wonderWhat + " " + spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, arabic.Alif)+ofHim),
+				Second: spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra)) + " " + withHim,
 			}
 		case verb.Kind == Mudaaf:
 			return &Wonder{
-				First:  wonderWhat + " " + spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Fatha, last, arabic.Shadda, arabic.Fatha)+ofHim),
-				Second: spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, last, arabic.Kasra, last, arabic.Sukun)) + " " + withHim,
+				First:  wonderWhat + " " + spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Fatha, last, arabic.Shadda, arabic.Fatha)+ofHim),
+				Second: spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, last, arabic.Kasra, last, arabic.Sukun)) + " " + withHim,
 			}
-		case (verb.Kind == Sound || verb.Kind == Mithal || verb.Kind == Ajwaf) && middle != unknownWeakLetter &&
-			last != unknownWeakLetter:
+		case (verb.Kind == Sound || verb.Kind == Mithal || verb.Kind == Ajwaf) && middle != arabic.UnknownWeak &&
+			last != arabic.UnknownWeak:
 			return &Wonder{
-				First:  wonderWhat + " " + spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, last, arabic.Fatha)+ofHim),
-				Second: spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra, last, arabic.Sukun)) + " " + withHim,
+				First:  wonderWhat + " " + spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, last, arabic.Fatha)+ofHim),
+				Second: spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra, last, arabic.Sukun)) + " " + withHim,
 			}
 		}
 	}
@@ -60,9 +60,9 @@ func (verb Verb) wonder(table Table) *Wonder {
 	}
 	// After بِـ the hamza that drops is written bare: بِاسْتِخْرَاجِهِ.
 	bare := string(stem)
-	if letters := splitLetters(bare); len(letters) > 0 && isWaslAlif(letters[0].character) {
-		letters[0].marks = nil
-		bare = joinLetters(letters)
+	if letters := arabic.Split(bare); len(letters) > 0 && isWaslAlif(letters[0].Character) {
+		letters[0].Marks = nil
+		bare = arabic.Join(letters)
 	}
 	return &Wonder{
 		First:  wonderWhat + " " + spellWord(moreStrong) + " " + respell(string(stem)+string(arabic.Fatha)+ofHim),

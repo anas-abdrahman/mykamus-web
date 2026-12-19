@@ -10,39 +10,39 @@ import (
 // takes an object has one; the rules cannot tell which do, so the page says so. Form 7 is never passive.
 
 // formsWithoutPassive are the forms that take no object, so have no passive.
-var formsWithoutPassive = []int{7, 9, FormQuadriliteralReflexive, FormQuadriliteralDoubled, FormNineLengthened}
+var formsWithoutPassive = []int{FormSeven, FormNine, FormQuadriliteralReflexive, FormQuadriliteralDoubled, FormNineLengthened}
 
 // passivePastStem is the passive past without the last root letter: كُتِ in كُتِبَ. Every letter with a vowel before
 // the middle root letter takes a damma (an alif after it becomes a waw: قُوتِلَ); the middle letter takes a kasra.
 func (verb Verb) passivePastStem() string {
 	first, middle := verb.firstLetter(), verb.middleLetter()
 	switch verb.Form {
-	case 1:
-		return compose(first, arabic.Damma, middle, arabic.Kasra)
-	case 2:
-		return compose(first, arabic.Damma, middle, arabic.Shadda, arabic.Kasra)
-	case 3:
-		return compose(first, arabic.Damma, arabic.Waw, middle, arabic.Kasra)
-	case 4:
-		return compose(arabic.Hamza, arabic.Damma, first, arabic.Sukun, middle, arabic.Kasra)
-	case 5:
-		return compose(arabic.Ta, arabic.Damma, first, arabic.Damma, middle, arabic.Shadda, arabic.Kasra)
-	case 6:
-		return compose(arabic.Ta, arabic.Damma, first, arabic.Damma, arabic.Waw, middle, arabic.Kasra)
-	case 8:
-		return compose(arabic.Alif, arabic.Damma, first, arabic.Sukun, arabic.Ta, arabic.Damma, middle, arabic.Kasra)
-	case 10:
-		return compose(arabic.Alif, arabic.Damma, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Damma, first, arabic.Sukun,
+	case FormOne:
+		return arabic.Compose(first, arabic.Damma, middle, arabic.Kasra)
+	case FormTwo:
+		return arabic.Compose(first, arabic.Damma, middle, arabic.Shadda, arabic.Kasra)
+	case FormThree:
+		return arabic.Compose(first, arabic.Damma, arabic.Waw, middle, arabic.Kasra)
+	case FormFour:
+		return arabic.Compose(arabic.Hamza, arabic.Damma, first, arabic.Sukun, middle, arabic.Kasra)
+	case FormFive:
+		return arabic.Compose(arabic.Ta, arabic.Damma, first, arabic.Damma, middle, arabic.Shadda, arabic.Kasra)
+	case FormSix:
+		return arabic.Compose(arabic.Ta, arabic.Damma, first, arabic.Damma, arabic.Waw, middle, arabic.Kasra)
+	case FormEight:
+		return arabic.Compose(arabic.Alif, arabic.Damma, first, arabic.Sukun, arabic.Ta, arabic.Damma, middle, arabic.Kasra)
+	case FormTen:
+		return arabic.Compose(arabic.Alif, arabic.Damma, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Damma, first, arabic.Sukun,
 			middle, arabic.Kasra)
 	case FormQuadriliteral:
-		return compose(first, arabic.Damma, middle, arabic.Sukun, verb.thirdLetter(), arabic.Kasra)
+		return arabic.Compose(first, arabic.Damma, middle, arabic.Sukun, verb.thirdLetter(), arabic.Kasra)
 	}
 	return ""
 }
 
 // passivePrefix is the letter that marks the person in the passive present, always with a damma: يُ، تُ، أُ، نُ.
-func passivePrefix(personKey string) string {
-	return compose(presentEndings[personKey].prefixLetter, arabic.Damma)
+func passivePrefix(personKey PersonKey) string {
+	return arabic.Compose(presentEndings[personKey].prefixLetter, arabic.Damma)
 }
 
 // conjugatePassive writes the passive past and present, or nothing for a form that has no passive.
@@ -78,7 +78,7 @@ func (verb Verb) soundPassive() (past, present []Cell) {
 		past = append(past, Cell{person, attachEnding(pastStem, last, pastEndings[person.Key])})
 		presentEnding := presentEndings[person.Key]
 		present = append(present, Cell{person,
-			attachEnding(compose(passivePrefix(person.Key), presentStem), last, presentEnding.personEnding)})
+			attachEnding(arabic.Compose(passivePrefix(person.Key), presentStem), last, presentEnding.personEnding)})
 	}
 	return past, present
 }
@@ -88,16 +88,16 @@ func (verb Verb) soundPassive() (past, present []Cell) {
 func (verb Verb) ajwafPassiveStems() (pastShort, presentShort string) {
 	first := verb.firstLetter()
 	switch verb.Form {
-	case 1:
-		return compose(first, arabic.Kasra), compose(first, arabic.Fatha)
-	case 4:
-		return compose(arabic.Hamza, arabic.Damma, first, arabic.Kasra), compose(first, arabic.Fatha)
-	case 8:
-		return compose(arabic.Alif, arabic.Damma, first, arabic.Sukun, arabic.Ta, arabic.Kasra),
-			compose(first, arabic.Sukun, arabic.Ta, arabic.Fatha)
-	case 10:
-		return compose(arabic.Alif, arabic.Damma, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Damma, first, arabic.Kasra),
-			compose(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Fatha)
+	case FormOne:
+		return arabic.Compose(first, arabic.Kasra), arabic.Compose(first, arabic.Fatha)
+	case FormFour:
+		return arabic.Compose(arabic.Hamza, arabic.Damma, first, arabic.Kasra), arabic.Compose(first, arabic.Fatha)
+	case FormEight:
+		return arabic.Compose(arabic.Alif, arabic.Damma, first, arabic.Sukun, arabic.Ta, arabic.Kasra),
+			arabic.Compose(first, arabic.Sukun, arabic.Ta, arabic.Fatha)
+	case FormTen:
+		return arabic.Compose(arabic.Alif, arabic.Damma, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Damma, first, arabic.Kasra),
+			arabic.Compose(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Fatha)
 	}
 	return "", ""
 }
@@ -108,16 +108,16 @@ func (verb Verb) ajwafPassive() (past, present []Cell) {
 	pastShort, presentShort := verb.ajwafPassiveStems()
 	for _, person := range Persons {
 		pastEnding := pastEndings[person.Key]
-		pastStem := compose(pastShort, arabic.Ya)
+		pastStem := arabic.Compose(pastShort, arabic.Ya)
 		if pastEnding.vowel == arabic.Sukun {
 			pastStem = pastShort
 		}
 		past = append(past, Cell{person, attachEnding(pastStem, last, pastEnding)})
 
 		presentEnding := presentEndings[person.Key]
-		presentStem := compose(passivePrefix(person.Key), presentShort, arabic.Alif)
+		presentStem := arabic.Compose(passivePrefix(person.Key), presentShort, arabic.Alif)
 		if presentEnding.vowel == arabic.Sukun {
-			presentStem = compose(passivePrefix(person.Key), presentShort)
+			presentStem = arabic.Compose(passivePrefix(person.Key), presentShort)
 		}
 		present = append(present, Cell{person, attachEnding(presentStem, last, presentEnding.personEnding)})
 	}
@@ -131,9 +131,9 @@ func (verb Verb) naqisPassive() (past, present []Cell) {
 	if verb.DropsHamza {
 		presentStem = string(verb.firstLetter()) // يُرَى
 	}
-	past = cellsWithEndings(func(int) string { return pastStem }, naqisPastEndings[unknownWeakLetter])
+	past = cellsWithEndings(func(int) string { return pastStem }, naqisPastEndings[arabic.UnknownWeak])
 	present = cellsWithEndings(func(personIndex int) string {
-		return compose(passivePrefix(Persons[personIndex].Key), presentStem)
+		return arabic.Compose(passivePrefix(Persons[personIndex].Key), presentStem)
 	}, naqisPresentEndings[arabic.Fatha])
 	return past, present
 }

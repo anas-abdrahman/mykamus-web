@@ -89,7 +89,7 @@ func home(r *web.Request) string {
 
 // Index lists the suggestions of one state.
 func Index(r *web.Request) *web.Response {
-	viewer, err := corrections.ViewerOf(r, models.CurrentUser(r))
+	viewer, err := access.ViewerOfUser(r, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -236,7 +236,7 @@ func member(r *web.Request, act func(rules.Viewer) error) *web.Response {
 	if user == nil {
 		return askToSignIn(r, home(r))
 	}
-	viewer, err := corrections.ViewerOf(r, user)
+	viewer, err := access.ViewerOfUser(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -288,12 +288,12 @@ func DeleteAccount(r *web.Request) *web.Response {
 	if user.IsStaff() {
 		return web.Abort(http.StatusForbidden)
 	}
-	id := user.ID
+	// Signed out only once the account is gone, so a refusal leaves the member signed in.
+	if err := access.Delete(r, user.ID); err != nil {
+		return refuse(err)
+	}
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
-	}
-	if err := access.Delete(r, id); err != nil {
-		return refuse(err)
 	}
 	inertia.ClearHistory(r)
 	return web.Redirect("/").With("status", "Your account is deleted.")
@@ -386,7 +386,7 @@ func Suggest(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	viewer, err := corrections.ViewerOf(r, models.CurrentUser(r))
+	viewer, err := access.ViewerOfUser(r, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -414,7 +414,7 @@ func Vote(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	viewer, err := corrections.ViewerOf(r, models.CurrentUser(r))
+	viewer, err := access.ViewerOfUser(r, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}

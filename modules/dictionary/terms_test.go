@@ -19,11 +19,11 @@ func TestSenses(t *testing.T) {
 		{" , ; ", ""},
 	}
 	for _, c := range cases {
-		if got := JoinSenses(Senses(c.text)); got != c.want {
-			t.Errorf("Senses(%q) reads %q, want %q", c.text, got, c.want)
+		if got := joinSenses(splitSenses(c.text)); got != c.want {
+			t.Errorf("splitSenses(%q) reads %q, want %q", c.text, got, c.want)
 		}
 	}
-	if got := len(Senses("To Welcome (Guests, Friends), Greet")[0]); got != 2 {
+	if got := len(splitSenses("To Welcome (Guests, Friends), Greet")[0]); got != 2 {
 		t.Errorf("a comma inside brackets splits: %d meanings", got)
 	}
 }
@@ -40,15 +40,21 @@ func TestContentSurvivesStorage(t *testing.T) {
 		Arabic: "بَعَثَ", Form: "أَرْسَلَ، وَجَّهَ", Malay: "Hantar, Utus; Bangkitkan", English: "To Send",
 		Examples: []models.Example{},
 	}
-	stored := Record{Terms: Terms(1, content)}
+	stored := Record{Terms: termsOf(1, content)}
 	if got := stored.Content(); !reflect.DeepEqual(got, content) {
 		t.Errorf("got %+v", got)
 	}
 }
 
+// contentOf is a seed as the text of an entry.
+func contentOf(seed Seed) models.Content {
+	record := Record{Terms: seed.terms()}
+	return record.Content()
+}
+
 // Every word of the shipped dictionary must come out of the tables exactly as it went in.
 func TestSeedFile(t *testing.T) {
-	seeds, err := ReadSeeds("../../database/data/dictionary.jsonl.gz")
+	seeds, err := readSeeds("../../database/data/dictionary.jsonl.gz")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +68,7 @@ func TestSeedFile(t *testing.T) {
 		}
 		previous = seed.ID
 
-		content := seed.Content()
+		content := contentOf(seed)
 		if tidy := Tidy(content); tidy.Form != content.Form || tidy.Malay != content.Malay || tidy.English != content.English {
 			t.Fatalf("entry %d changes when saved again: %+v", seed.ID, content)
 		}

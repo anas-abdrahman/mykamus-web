@@ -3,6 +3,7 @@
 package relations
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -16,46 +17,49 @@ import (
 	"app/modules/dictionary"
 )
 
-// What the other word is to the one being looked at.
+// Role is what the other word is to the one being looked at.
+type Role string
+
+// The roles a related word may have.
 const (
-	roleSynonym     = "synonym"
-	roleAntonym     = "antonym"
-	roleRelated     = "related"
-	roleMasculine   = "masculine"
-	roleFeminine    = "feminine"
-	roleSingular    = "singular"
-	rolePlural      = "plural"
-	roleSource      = "source"
-	roleDerived     = "derived"
-	roleNarrower    = "narrower"
-	roleBroader     = "broader"
-	roleCollocation = "collocation"
+	RoleSynonym     Role = "synonym"
+	RoleAntonym     Role = "antonym"
+	RoleRelated     Role = "related"
+	RoleMasculine   Role = "masculine"
+	RoleFeminine    Role = "feminine"
+	RoleSingular    Role = "singular"
+	RolePlural      Role = "plural"
+	RoleSource      Role = "source"
+	RoleDerived     Role = "derived"
+	RoleNarrower    Role = "narrower"
+	RoleBroader     Role = "broader"
+	RoleCollocation Role = "collocation"
 )
 
 // roles says what the other word is to the one being looked at: first when that one is the first word of the relation,
 // second when it is the second. A relation of a type not listed here is not shown.
-var roles = map[models.RelationType]struct{ first, second string }{
-	models.RelationSynonym:     {roleSynonym, roleSynonym},
-	models.RelationAntonym:     {roleAntonym, roleAntonym},
-	models.RelationRelated:     {roleRelated, roleRelated},
-	models.RelationDerivedFrom: {roleSource, roleDerived},
-	models.RelationFeminineOf:  {roleMasculine, roleFeminine},
-	models.RelationPluralOf:    {roleSingular, rolePlural},
-	models.RelationBroader:     {roleNarrower, roleBroader},
-	models.RelationCollocation: {roleCollocation, roleCollocation},
+var roles = map[models.RelationType]struct{ first, second Role }{
+	models.RelationSynonym:     {RoleSynonym, RoleSynonym},
+	models.RelationAntonym:     {RoleAntonym, RoleAntonym},
+	models.RelationRelated:     {RoleRelated, RoleRelated},
+	models.RelationDerivedFrom: {RoleSource, RoleDerived},
+	models.RelationFeminineOf:  {RoleMasculine, RoleFeminine},
+	models.RelationPluralOf:    {RoleSingular, RolePlural},
+	models.RelationBroader:     {RoleNarrower, RoleBroader},
+	models.RelationCollocation: {RoleCollocation, RoleCollocation},
 }
 
 // order is the order the roles are listed in.
-var order = []string{
-	roleSynonym, roleAntonym, roleMasculine, roleFeminine, roleSingular, rolePlural, roleSource, roleDerived, roleBroader,
-	roleNarrower, roleCollocation, roleRelated,
+var order = []Role{
+	RoleSynonym, RoleAntonym, RoleMasculine, RoleFeminine, RoleSingular, RolePlural, RoleSource, RoleDerived, RoleBroader,
+	RoleNarrower, RoleCollocation, RoleRelated,
 }
 
 // Link is another word and what it is to the one being looked at.
 type Link struct {
-	ID       int64  `json:"id"`
-	Relation string `json:"relation"`
-	EntryID  int64  `json:"entry_id"`
+	ID       int64 `json:"id"`
+	Relation Role  `json:"relation"`
+	EntryID  int64 `json:"entry_id"`
 }
 
 type row struct {
@@ -98,8 +102,8 @@ func Of(ctx context.Context, entryID int64) ([]Link, error) {
 			links = append(links, link)
 		}
 	}
-	slices.SortStableFunc(links, func(a, b Link) int {
-		return slices.Index(order, a.Relation) - slices.Index(order, b.Relation)
+	slices.SortStableFunc(links, func(first, second Link) int {
+		return cmp.Compare(slices.Index(order, first.Relation), slices.Index(order, second.Relation))
 	})
 	return links, nil
 }

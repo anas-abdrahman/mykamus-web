@@ -6,11 +6,13 @@
 package senses
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode"
 
+	"app/modules/dictionary/meaningwords"
 	"app/modules/linguistics/arabic"
 )
 
@@ -33,15 +35,14 @@ type Entry struct {
 // the word, so it does not keep the entry apart.
 var fieldLabel = regexp.MustCompile(`\[[^\]]*\]`)
 
-// Key is what entries that are one word share: the headword as written (a verb without its present), with its marks,
-// without a field label, the
-// punctuation, or the case vowel at the end of a word (طَيَّبَ اللهُ ثَرَاهُ is طَيَّبَ اللهُ ثَرَاه). عِلْم and عَلَم are two
-// words; so are بند and بَنْد, as a spelling without marks could be either. A fatha at the end is kept: حَدَّ the verb is
-// not حَدّ the noun.
+// Key is what entries that are one word share: the headword as written, with its marks, a verb without its present,
+// and without a field label, the punctuation, or the case vowel at the end of a word (طَيَّبَ اللهُ ثَرَاهُ is
+// طَيَّبَ اللهُ ثَرَاه). عِلْم and عَلَم are two words; so are بند and بَنْد, as a spelling without marks could be either.
+// A fatha at the end is kept: حَدَّ the verb is not حَدّ the noun.
 func Key(entry Entry) string {
 	headword := entry.Headword
 	// A verb written with its present (كَتَبَ - يَكْتُبُ) is the verb written alone (كَتَبَ).
-	if past, _, found := strings.Cut(headword, " - "); found && !entry.Phrase {
+	if past, _, found := strings.Cut(headword, arabic.FormSeparator); found && !entry.Phrase {
 		headword = past
 	}
 	words := strings.FieldsFunc(fieldLabel.ReplaceAllString(headword, " "), func(character rune) bool {
@@ -72,7 +73,7 @@ func joinLessMarked(keys []string, byKey map[string][]Entry) []string {
 			continue
 		}
 		// The fullest spellings first: each is kept, or joined to one fuller already kept.
-		slices.SortStableFunc(spellings, func(a, b string) int { return markCount(b) - markCount(a) })
+		slices.SortStableFunc(spellings, func(first, second string) int { return cmp.Compare(markCount(second), markCount(first)) })
 		kept := []string{}
 		for _, spelling := range spellings {
 			fits := []string{}
@@ -197,20 +198,22 @@ type Group struct {
 	Main   int64
 	Senses []int64
 	Copies map[int64]int64
-	// Kind says how the meanings of the senses meet: Copied, Overlapping, Distinct or Mixed.
-	Kind string
+	Kind   Kind
 }
+
+// Kind says how the meanings of a group's senses meet.
+type Kind string
 
 // The kinds of group, by how their meanings meet.
 const (
-	// Copied: every entry has the same meanings as another; all but one are copies.
-	Copied = "copied"
+	// Copied: the word is one entry kept and the others are copies of it, so there is nothing to compare.
+	Copied Kind = "copied"
 	// Overlapping: each sense shares a word of meaning with another; maybe one sense written twice.
-	Overlapping = "overlapping"
+	Overlapping Kind = "overlapping"
 	// Distinct: no two senses share a word of meaning.
-	Distinct = "distinct"
+	Distinct Kind = "distinct"
 	// Mixed: some senses share, some do not.
-	Mixed = "mixed"
+	Mixed Kind = "mixed"
 )
 
 // Groups finds the words written as more entries than one, in the order of their first entry. Entries written alike
@@ -236,10 +239,10 @@ func Groups(entries []Entry) []Group {
 		if len(members) < 2 {
 			continue
 		}
-		slices.SortFunc(members, func(a, b Entry) int { return int(a.ID - b.ID) })
+		slices.SortFunc(members, func(first, second Entry) int { return cmp.Compare(first.ID, second.ID) })
 		groups = append(groups, groupOf(members))
 	}
-	slices.SortFunc(groups, func(a, b Group) int { return int(a.Main - b.Main) })
+	slices.SortFunc(groups, func(first, second Group) int { return cmp.Compare(first.Main, second.Main) })
 	return groups
 }
 
@@ -275,12 +278,12 @@ func groupOf(members []Entry) Group {
 		}
 		group.Copies[copied] = keeper
 	}
-	slices.SortFunc(kept, func(a, b Entry) int { return int(a.ID - b.ID) })
+	slices.SortFunc(kept, func(first, second Entry) int { return cmp.Compare(first.ID, second.ID) })
 	for _, sense := range kept {
 		group.Senses = append(group.Senses, sense.ID)
 	}
 	group.Main = kept[0].ID
-	group.Kind = kindOf(kept, len(group.Copies) > 0)
+	group.Kind = kindOf(kept)
 	return group
 }
 
@@ -311,16 +314,8 @@ func meaningList(text string) string {
 	return strings.Join(slices.Compact(meanings), "; ")
 }
 
-// notMeaningWords say nothing of a sense.
-var notMeaningWords = map[string]bool{}
-
-func init() {
-	for _, word := range strings.Fields(`dan atau yang di ke dari daripada untuk utk dlm dalam dengan dgn akan kepada pada
-		ini itu oleh sbg sebagai tentang tidak ada yg kpd spt seperti sesuatu seseorang sso sst hal
-		to the of a an and or in on for with by from as at be is one something someone sth sb`) {
-		notMeaningWords[word] = true
-	}
-}
+// notMeaningWords say nothing of a sense: the words every rule shares, and "hal".
+var notMeaningWords = meaningwords.StopWords("hal")
 
 // meaningWords are the words of an entry's meanings, with a plural or a suffix taken off.
 func meaningWords(entry Entry) map[string]bool {
@@ -332,53 +327,51 @@ func meaningWords(entry Entry) map[string]bool {
 			continue
 		}
 		words[word] = true
-		for _, suffix := range []string{"kan", "an", "s", "i", "nya"} {
-			if rest, found := strings.CutSuffix(word, suffix); found && len(rest) >= 4 {
-				words[rest] = true
-			}
+		for _, stem := range meaningwords.SuffixStems(word) {
+			words[stem] = true
 		}
 	}
 	return words
 }
 
-// kindOf says how the meanings of the senses meet, by joining the senses that share a word of meaning.
-func kindOf(senses []Entry, copied bool) string {
-	if len(senses) == 1 {
+// kindOf says how the meanings of the senses meet, by joining the senses that share a word of meaning. One sense
+// alone has nothing to meet, so it is Copied.
+func kindOf(entries []Entry) Kind {
+	if len(entries) == 1 {
 		return Copied
 	}
-	words := make([]map[string]bool, len(senses))
-	for index, sense := range senses {
-		words[index] = meaningWords(sense)
+	words := make([]map[string]bool, len(entries))
+	for index, entry := range entries {
+		words[index] = meaningWords(entry)
 	}
-	joined := make([]int, len(senses))
+	joined := make([]int, len(entries))
 	for index := range joined {
 		joined[index] = index
 	}
-	var top func(int) int
-	top = func(index int) int {
+	rootOf := func(index int) int {
 		for joined[index] != index {
 			index = joined[index]
 		}
 		return index
 	}
-	for first := range senses {
-		for second := first + 1; second < len(senses); second++ {
+	for first := range entries {
+		for second := first + 1; second < len(entries); second++ {
 			for word := range words[first] {
 				if words[second][word] {
-					joined[top(first)] = top(second)
+					joined[rootOf(first)] = rootOf(second)
 					break
 				}
 			}
 		}
 	}
 	parts := map[int]bool{}
-	for index := range senses {
-		parts[top(index)] = true
+	for index := range entries {
+		parts[rootOf(index)] = true
 	}
 	switch {
 	case len(parts) == 1:
 		return Overlapping
-	case len(parts) == len(senses):
+	case len(parts) == len(entries):
 		return Distinct
 	}
 	return Mixed

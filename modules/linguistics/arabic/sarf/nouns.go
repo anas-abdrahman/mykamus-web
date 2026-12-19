@@ -1,8 +1,6 @@
 package sarf
 
-import (
-	"app/modules/linguistics/arabic"
-)
+import "app/modules/linguistics/arabic"
 
 // Nouns made from a verb by rule (qiyasi): its pattern (wazan), the noun of place and time, the noun of once and of
 // manner, and the noun of preference. Nouns that are learnt by hearing (sama'i), such as the noun of instrument, are
@@ -18,17 +16,17 @@ func (verb Verb) Pattern() string {
 	if verb.isQuadriliteral() {
 		weighed.FourthLetter = arabic.Lam
 	}
-	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled || verb.Form == FormNineLengthened {
+	if verb.Form == FormNine || verb.Form == FormQuadriliteralDoubled || verb.Form == FormNineLengthened {
 		weighed.Kind = Mudaaf
 	}
-	if verb.Form == 1 {
+	if verb.Form == FormOne {
 		weighed.PastVowel, weighed.PresentVowel = verb.babVowels()
 	}
 	table, err := conjugateTable(weighed)
 	if err != nil {
 		return ""
 	}
-	return table.Past[0].Text + " - " + table.Present[0].Text
+	return table.Past[0].Text + arabic.FormSeparator + table.Present[0].Text
 }
 
 // babVowels are the vowels of the middle root letter in the past and the present of a bare triliteral verb, which
@@ -47,8 +45,8 @@ func (verb Verb) babVowels() (past, present rune) {
 // is mithal (مَجْلِس، مَوْعِد), مَفْعَل otherwise (مَكْتَب، مَقَام، مَرْمًى، مَمَدّ). For the derived forms it is the passive
 // participle (مُسْتَشْفًى، مُجْتَمَع).
 func (verb Verb) placeNoun(table Table) string {
-	if verb.Form != 1 {
-		if verb.Form == 9 || verb.Form == FormQuadriliteralReflexive || verb.Form == FormQuadriliteralDoubled ||
+	if verb.Form != FormOne {
+		if verb.Form == FormNine || verb.Form == FormQuadriliteralReflexive || verb.Form == FormQuadriliteralDoubled ||
 			verb.Form == FormNineLengthened {
 			return ""
 		}
@@ -65,7 +63,7 @@ func (verb Verb) placeNoun(table Table) string {
 // مَقَال، مَرْمًى), or مَفْعِل for a mithal verb (مَوْعِد); unlike the noun of place it does not follow the present. Of a
 // derived verb it is written as the passive participle (مُنْطَلَق، مُسْتَخْرَج).
 func (verb Verb) mimiMasdar(table Table) string {
-	if verb.Form != 1 {
+	if verb.Form != FormOne {
 		return table.Passive
 	}
 	vowel := arabic.Fatha
@@ -81,47 +79,47 @@ func (verb Verb) onMafal(vowel rune) string {
 	switch verb.Kind {
 	case Ajwaf:
 		long := map[rune]rune{arabic.Fatha: arabic.Alif, arabic.Kasra: arabic.Ya}[vowel]
-		return spellWord(compose(arabic.Mim, arabic.Fatha, first, vowel, long, last))
+		return spellWord(arabic.Compose(arabic.Mim, arabic.Fatha, first, vowel, long, last))
 	case Naqis:
-		return spellWord(compose(arabic.Mim, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fathatan, arabic.AlifMaqsura))
+		return spellWord(arabic.Compose(arabic.Mim, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fathatan, arabic.AlifMaqsura))
 	case Mudaaf:
-		return spellWord(compose(arabic.Mim, arabic.Fatha, first, arabic.Fatha, last, arabic.Shadda))
+		return spellWord(arabic.Compose(arabic.Mim, arabic.Fatha, first, arabic.Fatha, last, arabic.Shadda))
 	}
-	return spellWord(compose(arabic.Mim, arabic.Fatha, first, arabic.Sukun, middle, vowel, last))
+	return spellWord(arabic.Compose(arabic.Mim, arabic.Fatha, first, arabic.Sukun, middle, vowel, last))
 }
 
 // instanceNoun is the noun of once (ism al-marrah): فَعْلَة for the bare triliteral (ضَرْبَة، جَلْسَة، دَعْوَة، مَدَّة), and
 // the verbal noun with a ta marbuta for the derived forms (إِكْرَامَة، اِنْطِلَاقَة) when it does not end in one already.
 func (verb Verb) instanceNoun(table Table) string {
-	if verb.Form != 1 {
+	if verb.Form != FormOne {
 		noun := []rune(table.Noun)
 		if len(noun) == 0 || noun[len(noun)-1] == arabic.TaMarbuta || verb.Kind != Sound {
 			return ""
 		}
-		return arabic.Normal(compose(table.Noun, arabic.Fatha, arabic.TaMarbuta))
+		return arabic.Normal(arabic.Compose(table.Noun, arabic.Fatha, arabic.TaMarbuta))
 	}
 	first, middle, last := verb.firstLetter(), verb.middleLetter(), verb.lastLetter()
 	switch {
 	case verb.Kind == Mudaaf:
-		return spellWord(compose(first, arabic.Fatha, last, arabic.Shadda, arabic.Fatha, arabic.TaMarbuta))
-	case middle == unknownWeakLetter || last == unknownWeakLetter || verb.DropsHamza:
+		return spellWord(arabic.Compose(first, arabic.Fatha, last, arabic.Shadda, arabic.Fatha, arabic.TaMarbuta))
+	case middle == arabic.UnknownWeak || last == arabic.UnknownWeak || verb.DropsHamza:
 		return ""
 	}
-	return spellWord(compose(first, arabic.Fatha, middle, arabic.Sukun, last, arabic.Fatha, arabic.TaMarbuta))
+	return spellWord(arabic.Compose(first, arabic.Fatha, middle, arabic.Sukun, last, arabic.Fatha, arabic.TaMarbuta))
 }
 
 // mannerNoun is the noun of manner (ism al-hay'ah) of a bare triliteral verb: فِعْلَة (جِلْسَة، مِدَّة). It is made for
 // sound, hamzated and doubled verbs only: the weak ones change in ways that are heard, not ruled.
 func (verb Verb) mannerNoun() string {
-	if verb.Form != 1 {
+	if verb.Form != FormOne {
 		return ""
 	}
 	first, middle, last := verb.firstLetter(), verb.middleLetter(), verb.lastLetter()
 	switch verb.Kind {
 	case Sound:
-		return spellWord(compose(first, arabic.Kasra, middle, arabic.Sukun, last, arabic.Fatha, arabic.TaMarbuta))
+		return spellWord(arabic.Compose(first, arabic.Kasra, middle, arabic.Sukun, last, arabic.Fatha, arabic.TaMarbuta))
 	case Mudaaf:
-		return spellWord(compose(first, arabic.Kasra, last, arabic.Shadda, arabic.Fatha, arabic.TaMarbuta))
+		return spellWord(arabic.Compose(first, arabic.Kasra, last, arabic.Shadda, arabic.Fatha, arabic.TaMarbuta))
 	}
 	return ""
 }
@@ -130,24 +128,24 @@ func (verb Verb) mannerNoun() string {
 // طُولَى، أَطْيَب طُوبَى، أَعْلَى، أَشَدّ. It is only said of a verb whose meaning can be more or less, which the rules cannot
 // tell; the page says so.
 func (verb Verb) elative() (masculine, feminine string) {
-	if verb.Form != 1 || verb.DropsHamza {
+	if verb.Form != FormOne || verb.DropsHamza {
 		return "", ""
 	}
 	first, middle, last := verb.firstLetter(), verb.middleLetter(), verb.lastLetter()
 	switch verb.Kind {
 	case Sound, Mithal:
-		return spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, last)),
-			spellWord(compose(first, arabic.Damma, middle, arabic.Sukun, last, arabic.Fatha, arabic.AlifMaqsura))
+		return spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, last)),
+			spellWord(arabic.Compose(first, arabic.Damma, middle, arabic.Sukun, last, arabic.Fatha, arabic.AlifMaqsura))
 	case Ajwaf:
-		if middle == unknownWeakLetter {
+		if middle == arabic.UnknownWeak {
 			return "", ""
 		}
-		return spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, last)),
-			spellWord(compose(first, arabic.Damma, middle, arabic.Sukun, last, arabic.Fatha, arabic.AlifMaqsura))
+		return spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, last)),
+			spellWord(arabic.Compose(first, arabic.Damma, middle, arabic.Sukun, last, arabic.Fatha, arabic.AlifMaqsura))
 	case Naqis:
-		return spellWord(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, arabic.AlifMaqsura)), ""
+		return spellWord(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha, arabic.AlifMaqsura)), ""
 	case Mudaaf:
-		return spellWord(joinDoubledLetters(compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha,
+		return spellWord(joinDoubledLetters(arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Sukun, middle, arabic.Fatha,
 			last), last)), ""
 	}
 	return "", ""

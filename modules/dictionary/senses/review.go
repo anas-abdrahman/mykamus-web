@@ -32,14 +32,6 @@ var (
 	ErrMergeItself = errors.New("Choose another sense to merge into.")
 )
 
-// What the audit log says of a decision, and what it was about.
-const (
-	auditKeep     = "senses.keep"
-	auditSeparate = "senses.separate"
-	auditMerge    = "senses.merge"
-	auditSubject  = "entry"
-)
-
 // ReviewSense is one sense of a word waiting for review.
 type ReviewSense struct {
 	ID       int64  `json:"id"`
@@ -56,12 +48,9 @@ type ReviewSense struct {
 // ReviewGroup is a word the rules grouped and no person has decided on.
 type ReviewGroup struct {
 	Main   int64         `json:"main"`
-	Kind   string        `json:"kind"`
+	Kind   Kind          `json:"kind"`
 	Senses []ReviewSense `json:"senses"`
 }
-
-// KindOf says how the meanings of senses meet: Overlapping, Distinct or Mixed.
-func KindOf(senses []Entry) string { return kindOf(senses, false) }
 
 // Queue lists the words waiting for review, of every kind: the most used first (by the phrases built on them), so
 // what readers meet most is reviewed first.
@@ -80,13 +69,13 @@ func Queue(ctx context.Context, words *dictionary.Dictionary) ([]ReviewGroup, er
 	}
 	groups := make([]ReviewGroup, 0, len(mains))
 	for _, main := range mains {
-		senses := words.SensesOf(main)
-		if len(senses) < 2 {
+		wordSenses := words.SensesOf(main)
+		if len(wordSenses) < 2 {
 			continue
 		}
 		group := ReviewGroup{Main: main}
-		compared := make([]Entry, len(senses))
-		for index, sense := range senses {
+		compared := make([]Entry, len(wordSenses))
+		for index, sense := range wordSenses {
 			entry := words.Find(sense.ID)
 			group.Senses = append(group.Senses, ReviewSense{
 				ID: sense.ID, Position: sense.Position, Arabic: entry.Arabic, Form: sense.Form, Malay: sense.Malay,
@@ -95,11 +84,11 @@ func Queue(ctx context.Context, words *dictionary.Dictionary) ([]ReviewGroup, er
 			})
 			compared[index] = Entry{ID: sense.ID, Malay: sense.Malay, English: sense.English}
 		}
-		group.Kind = KindOf(compared)
+		group.Kind = kindOf(compared)
 		groups = append(groups, group)
 	}
-	slices.SortStableFunc(groups, func(a, b ReviewGroup) int {
-		return cmp.Or(cmp.Compare(phrasesOf(b), phrasesOf(a)), cmp.Compare(a.Main, b.Main))
+	slices.SortStableFunc(groups, func(first, second ReviewGroup) int {
+		return cmp.Or(cmp.Compare(phrasesOf(second), phrasesOf(first)), cmp.Compare(first.Main, second.Main))
 	})
 	return groups, nil
 }
@@ -127,7 +116,7 @@ func Keep(ctx context.Context, admin models.User, main int64) error {
 		if err != nil {
 			return err
 		}
-		return community.Audit(ctx, admin.ID, auditKeep, auditSubject, main, map[string]any{"senses": members})
+		return community.Audit(ctx, admin.ID, community.ActionSensesKeep, community.SubjectEntry, main, map[string]any{"senses": members})
 	})
 }
 
@@ -135,6 +124,10 @@ func Keep(ctx context.Context, admin models.User, main int64) error {
 // again; a word left with one sense is no group.
 func Separate(ctx context.Context, admin models.User, id int64) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
+		// The entry is held first, so that the word it belongs to cannot change while it is read.
+		if err := dictionary.LockEntry(ctx, id); err != nil {
+			return err
+		}
 		main, err := mainOf(ctx, id)
 		if err != nil {
 			return err
@@ -150,54 +143,69 @@ func Separate(ctx context.Context, admin models.User, id int64) error {
 		if err := renumber(ctx, slices.DeleteFunc(members, func(member int64) bool { return member == id })); err != nil {
 			return err
 		}
-		return community.Audit(ctx, admin.ID, auditSeparate, auditSubject, id, map[string]any{"word": main})
+		return community.Audit(ctx, admin.ID, community.ActionSensesSeparate, community.SubjectEntry, id, map[string]any{"word": main})
 	})
 	if err != nil {
 		return err
 	}
-	return services.From(ctx).Dictionary.Refresh(ctx)
+	if err := services.From(ctx).Dictionary.Refresh(ctx); err != nil {
+		return fmt.Errorf("saved, but: %w", err)
+	}
+	return nil
 }
 
 // Merge folds one sense into another of the same word: it says the same thing. The sense kept gets the other's
 // meanings it lacked, its related forms, plurals and examples; the other is hidden, pointing at it, and what pointed
-// at it (phrases, word lists, practice) points at the sense kept. Both changes are published as editions.
+// at it (phrases, word lists, practice) points at the sense kept. Both changes are published as editions. All of it
+// happens in one transaction under the publishing lock, so a failure leaves nothing half done and what is read is
+// what is published.
 func Merge(ctx context.Context, admin models.User, keep, other int64) error {
 	if keep == other {
 		return ErrMergeItself
 	}
-	mainOfKeep, err := mainOf(ctx, keep)
-	if err != nil {
-		return err
-	}
-	if mainOfOther, err := mainOf(ctx, other); err != nil || mainOfOther != mainOfKeep {
-		return ErrNotInGroup
-	}
-	for _, id := range []int64{keep, other} {
-		if _, open, err := editorial.OpenRevisionOf(ctx, id); err != nil {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		if err := editorial.LockPublishing(ctx); err != nil {
 			return err
-		} else if open {
-			return editorial.ErrHasDraft
 		}
-	}
-	kept, err := dictionary.Read(ctx, keep)
-	if err != nil {
-		return err
-	}
-	folded, err := dictionary.Read(ctx, other)
-	if err != nil {
-		return err
-	}
-	merged := editorial.Merge([]models.Content{kept.Content(), folded.Content()})
-	merged[0].Malay = MergeMeanings(merged[0].Malay, merged[1].Malay)
-	merged[0].English = MergeMeanings(merged[0].English, merged[1].English)
+		// Held in the order of the ids, so two merges of the same senses cannot wait for each other.
+		for _, id := range slices.Sorted(slices.Values([]int64{keep, other})) {
+			if err := dictionary.LockEntry(ctx, id); err != nil {
+				return err
+			}
+		}
+		mainOfKeep, err := mainOf(ctx, keep)
+		if err != nil {
+			return err
+		}
+		if mainOfOther, err := mainOf(ctx, other); err != nil || mainOfOther != mainOfKeep {
+			return ErrNotInGroup
+		}
+		for _, id := range []int64{keep, other} {
+			if _, open, err := editorial.OpenRevisionOf(ctx, id); err != nil {
+				return err
+			} else if open {
+				return editorial.ErrHasDraft
+			}
+		}
+		kept, err := dictionary.Read(ctx, keep)
+		if err != nil {
+			return err
+		}
+		folded, err := dictionary.Read(ctx, other)
+		if err != nil {
+			return err
+		}
+		merged := editorial.Merge([]models.Content{kept.Content(), folded.Content()})
+		merged[0].Malay = MergeMeanings(merged[0].Malay, merged[1].Malay)
+		merged[0].English = MergeMeanings(merged[0].English, merged[1].English)
 
-	if err := editorial.PublishAll(ctx, admin, map[int64]editorial.Correction{
-		keep:  {Content: dictionary.Tidy(merged[0]), Note: fmt.Sprintf("Same meaning: #%d merged into this one", other)},
-		other: {Content: merged[1], Note: fmt.Sprintf("Same meaning: merged into #%d", keep)},
-	}); err != nil {
-		return err
-	}
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+		err = editorial.PublishAllIn(ctx, admin, map[int64]editorial.Correction{
+			keep:  {Content: dictionary.Tidy(merged[0]), Note: fmt.Sprintf("Same meaning: #%d merged into this one", other)},
+			other: {Content: merged[1], Note: fmt.Sprintf("Same meaning: merged into #%d", keep)},
+		})
+		if err != nil {
+			return err
+		}
 		members, err := groupOfMain(ctx, mainOfKeep)
 		if err != nil {
 			return err
@@ -212,12 +220,12 @@ func Merge(ctx context.Context, admin models.User, keep, other int64) error {
 		if err := renumber(ctx, slices.DeleteFunc(members, func(member int64) bool { return member == other })); err != nil {
 			return err
 		}
-		return community.Audit(ctx, admin.ID, auditMerge, auditSubject, keep, map[string]any{"merged": other})
+		return community.Audit(ctx, admin.ID, community.ActionSensesMerge, community.SubjectEntry, keep, map[string]any{"merged": other})
 	})
 	if err != nil {
 		return err
 	}
-	return services.From(ctx).Dictionary.Refresh(ctx)
+	return editorial.Reload(ctx)
 }
 
 // MergeMeanings adds to a meaning list the meanings of another it lacks, as a sense of their own after it, in any case:
@@ -280,13 +288,13 @@ func groupOfMain(ctx context.Context, main int64) ([]int64, error) {
 }
 
 // renumber numbers the senses of a word again, the first as its main entry; one sense alone is no group.
-func renumber(ctx context.Context, senses []int64) error {
-	if len(senses) == 1 {
-		_, err := dictionary.Entries().WhereEq("id", senses[0]).Update(ctx, db.Values{"main_entry_id": nil, "sense_position": nil})
+func renumber(ctx context.Context, senseIDs []int64) error {
+	if len(senseIDs) == 1 {
+		_, err := dictionary.Entries().WhereEq("id", senseIDs[0]).Update(ctx, db.Values{"main_entry_id": nil, "sense_position": nil})
 		return err
 	}
-	for index, id := range senses {
-		_, err := dictionary.Entries().WhereEq("id", id).Update(ctx, db.Values{"main_entry_id": senses[0], "sense_position": index + 1})
+	for index, id := range senseIDs {
+		_, err := dictionary.Entries().WhereEq("id", id).Update(ctx, db.Values{"main_entry_id": senseIDs[0], "sense_position": index + 1})
 		if err != nil {
 			return err
 		}
@@ -314,11 +322,11 @@ var references = []reference{
 
 // pointAt moves what pointed at one entry to another. Where the other is there already, the old pointer goes.
 func pointAt(ctx context.Context, from, to int64) error {
-	for _, one := range references {
-		if err := one.move(ctx, from, to); err != nil {
+	for _, pointer := range references {
+		if err := pointer.move(ctx, from, to); err != nil {
 			return err
 		}
-		if _, err := db.Table(one.table).WhereEq(one.entryColumn, from).Delete(ctx); err != nil {
+		if _, err := db.Table(pointer.table).WhereEq(pointer.entryColumn, from).Delete(ctx); err != nil {
 			return err
 		}
 	}
@@ -326,17 +334,17 @@ func pointAt(ctx context.Context, from, to int64) error {
 }
 
 // move points the rows of one entry at another, leaving those the other has a row like already.
-func (one reference) move(ctx context.Context, from, to int64) error {
+func (pointer reference) move(ctx context.Context, from, to int64) error {
 	// The table is named without its schema inside the subquery, which is how it names the row being updated.
-	outer := one.table[strings.LastIndex(one.table, ".")+1:]
-	alreadyThere := db.Table(one.table+" as kept").WhereEq("kept."+one.entryColumn, to)
-	for _, column := range one.otherKeys {
+	outer := pointer.table[strings.LastIndex(pointer.table, ".")+1:]
+	alreadyThere := db.Table(pointer.table+" as kept").WhereEq("kept."+pointer.entryColumn, to)
+	for _, column := range pointer.otherKeys {
 		alreadyThere = alreadyThere.WhereColumn("kept."+column, "=", outer+"."+column)
 	}
-	moving := db.Table(one.table).WhereEq(one.entryColumn, from).WhereNotExists(alreadyThere)
-	if one.notTarget != "" {
-		moving = moving.WhereNe(one.notTarget, to)
+	moving := db.Table(pointer.table).WhereEq(pointer.entryColumn, from).WhereNotExists(alreadyThere)
+	if pointer.notTarget != "" {
+		moving = moving.WhereNe(pointer.notTarget, to)
 	}
-	_, err := moving.Update(ctx, db.Values{one.entryColumn: to})
+	_, err := moving.Update(ctx, db.Values{pointer.entryColumn: to})
 	return err
 }

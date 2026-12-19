@@ -12,7 +12,7 @@ import (
 
 	"app/models"
 	rules "app/modules/community"
-	"app/modules/community/corrections"
+	"app/modules/community/access"
 	"app/modules/community/lists"
 	"app/modules/dictionary"
 	"app/services"
@@ -38,7 +38,7 @@ func Lists(r *web.Request) *web.Response {
 	if user == nil {
 		return askToSignIn(r, "/community/lists")
 	}
-	viewer, err := corrections.ViewerOf(r, user)
+	viewer, err := access.ViewerOfUser(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -65,7 +65,7 @@ func CreateList(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	viewer, err := corrections.ViewerOf(r, user)
+	viewer, err := access.ViewerOfUser(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -170,7 +170,7 @@ func DeleteList(r *web.Request) *web.Response {
 	if user == nil {
 		return askToSignIn(r, "/community/lists")
 	}
-	viewer, err := corrections.ViewerOf(r, user)
+	viewer, err := access.ViewerOfUser(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}

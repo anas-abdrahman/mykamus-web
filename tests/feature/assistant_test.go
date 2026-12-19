@@ -114,7 +114,7 @@ func TestStaffAskTheAssistant(t *testing.T) {
 	post(t, staff(client, models.Learner), "/admin/assist", question, 403)
 
 	// The proposal is recorded, and the dictionary is as it was.
-	count, err := editorial.CountRecentSuggestions(client.Context())
+	count, err := claude.CountRecentSuggestions(client.Context())
 	if err != nil || count != 1 {
 		t.Fatalf("%d suggestions (%v)", count, err)
 	}

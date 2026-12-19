@@ -31,11 +31,11 @@ var (
 )
 
 // dualPersons take the heavy nun after their alif.
-var dualPersons = []string{"3md", "3fd", "2md", "2fd"}
+var dualPersons = []PersonKey{ThirdMasculineDual, ThirdFeminineDual, SecondMasculineDual, SecondFeminineDual}
 
 // emphaticBase is what the nun is written after, from the subjunctive of a person, and whether the light nun may follow.
-func emphaticBase(personKey, subjunctive, present string) (base string, lightAllowed bool) {
-	wordLetters := splitLetters(subjunctive)
+func emphaticBase(personKey PersonKey, subjunctive, present string) (base string, lightAllowed bool) {
+	wordLetters := arabic.Split(subjunctive)
 	if len(wordLetters) < 2 {
 		return "", false
 	}
@@ -45,31 +45,31 @@ func emphaticBase(personKey, subjunctive, present string) (base string, lightAll
 		return present + string(arabic.Alif), false
 	case slices.Contains(dualPersons, personKey):
 		return subjunctive, false
-	case personKey == "3mp" || personKey == "2mp":
+	case personKey == ThirdMasculinePlural || personKey == SecondMasculinePlural:
 		// يَكْتُبُوا: the alif of the plural goes, then its waw.
 		wordLetters = wordLetters[:last]
 		return withoutLongLetter(wordLetters, arabic.Waw, arabic.Damma), true
-	case personKey == "2fs":
+	case personKey == SecondFeminineSingular:
 		return withoutLongLetter(wordLetters, arabic.Ya, arabic.Kasra), true
-	case wordLetters[last].character == arabic.AlifMaqsura:
+	case wordLetters[last].Character == arabic.AlifMaqsura:
 		// يَسْعَى: the alif comes back as the ya it was, with a fatha.
-		wordLetters[last] = letter{character: arabic.Ya, marks: []rune{arabic.Fatha}}
-		return joinLetters(wordLetters), true
+		wordLetters[last] = arabic.Letter{Character: arabic.Ya, Marks: []rune{arabic.Fatha}}
+		return arabic.Join(wordLetters), true
 	}
 	return subjunctive, true
 }
 
 // withoutLongLetter drops a last waw or ya that is a long vowel; one with sukun after a fatha stays and takes vowel.
-func withoutLongLetter(wordLetters []letter, weak, vowel rune) string {
+func withoutLongLetter(wordLetters []arabic.Letter, weak, vowel rune) string {
 	last := len(wordLetters) - 1
-	if last < 1 || wordLetters[last].character != weak {
-		return joinLetters(wordLetters)
+	if last < 1 || wordLetters[last].Character != weak {
+		return arabic.Join(wordLetters)
 	}
-	if wordLetters[last].hasMark(arabic.Sukun) && wordLetters[last-1].vowelMark() == arabic.Fatha {
-		wordLetters[last].marks = []rune{vowel}
-		return joinLetters(wordLetters)
+	if wordLetters[last].HasMark(arabic.Sukun) && wordLetters[last-1].VowelMark() == arabic.Fatha {
+		wordLetters[last].Marks = []rune{vowel}
+		return arabic.Join(wordLetters)
 	}
-	return joinLetters(wordLetters[:last])
+	return arabic.Join(wordLetters[:last])
 }
 
 // addEmphatic writes the present and the imperative with the emphatic nun.
@@ -110,18 +110,18 @@ func (verb Verb) addEmphatic(table *Table) {
 
 // withoutPrefix drops the letter that marks the person of a present, with its vowel: تَكْتُبَنَّ is كْتُبَنَّ.
 func withoutPrefix(present string) string {
-	wordLetters := splitLetters(present)
+	wordLetters := arabic.Split(present)
 	if len(wordLetters) < 2 {
 		return present
 	}
-	return joinLetters(wordLetters[1:])
+	return arabic.Join(wordLetters[1:])
 }
 
 // imperativeOpening is what the imperative of one man puts before its jussive without prefix: اُ in اُكْتُبْ، أَ in
 // أَكْرِمْ, nothing in قُلْ or عَلِّمْ. It is not known when the two do not line up, and then no emphatic imperative is
 // written.
 func imperativeOpening(table Table) (string, bool) {
-	imperative, jussive := cellOf(table.Imperative, "2ms"), cellOf(table.Jussive, "2ms")
+	imperative, jussive := cellOf(table.Imperative, SecondMasculineSingular), cellOf(table.Jussive, SecondMasculineSingular)
 	if imperative == "" || jussive == "" {
 		return "", false
 	}

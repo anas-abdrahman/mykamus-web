@@ -57,3 +57,25 @@ func TestMajhulHeadwords(t *testing.T) {
 		}
 	}
 }
+
+// Forms and Conjugate agree on the passive participle of a verb read from its passive: it is empty when a weak root
+// letter is not shown, so a caller that indexes the forms never gets a word made of a zero letter.
+func TestFormsKeepPassiveParticipleOnlyWhenKnown(t *testing.T) {
+	for headword, wantPassive := range map[string]string{"دُعِيَ": "", "بُطِنَ - يُبْطَنُ": "مَبْطُون"} {
+		verb, _, err := ParsePhrase(headword)
+		if err != nil {
+			t.Fatalf("%s: %v", headword, err)
+		}
+		conjugated, err := Conjugate(verb)
+		if err != nil {
+			t.Fatalf("%s: %v", headword, err)
+		}
+		forms, err := Forms(verb)
+		if err != nil {
+			t.Fatalf("%s: %v", headword, err)
+		}
+		if conjugated.Passive != arabic.Normal(wantPassive) || forms.Passive != conjugated.Passive {
+			t.Errorf("%s: Conjugate gives %q and Forms %q, want %q", headword, conjugated.Passive, forms.Passive, wantPassive)
+		}
+	}
+}

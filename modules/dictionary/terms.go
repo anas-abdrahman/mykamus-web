@@ -6,23 +6,27 @@ import (
 	"unicode"
 
 	"app/models"
+	"app/modules/linguistics/arabic"
 )
+
+// formBreaks are the commas related forms are written apart with, as people type them.
+const formBreaks = string(arabic.Comma) + ","
 
 // How lists are written for people: Arabic forms with the Arabic comma, meanings with "," and senses with ";".
 const (
-	formSeparator    = "، "
+	formSeparator    = string(arabic.Comma) + " "
 	meaningSeparator = ", "
 	senseSeparator   = "; "
 )
 
 // Forms splits related Arabic forms written as one text.
 func Forms(text string) []string {
-	return unique(splitOutside(text, "،,"))
+	return unique(splitOutside(text, formBreaks))
 }
 
-// Senses splits meanings written as one text into senses, each a list of words that mean the same. A separator inside
+// splitSenses splits meanings written as one text into senses, each a list of words that mean the same. A separator inside
 // brackets belongs to the meaning it is in. Extra spaces, empty places and repeats are dropped.
-func Senses(text string) [][]string {
+func splitSenses(text string) [][]string {
 	var senses [][]string
 	seen := map[string]bool{}
 
@@ -41,11 +45,11 @@ func Senses(text string) [][]string {
 	return senses
 }
 
-// JoinSenses writes senses back as one text.
-func JoinSenses(senses [][]string) string {
+// joinSenses writes senses back as one text.
+func joinSenses(senses [][]string) string {
 	parts := make([]string, len(senses))
-	for i, meanings := range senses {
-		parts[i] = strings.Join(meanings, meaningSeparator)
+	for index, meanings := range senses {
+		parts[index] = strings.Join(meanings, meaningSeparator)
 	}
 	return strings.Join(parts, senseSeparator)
 }
@@ -63,17 +67,17 @@ func splitOutside(text, separators string) []string {
 		part.Reset()
 	}
 
-	for _, letter := range text {
+	for _, character := range text {
 		switch {
-		case letter == '(' || letter == '[':
+		case character == '(' || character == '[':
 			depth++
-		case (letter == ')' || letter == ']') && depth > 0:
+		case (character == ')' || character == ']') && depth > 0:
 			depth--
-		case depth == 0 && strings.ContainsRune(separators, letter):
+		case depth == 0 && strings.ContainsRune(separators, character):
 			keep()
 			continue
 		}
-		part.WriteRune(letter)
+		part.WriteRune(character)
 	}
 	keep()
 	return parts
@@ -89,8 +93,8 @@ func unique(words []string) []string {
 	return kept
 }
 
-// Terms turns the text of an entry into its rows.
-func Terms(entryID int64, content models.Content) []models.Term {
+// termsOf turns the text of an entry into its rows.
+func termsOf(entryID int64, content models.Content) []models.Term {
 	var terms []models.Term
 	add := func(language Language, kind models.TermKind, sense, position int, text string) {
 		terms = append(terms, models.Term{
@@ -98,8 +102,8 @@ func Terms(entryID int64, content models.Content) []models.Term {
 		})
 	}
 
-	if arabic := strings.TrimSpace(content.Arabic); arabic != "" {
-		add(Arabic, models.Headword, 0, 0, arabic)
+	if headword := strings.TrimSpace(content.Arabic); headword != "" {
+		add(Arabic, models.Headword, 0, 0, headword)
 	}
 	for position, form := range Forms(content.Form) {
 		add(Arabic, models.Related, 0, position+1, form)
@@ -112,7 +116,7 @@ func Terms(entryID int64, content models.Content) []models.Term {
 		text     string
 	}{{Malay, content.Malay}, {English, content.English}} {
 		position := 0
-		for sense, meanings := range Senses(list.text) {
+		for sense, meanings := range splitSenses(list.text) {
 			for _, meaning := range meanings {
 				add(list.language, models.Meaning, sense, position, meaning)
 				position++
@@ -127,8 +131,8 @@ func Terms(entryID int64, content models.Content) []models.Term {
 func Tidy(content models.Content) models.Content {
 	content.Arabic = strings.TrimSpace(content.Arabic)
 	content.Form = strings.Join(Forms(content.Form), formSeparator)
-	content.Malay = JoinSenses(Senses(content.Malay))
-	content.English = JoinSenses(Senses(content.English))
+	content.Malay = joinSenses(splitSenses(content.Malay))
+	content.English = joinSenses(splitSenses(content.English))
 	content.WordType = strings.TrimSpace(content.WordType)
 	content.Root = strings.TrimSpace(content.Root)
 	content.Plural = strings.Join(Forms(content.Plural), formSeparator)

@@ -23,12 +23,12 @@ import (
 const groupsPerPage = 20
 
 // senseKinds are the lists of the review, the most likely to need a merge first.
-var senseKinds = []string{senses.Overlapping, senses.Mixed, senses.Distinct}
+var senseKinds = []senses.Kind{senses.Overlapping, senses.Mixed, senses.Distinct}
 
 // Senses lists the words the rules grouped from repeated entries and no admin has decided on, by how their meanings
 // meet: senses that share words of meaning may be one sense written twice.
 func Senses(r *web.Request) *web.Response {
-	kind := r.URL.Query().Get("kind")
+	kind := senses.Kind(r.URL.Query().Get("kind"))
 	if !slices.Contains(senseKinds, kind) {
 		kind = senseKinds[0]
 	}
@@ -40,7 +40,7 @@ func Senses(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	counts := map[string]int{}
+	counts := map[senses.Kind]int{}
 	chosen := []senses.ReviewGroup{}
 	for _, group := range queue {
 		counts[group.Kind]++

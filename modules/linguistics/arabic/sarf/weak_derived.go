@@ -12,15 +12,15 @@ import (
 
 // ajwafDerivedForms are the derived forms whose middle weak letter becomes a long vowel: أَقَامَ، اِنْقَادَ، اِخْتَارَ،
 // اِسْتَقَامَ.
-var ajwafDerivedForms = []int{4, 7, 8, 10}
+var ajwafDerivedForms = []int{FormFour, FormSeven, FormEight, FormTen}
 
 // soundWeakFirstLetterForms are the derived forms in which a waw or ya as the first root letter keeps its place.
 // Form 8 is left out: its ta takes the waw in (اِتَّصَلَ).
-var soundWeakFirstLetterForms = []int{2, 3, 4, 5, 6, 7, 10}
+var soundWeakFirstLetterForms = []int{FormTwo, FormThree, FormFour, FormFive, FormSix, FormSeven, FormTen}
 
 // soundWeakMiddleLetterForms are the derived forms in which a waw or ya as the middle root letter keeps its place when it
 // is written as a consonant: قَوَّمَ، تَعَاوَنَ، and أَحْوَجَ، اِزْدَوَجَ، اِسْتَجْوَبَ (an alif there is ajwaf instead).
-var soundWeakMiddleLetterForms = []int{2, 3, 4, 5, 6, 8, 10}
+var soundWeakMiddleLetterForms = []int{FormTwo, FormThree, FormFour, FormFive, FormSix, FormEight, FormTen}
 
 // keepsWeakLetter says whether a waw or ya at this place of the root is written as a consonant in this form.
 func (verb Verb) keepsWeakLetter(rootIndex int) bool {
@@ -31,11 +31,11 @@ func (verb Verb) keepsWeakLetter(rootIndex int) bool {
 	switch rootIndex {
 	case 0:
 		// In form 8 the waw or ya is taken into the ta (اِتَّصَلَ، اِتَّسَرَ), which assimilateFormEight writes.
-		return slices.Contains(soundWeakFirstLetterForms, verb.Form) || verb.Form == 8
+		return slices.Contains(soundWeakFirstLetterForms, verb.Form) || verb.Form == FormEight
 	case 1:
 		// عَوِرَ، حَوِلَ: a waw or ya with a vowel of its own after the first letter of a bare verb, with a kasra.
 		return slices.Contains(soundWeakMiddleLetterForms, verb.Form) ||
-			(verb.Form == 1 && verb.Kind == Sound && verb.PastVowel == arabic.Kasra)
+			(verb.Form == FormOne && verb.Kind == Sound && verb.PastVowel == arabic.Kasra)
 	}
 	return false
 }
@@ -49,7 +49,7 @@ func (verb Verb) checkAjwafDerived() error {
 	if isWeakOrHamza(verb.firstLetter()) || isWeakRootLetter(verb.lastLetter()) {
 		return ErrWeak
 	}
-	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
+	if verb.Form == FormSeven && verb.firstLetter() == arabic.Nun {
 		return ErrForm
 	}
 	return nil
@@ -67,7 +67,7 @@ func (verb Verb) checkNaqisDerived() error {
 	if (isWeakRootLetter(first) && !firstKept) || (isWeakRootLetter(middle) && !middleKept) || (firstKept && middleKept) {
 		return ErrWeak
 	}
-	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
+	if verb.Form == FormSeven && verb.firstLetter() == arabic.Nun {
 		return ErrForm
 	}
 	if verb.firstLetter() == verb.middleLetter() {
@@ -88,7 +88,7 @@ func withoutLastVowel(piece string) string {
 // naqisDerivedPresentClass is the vowel whose naqis endings the present takes: يُعْطِي (kasra), but يَتَلَقَّى and
 // يَتَنَاسَى (fatha) in forms 5 and 6.
 func (verb Verb) naqisDerivedPresentClass() rune {
-	if verb.Form == 5 || verb.Form == 6 {
+	if verb.Form == FormFive || verb.Form == FormSix {
 		return arabic.Fatha
 	}
 	return arabic.Kasra
@@ -103,11 +103,11 @@ func (verb Verb) conjugateNaqisDerived() Table {
 		Past: cellsWithEndings(func(int) string { return pastStem }, naqisPastEndings[arabic.Ya]),
 		Present: cellsWithEndings(func(personIndex int) string {
 			prefixLetter := presentEndings[Persons[personIndex].Key].prefixLetter
-			return compose(prefixLetter, verb.prefixVowel(), presentStem)
+			return arabic.Compose(prefixLetter, verb.prefixVowel(), presentStem)
 		}, naqisPresentEndings[presentClass]),
 		Imperative: imperativeCells(withoutLastVowel(verb.imperativeStem()), naqisImperativeEndings[presentClass]),
-		Active:     compose(arabic.Mim, arabic.Damma, withoutLastVowel(verb.presentStem(arabic.Kasra)), arabic.Kasratan),
-		Passive: compose(arabic.Mim, arabic.Damma, withoutLastVowel(verb.presentStem(arabic.Fatha)), arabic.Fathatan,
+		Active:     arabic.Compose(arabic.Mim, arabic.Damma, withoutLastVowel(verb.presentStem(arabic.Kasra)), arabic.Kasratan),
+		Passive: arabic.Compose(arabic.Mim, arabic.Damma, withoutLastVowel(verb.presentStem(arabic.Fatha)), arabic.Fathatan,
 			arabic.AlifMaqsura),
 		Noun: verb.naqisDerivedVerbalNoun(),
 	}
@@ -118,26 +118,26 @@ func (verb Verb) conjugateNaqisDerived() Table {
 func (verb Verb) naqisDerivedVerbalNoun() string {
 	first, middle := verb.firstLetter(), verb.middleLetter()
 	switch verb.Form {
-	case 2:
-		return compose(arabic.Ta, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra, arabic.Ya, arabic.Fatha,
+	case FormTwo:
+		return arabic.Compose(arabic.Ta, arabic.Fatha, first, arabic.Sukun, middle, arabic.Kasra, arabic.Ya, arabic.Fatha,
 			arabic.TaMarbuta)
-	case 3:
-		return compose(arabic.Mim, arabic.Damma, first, arabic.Fatha, arabic.Alif, middle, arabic.Fatha, arabic.Alif,
+	case FormThree:
+		return arabic.Compose(arabic.Mim, arabic.Damma, first, arabic.Fatha, arabic.Alif, middle, arabic.Fatha, arabic.Alif,
 			arabic.TaMarbuta)
-	case 4:
-		return compose(arabic.Hamza, arabic.Kasra, first, arabic.Sukun, middle, arabic.Fatha, arabic.Alif, arabic.Hamza)
-	case 5:
-		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Shadda, arabic.Kasratan)
-	case 6:
-		return compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, arabic.Alif, middle, arabic.Kasratan)
-	case 7:
-		return compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Kasra, middle, arabic.Fatha,
+	case FormFour:
+		return arabic.Compose(arabic.Hamza, arabic.Kasra, first, arabic.Sukun, middle, arabic.Fatha, arabic.Alif, arabic.Hamza)
+	case FormFive:
+		return arabic.Compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, middle, arabic.Shadda, arabic.Kasratan)
+	case FormSix:
+		return arabic.Compose(arabic.Ta, arabic.Fatha, first, arabic.Fatha, arabic.Alif, middle, arabic.Kasratan)
+	case FormSeven:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Kasra, middle, arabic.Fatha,
 			arabic.Alif, arabic.Hamza)
-	case 8:
-		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Kasra, middle, arabic.Fatha,
+	case FormEight:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Kasra, middle, arabic.Fatha,
 			arabic.Alif, arabic.Hamza)
-	case 10:
-		return compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Kasra, first, arabic.Sukun,
+	case FormTen:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Kasra, first, arabic.Sukun,
 			middle, arabic.Fatha, arabic.Alif, arabic.Hamza)
 	}
 	return ""
@@ -148,14 +148,14 @@ func (verb Verb) naqisDerivedVerbalNoun() string {
 func (verb Verb) ajwafDerivedPastShort() string {
 	first := verb.firstLetter()
 	switch verb.Form {
-	case 4:
-		return compose(arabic.Hamza, arabic.Fatha, first, arabic.Fatha)
-	case 7:
-		return compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Fatha)
-	case 8:
-		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Fatha)
-	case 10:
-		return compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Fatha)
+	case FormFour:
+		return arabic.Compose(arabic.Hamza, arabic.Fatha, first, arabic.Fatha)
+	case FormSeven:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Fatha)
+	case FormEight:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Fatha)
+	case FormTen:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, arabic.Fatha)
 	}
 	return ""
 }
@@ -166,21 +166,21 @@ func (verb Verb) ajwafDerivedPastShort() string {
 func (verb Verb) ajwafDerivedPresentShort(firstVowel rune) string {
 	first := verb.firstLetter()
 	switch verb.Form {
-	case 4:
-		return compose(first, firstVowel)
-	case 7:
-		return compose(arabic.Nun, arabic.Sukun, first, arabic.Fatha)
-	case 8:
-		return compose(first, arabic.Sukun, arabic.Ta, arabic.Fatha)
-	case 10:
-		return compose(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, firstVowel)
+	case FormFour:
+		return arabic.Compose(first, firstVowel)
+	case FormSeven:
+		return arabic.Compose(arabic.Nun, arabic.Sukun, first, arabic.Fatha)
+	case FormEight:
+		return arabic.Compose(first, arabic.Sukun, arabic.Ta, arabic.Fatha)
+	case FormTen:
+		return arabic.Compose(arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Fatha, first, firstVowel)
 	}
 	return ""
 }
 
 // ajwafDerivedLongLetter is the long vowel of the present: ya in يُقِيمُ and يَسْتَقِيمُ, alif in يَنْقَادُ and يَخْتَارُ.
 func (verb Verb) ajwafDerivedLongLetter() rune {
-	if verb.Form == 4 || verb.Form == 10 {
+	if verb.Form == FormFour || verb.Form == FormTen {
 		return arabic.Ya
 	}
 	return arabic.Alif
@@ -188,10 +188,10 @@ func (verb Verb) ajwafDerivedLongLetter() rune {
 
 // ajwafDerivedImperativeStart is what comes before the present stem in the imperative: أَ in form 4, اِ in the rest.
 func (verb Verb) ajwafDerivedImperativeStart() string {
-	if verb.Form == 4 {
-		return compose(arabic.Hamza, arabic.Fatha)
+	if verb.Form == FormFour {
+		return arabic.Compose(arabic.Hamza, arabic.Fatha)
 	}
-	return compose(arabic.Alif, arabic.Kasra)
+	return arabic.Compose(arabic.Alif, arabic.Kasra)
 }
 
 // conjugateAjwafDerived: the middle letter is a long vowel, shortened before an ending with sukun:
@@ -201,34 +201,34 @@ func (verb Verb) conjugateAjwafDerived() Table {
 	longLetter := verb.ajwafDerivedLongLetter()
 	pastShort := verb.ajwafDerivedPastShort()
 	presentShort := verb.ajwafDerivedPresentShort(arabic.Kasra)
-	imperativeShort := compose(verb.ajwafDerivedImperativeStart(), presentShort)
+	imperativeShort := arabic.Compose(verb.ajwafDerivedImperativeStart(), presentShort)
 
 	table := Table{}
 	for _, person := range Persons {
 		pastEnding := pastEndings[person.Key]
-		past := compose(pastShort, arabic.Alif)
+		past := arabic.Compose(pastShort, arabic.Alif)
 		if pastEnding.vowel == arabic.Sukun {
 			past = pastShort
 		}
 		table.Past = append(table.Past, Cell{person, attachEnding(past, last, pastEnding)})
 
 		presentEnding := presentEndings[person.Key]
-		present := compose(presentEnding.prefixLetter, verb.prefixVowel(), presentShort, longLetter)
+		present := arabic.Compose(presentEnding.prefixLetter, verb.prefixVowel(), presentShort, longLetter)
 		if presentEnding.vowel == arabic.Sukun {
-			present = compose(presentEnding.prefixLetter, verb.prefixVowel(), presentShort)
+			present = arabic.Compose(presentEnding.prefixLetter, verb.prefixVowel(), presentShort)
 		}
 		table.Present = append(table.Present, Cell{person, attachEnding(present, last, presentEnding.personEnding)})
 
 		if imperativeEnding, isSecondPerson := imperativeEndings[person.Key]; isSecondPerson {
-			imperative := compose(imperativeShort, longLetter)
+			imperative := arabic.Compose(imperativeShort, longLetter)
 			if imperativeEnding.vowel == arabic.Sukun {
 				imperative = imperativeShort
 			}
 			table.Imperative = append(table.Imperative, Cell{person, attachEnding(imperative, last, imperativeEnding)})
 		}
 	}
-	table.Active = compose(arabic.Mim, arabic.Damma, presentShort, longLetter, last)
-	table.Passive = compose(arabic.Mim, arabic.Damma, verb.ajwafDerivedPresentShort(arabic.Fatha), arabic.Alif, last)
+	table.Active = arabic.Compose(arabic.Mim, arabic.Damma, presentShort, longLetter, last)
+	table.Passive = arabic.Compose(arabic.Mim, arabic.Damma, verb.ajwafDerivedPresentShort(arabic.Fatha), arabic.Alif, last)
 	table.Noun = verb.ajwafDerivedVerbalNoun()
 	return table
 }
@@ -237,16 +237,16 @@ func (verb Verb) conjugateAjwafDerived() Table {
 func (verb Verb) ajwafDerivedVerbalNoun() string {
 	first, last := verb.firstLetter(), verb.lastLetter()
 	switch verb.Form {
-	case 4:
-		return compose(arabic.Hamza, arabic.Kasra, first, arabic.Fatha, arabic.Alif, last, arabic.Fatha, arabic.TaMarbuta)
-	case 7:
-		return compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Kasra, arabic.Ya, arabic.Fatha,
+	case FormFour:
+		return arabic.Compose(arabic.Hamza, arabic.Kasra, first, arabic.Fatha, arabic.Alif, last, arabic.Fatha, arabic.TaMarbuta)
+	case FormSeven:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, arabic.Nun, arabic.Sukun, first, arabic.Kasra, arabic.Ya, arabic.Fatha,
 			arabic.Alif, last)
-	case 8:
-		return compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Kasra, arabic.Ya, arabic.Fatha,
+	case FormEight:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, first, arabic.Sukun, arabic.Ta, arabic.Kasra, arabic.Ya, arabic.Fatha,
 			arabic.Alif, last)
-	case 10:
-		return compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Kasra, first, arabic.Fatha,
+	case FormTen:
+		return arabic.Compose(arabic.Alif, arabic.Kasra, arabic.Sin, arabic.Sukun, arabic.Ta, arabic.Kasra, first, arabic.Fatha,
 			arabic.Alif, last, arabic.Fatha, arabic.TaMarbuta)
 	}
 	return ""
@@ -260,9 +260,9 @@ func classifyDerived(verb Verb) Verb {
 	case verb.middleLetter() == verb.lastLetter() && slices.Contains(mudaafForms, verb.Form):
 		verb.Kind = Mudaaf
 	case verb.lastLetter() == arabic.AlifMaqsura:
-		verb.Kind, verb.Root[2] = Naqis, unknownWeakLetter
+		verb.Kind, verb.Root[2] = Naqis, arabic.UnknownWeak
 	case verb.middleLetter() == arabic.Alif && slices.Contains(ajwafDerivedForms, verb.Form):
-		verb.Kind, verb.Root[1] = Ajwaf, unknownWeakLetter
+		verb.Kind, verb.Root[1] = Ajwaf, arabic.UnknownWeak
 	}
 	return verb
 }
@@ -270,7 +270,7 @@ func classifyDerived(verb Verb) Verb {
 // looksLikeElative says a headword could be a noun of the pattern أَفْعَل with a weak last letter (أَعْلَى، أَدْنَى) or a
 // weak middle letter (أَطْيَب، أَطْوَل، أَنْوَر), which is written exactly like a form 4 verb.
 func looksLikeElative(verb Verb, presentText string) bool {
-	if strings.TrimSpace(presentText) != "" || verb.Form != 4 {
+	if strings.TrimSpace(presentText) != "" || verb.Form != FormFour {
 		return false
 	}
 	return verb.Kind == Naqis || (verb.Kind == Sound && arabic.IsWeak(verb.middleLetter()))

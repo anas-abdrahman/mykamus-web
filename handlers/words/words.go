@@ -143,7 +143,7 @@ func Tasrif(ctx context.Context, entry *dictionary.Entry) *sarf.Table {
 
 // RelatedWord is a word with a verified relation to another.
 type RelatedWord struct {
-	Relation string            `json:"relation"`
+	Relation relations.Role    `json:"relation"`
 	Word     *dictionary.Entry `json:"word"`
 }
 
@@ -156,7 +156,7 @@ func Related(ctx context.Context, words *dictionary.Dictionary, id int64) ([]Rel
 	related := []RelatedWord{}
 	for _, link := range links {
 		if word := words.Find(link.EntryID); word != nil {
-			related = append(related, RelatedWord{link.Relation, word})
+			related = append(related, RelatedWord{Relation: link.Relation, Word: word})
 		}
 	}
 	return related, nil

@@ -18,11 +18,11 @@ import (
 
 // relation is one verified relation of the entry being looked at.
 type relation struct {
-	ID       int64  `json:"id"`
-	Relation string `json:"relation"`
-	EntryID  int64  `json:"entry_id"`
-	Arabic   string `json:"arabic"`
-	Malay    string `json:"malay"`
+	ID       int64          `json:"id"`
+	Relation relations.Role `json:"relation"`
+	EntryID  int64          `json:"entry_id"`
+	Arabic   string         `json:"arabic"`
+	Malay    string         `json:"malay"`
 }
 
 func relationsOf(ctx context.Context, words *dictionary.Dictionary, id int64) ([]relation, error) {

@@ -3,20 +3,21 @@ package sarf
 import "strings"
 
 // How sarf books name a verb's form: by the letters of its root and how many are added, and for a bare verb of three
-// letters by its bab. The numbers I to XV are a Western habit the books do not use.
+// letters by its bab. The form numbers (FormOne to FormTen) are a Western habit the books do not use: they only name
+// the forms in the code.
 
 // categoryNames name the forms as the books do.
 var categoryNames = map[int]string{
-	1:                          "Thulathi mujarrad",
-	2:                          "Thulathi mazid, one letter added",
-	3:                          "Thulathi mazid, one letter added",
-	4:                          "Thulathi mazid, one letter added",
-	5:                          "Thulathi mazid, two letters added",
-	6:                          "Thulathi mazid, two letters added",
-	7:                          "Thulathi mazid, two letters added",
-	8:                          "Thulathi mazid, two letters added",
-	9:                          "Thulathi mazid, two letters added",
-	10:                         "Thulathi mazid, three letters added",
+	FormOne:                    "Thulathi mujarrad",
+	FormTwo:                    "Thulathi mazid, one letter added",
+	FormThree:                  "Thulathi mazid, one letter added",
+	FormFour:                   "Thulathi mazid, one letter added",
+	FormFive:                   "Thulathi mazid, two letters added",
+	FormSix:                    "Thulathi mazid, two letters added",
+	FormSeven:                  "Thulathi mazid, two letters added",
+	FormEight:                  "Thulathi mazid, two letters added",
+	FormNine:                   "Thulathi mazid, two letters added",
+	FormTen:                    "Thulathi mazid, three letters added",
 	FormNineLengthened:         "Thulathi mazid, three letters added",
 	FormQuadriliteral:          "Ruba'i mujarrad",
 	FormQuadriliteralReflexive: "Ruba'i mazid, one letter added",
@@ -28,7 +29,7 @@ func Category(form int) string { return categoryNames[form] }
 
 // bab is the verb that names the bab of a bare verb of three letters (نَصَرَ، ضَرَبَ، فَتَحَ، عَلِمَ، حَسِبَ، كَرُمَ), or "".
 func (verb Verb) bab() string {
-	if verb.Form != 1 || verb.ActiveUnknown {
+	if verb.Form != FormOne || verb.ActiveUnknown {
 		return ""
 	}
 	name, ok := babNames[verb.babVowelsPair()]

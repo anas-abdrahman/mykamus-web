@@ -3,14 +3,12 @@ package editorial
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"go.laravel.com/db"
 
 	"app/models"
 	"app/modules/dictionary"
-	"app/services"
 )
 
 // Correction is one entry as someone wrote it, with a note about why.
@@ -116,10 +114,7 @@ func Publish(ctx context.Context, publisher models.User, revisionID int64) error
 		return err
 	}
 
-	if err := services.From(ctx).Dictionary.Refresh(ctx); err != nil {
-		return fmt.Errorf("published, but: %w", err)
-	}
-	return nil
+	return Reload(ctx)
 }
 
 // PublishContent publishes a change that needed no draft, such as one the community agreed on. The caller runs it
@@ -162,6 +157,9 @@ func apply(ctx context.Context, publisher models.User, revision models.EntryRevi
 	return dictionary.Write(ctx, record, revision.Content)
 }
 
+// originalNote is the note on the copy of an entry as it was before its first change.
+const originalNote = "Original"
+
 // keepOriginal gives an entry's history a copy of how it was before it changes for the first time.
 func keepOriginal(ctx context.Context, publisher models.User, entryID int64, content models.Content) error {
 	changedBefore, err := revisions().WhereEq("entry_id", entryID).WhereEq("status", models.Published).Exists(ctx)
@@ -169,7 +167,7 @@ func keepOriginal(ctx context.Context, publisher models.User, entryID int64, con
 		return err
 	}
 	_, err = createRevision(ctx, newRevision{
-		EntryID: entryID, Content: content, Note: "Asal", Status: models.Published,
+		EntryID: entryID, Content: content, Note: originalNote, Status: models.Published,
 		AuthorID: publisher.ID, PublisherID: publisher.ID,
 	})
 	return err

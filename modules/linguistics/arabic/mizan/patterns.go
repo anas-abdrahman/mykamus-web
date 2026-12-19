@@ -35,7 +35,7 @@ func (pattern Pattern) shape() string {
 }
 
 // write makes a pattern from its letters and marks.
-func write(characters ...rune) string { return arabic.Normal(string(characters)) }
+func write(pieces ...any) string { return arabic.Normal(arabic.Compose(pieces...)) }
 
 const (
 	fa, ain, lam                = arabic.Fa, arabic.Ain, arabic.Lam
@@ -87,20 +87,20 @@ type Reading struct {
 // Recognize reads a word as each heard pattern it is written on. The word must carry its marks, as one written bare
 // fits too many patterns; the marks it carries must be the pattern's, and a shadda must be where the pattern has one.
 func Recognize(word string) []Reading {
-	letters := split(word)
+	letters := splitWord(word)
 	// A word ending in a fatha is a past verb (دَفَعَ), as the dictionary writes nouns without their case ending.
-	if len(letters) == 0 || slices.Equal(letters[len(letters)-1].marks, []rune{arabic.Fatha}) {
+	if len(letters) == 0 || slices.Equal(letters[len(letters)-1].Marks, []rune{arabic.Fatha}) {
 		return nil
 	}
 	written := withoutCaseEnding(letters)
-	marked := slices.ContainsFunc(written, func(one letter) bool { return len(one.marks) > 0 })
-	if len(written) < 3 || !marked {
+	marked := slices.ContainsFunc(written, func(letter arabic.Letter) bool { return len(letter.Marks) > 0 })
+	if len(written) < minimumRootLetters || !marked {
 		return nil
 	}
 	readings := []Reading{}
 	for _, pattern := range Patterns {
-		root, ok := fit(written, withoutCaseEnding(split(pattern.shape())))
-		if ok && pattern.Shape != "" && root[2] != arabic.Waw && root[2] != arabic.Ya {
+		root, ok := readRoot(written, withoutCaseEnding(splitWord(pattern.shape())))
+		if ok && pattern.Shape != "" && !isWawOrYa(root[2]) {
 			ok = false
 		}
 		if ok {
@@ -110,36 +110,37 @@ func Recognize(word string) []Reading {
 	return readings
 }
 
-// fit reads the root of a word written on a pattern.
-func fit(written, pattern []letter) ([]rune, bool) {
+// readRoot reads the root of a word written on a pattern: the letters that stand where the pattern has fa', 'ain and
+// lam. It fails when the word does not fit the pattern.
+func readRoot(written, pattern []arabic.Letter) ([]rune, bool) {
 	if len(written) != len(pattern) {
 		return nil, false
 	}
 	root := []rune{}
 	for index, slot := range pattern {
-		one := written[index]
-		if one.has(arabic.Shadda) != slot.has(arabic.Shadda) {
+		letter := written[index]
+		if letter.HasMark(arabic.Shadda) != slot.HasMark(arabic.Shadda) {
 			return nil, false
 		}
-		for _, mark := range one.marks {
-			if !slot.has(mark) {
+		for _, mark := range letter.Marks {
+			if !slot.HasMark(mark) {
 				return nil, false
 			}
 		}
 		isLast := index == len(pattern)-1
-		if slot.character == fa || slot.character == ain || (slot.character == lam && (isLast || pattern[index+1].character != lam)) {
-			character := bare(one.character)
+		if slot.Character == fa || slot.Character == ain || (slot.Character == lam && (isLast || pattern[index+1].Character != lam)) {
+			character := arabic.BareHamza(letter.Character)
 			if character == arabic.Alif || character == arabic.AlifMaqsura || character == taMarbuta {
 				return nil, false
 			}
 			root = append(root, character)
 			continue
 		}
-		if bare(one.character) != bare(slot.character) {
+		if arabic.BareHamza(letter.Character) != arabic.BareHamza(slot.Character) {
 			return nil, false
 		}
 	}
-	return root, len(root) == 3
+	return root, len(root) == minimumRootLetters
 }
 
 // Keys are the ways a root may be written in a table: its letters with spaces, and with a waw or ya as و/ي.
@@ -153,7 +154,7 @@ func Keys(root []rune) []string {
 	for index, character := range root {
 		if character == arabic.Waw || character == arabic.Ya {
 			unknown := slices.Clone(written)
-			unknown[index] = "و/ي"
+			unknown[index] = arabic.UnknownWeakText
 			keys = append(keys, strings.Join(unknown, " "))
 		}
 	}

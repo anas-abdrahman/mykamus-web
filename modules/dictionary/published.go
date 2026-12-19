@@ -15,31 +15,31 @@ type Published struct {
 }
 
 // Current is safe to use from any request.
-func (p *Published) Current(ctx context.Context) (*Dictionary, error) {
-	if current := p.current.Load(); current != nil {
+func (published *Published) Current(ctx context.Context) (*Dictionary, error) {
+	if current := published.current.Load(); current != nil {
 		return current, nil
 	}
 
-	p.loading.Lock()
-	defer p.loading.Unlock()
+	published.loading.Lock()
+	defer published.loading.Unlock()
 
 	// Another request may have loaded it while this one waited.
-	if current := p.current.Load(); current != nil {
+	if current := published.current.Load(); current != nil {
 		return current, nil
 	}
-	return p.load(ctx)
+	return published.load(ctx)
 }
 
 // Refresh reads the dictionary again.
-func (p *Published) Refresh(ctx context.Context) error {
-	p.loading.Lock()
-	defer p.loading.Unlock()
+func (published *Published) Refresh(ctx context.Context) error {
+	published.loading.Lock()
+	defer published.loading.Unlock()
 
-	_, err := p.load(ctx)
+	_, err := published.load(ctx)
 	return err
 }
 
-func (p *Published) load(ctx context.Context) (*Dictionary, error) {
+func (published *Published) load(ctx context.Context) (*Dictionary, error) {
 	records, err := ReadAll(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load the dictionary: %w", err)
@@ -56,6 +56,6 @@ func (p *Published) load(ctx context.Context) (*Dictionary, error) {
 		return nil, err
 	}
 	loaded.withSenses(senseRows, copies)
-	p.current.Store(loaded)
+	published.current.Store(loaded)
 	return loaded, nil
 }

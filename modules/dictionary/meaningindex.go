@@ -20,24 +20,21 @@ type meaningIndex struct {
 
 // buildMeaningIndexes counts the words of the meanings in each language, makes a stemmer from them, and indexes each
 // entry by its roots.
-func (d *Dictionary) buildMeaningIndexes() {
-	d.meanings = map[Language]*meaningIndex{}
+func (lexicon *Dictionary) buildMeaningIndexes() {
+	lexicon.meanings = map[Language]*meaningIndex{}
 	for _, language := range translatedLanguages {
 		counts := map[string]int{}
-		for index := range d.entries {
-			for _, word := range meaningWordsOf(d.entries[index].searchText(language)) {
+		for index := range lexicon.entries {
+			for _, word := range meaningWordsOf(lexicon.entries[index].searchText(language)) {
 				counts[word]++
 			}
 		}
-		stemmer := stem.Malay(counts)
-		if language == English {
-			stemmer = stem.English(counts)
-		}
+		stemmer := stemmerFor(language, counts)
 		stemmer.Prepare()
 		byRoot, byWord := map[string][]int32{}, map[string][]int32{}
-		for index := range d.entries {
+		for index := range lexicon.entries {
 			seenRoots, seenWords := map[string]bool{}, map[string]bool{}
-			for _, word := range meaningWordsOf(d.entries[index].searchText(language)) {
+			for _, word := range meaningWordsOf(lexicon.entries[index].searchText(language)) {
 				if root := stemmer.Stem(word); !seenRoots[root] {
 					seenRoots[root] = true
 					byRoot[root] = append(byRoot[root], int32(index))
@@ -48,17 +45,27 @@ func (d *Dictionary) buildMeaningIndexes() {
 				}
 			}
 		}
-		d.meanings[language] = &meaningIndex{stemmer, byRoot, byWord}
+		lexicon.meanings[language] = &meaningIndex{stemmer, byRoot, byWord}
 	}
+}
+
+// stemmerFor is the stemmer of a language, made from how often its words are used.
+func stemmerFor(language Language, counts map[string]int) *stem.Stemmer {
+	if language == English {
+		return stem.English(counts)
+	}
+	return stem.Malay(counts)
 }
 
 // Root is the root of a Malay or English word as this dictionary's meanings show it (keamanan is aman), or the word
 // itself when no root is found.
-func (d *Dictionary) Root(word string, language Language) string { return d.root(word, language) }
+func (lexicon *Dictionary) Root(word string, language Language) string {
+	return lexicon.root(word, language)
+}
 
 // root is a word's root in a language, or the word when the language has no index.
-func (d *Dictionary) root(word string, language Language) string {
-	if index := d.meanings[language]; index != nil {
+func (lexicon *Dictionary) root(word string, language Language) string {
+	if index := lexicon.meanings[language]; index != nil {
 		return index.stemmer.Stem(word)
 	}
 	return word
@@ -66,14 +73,14 @@ func (d *Dictionary) root(word string, language Language) string {
 
 // rootOf says whether one word is the root of the other: tulis of menulis, sakit of kesakitan. Two words built on one
 // root with different affixes (kesakitan, penyakit) are not counted alike: the affixes change the meaning.
-func (d *Dictionary) rootOf(word, other string, language Language) bool {
-	return d.root(word, language) == other || d.root(other, language) == word
+func (lexicon *Dictionary) rootOf(word, other string, language Language) bool {
+	return lexicon.root(word, language) == other || lexicon.root(other, language) == word
 }
 
 // byRoots are the entries whose meanings use, for every word searched, its root or, when the word searched is a root,
 // a word built on it: kesakitan finds "Sakit", tulis finds "Menulis".
-func (d *Dictionary) byRoots(query string, language Language) []*Entry {
-	index := d.meanings[language]
+func (lexicon *Dictionary) byRoots(query string, language Language) []*Entry {
+	index := lexicon.meanings[language]
 	words := meaningWordsOf(query)
 	if index == nil || len(words) == 0 {
 		return nil
@@ -90,13 +97,13 @@ func (d *Dictionary) byRoots(query string, language Language) []*Entry {
 			continue
 		}
 		found = slices.DeleteFunc(found, func(entry int32) bool {
-			_, has := slices.BinarySearch(postings, entry)
-			return !has
+			_, contained := slices.BinarySearch(postings, entry)
+			return !contained
 		})
 	}
 	entries := make([]*Entry, len(found))
 	for position, entry := range found {
-		entries[position] = &d.entries[entry]
+		entries[position] = &lexicon.entries[entry]
 	}
 	return entries
 }

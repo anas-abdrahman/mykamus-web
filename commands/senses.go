@@ -48,7 +48,7 @@ func (command *GroupSenses) Run(ctx context.Context, terminal *console.Console) 
 	}
 	groups := senses.Groups(entries)
 
-	perKind, inKind, sensesCount, copies := map[string]int{}, map[string]int{}, 0, 0
+	perKind, inKind, sensesCount, copies := map[senses.Kind]int{}, map[senses.Kind]int{}, 0, 0
 	csvRows := [][]string{}
 	for _, group := range groups {
 		perKind[group.Kind]++
@@ -57,12 +57,12 @@ func (command *GroupSenses) Run(ctx context.Context, terminal *console.Console) 
 		copies += len(group.Copies)
 		for index, id := range group.Senses {
 			row := byID[id]
-			csvRows = append(csvRows, []string{strconv.FormatInt(group.Main, 10), group.Kind, strconv.Itoa(index + 1),
+			csvRows = append(csvRows, []string{strconv.FormatInt(group.Main, 10), string(group.Kind), strconv.Itoa(index + 1),
 				strconv.FormatInt(id, 10), row.Headword, row.Malay, row.English, ""})
 		}
 		for id, keeper := range group.Copies {
 			row := byID[id]
-			csvRows = append(csvRows, []string{strconv.FormatInt(group.Main, 10), group.Kind, "",
+			csvRows = append(csvRows, []string{strconv.FormatInt(group.Main, 10), string(group.Kind), "",
 				strconv.FormatInt(id, 10), row.Headword, row.Malay, row.English, strconv.FormatInt(keeper, 10)})
 		}
 	}
@@ -78,7 +78,7 @@ func (command *GroupSenses) Run(ctx context.Context, terminal *console.Console) 
 	terminal.Infof("Entries read: %d.", len(rows))
 	terminal.Infof("Words written as more entries than one: %d, in %d senses and %d copies.", len(groups),
 		sensesCount, copies)
-	for _, kind := range []string{senses.Copied, senses.Overlapping, senses.Distinct, senses.Mixed} {
+	for _, kind := range []senses.Kind{senses.Copied, senses.Overlapping, senses.Distinct, senses.Mixed} {
 		terminal.Infof("  %s: %d groups, %d entries", kind, perKind[kind], inKind[kind])
 	}
 	terminal.Infof("Cards after grouping: %d (from %d).", len(rows)-copies-sensesCount+len(groups), len(rows))

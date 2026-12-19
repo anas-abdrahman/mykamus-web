@@ -10,15 +10,15 @@ const dayStride = 7919
 var malaysia = time.FixedZone("MYT", 8*60*60)
 
 // OfTheDay picks the word shown on the front page on that day: the same for everyone, with a meaning in both languages.
-func (d *Dictionary) OfTheDay(day time.Time) *Entry {
+func (lexicon *Dictionary) OfTheDay(day time.Time) *Entry {
 	number := dayNumber(day)
-	for attempt := range len(d.entries) {
-		entry := d.At(number*dayStride + uint64(attempt))
+	for attempt := range len(lexicon.entries) {
+		entry := lexicon.At(number*dayStride + uint64(attempt))
 		if entry.Malay != "" && entry.English != "" && len(entry.record.Terms) > 3 {
 			return entry
 		}
 	}
-	return d.At(number)
+	return lexicon.At(number)
 }
 
 // dayNumber counts the days since 1 January 1970 by the calendar in Malaysia.

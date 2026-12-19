@@ -15,15 +15,15 @@ type Record struct {
 }
 
 // Content writes the record the way a person reads and edits it.
-func (r *Record) Content() models.Content {
+func (record *Record) Content() models.Content {
 	content := models.Content{
-		WordType: r.Entry.WordType,
-		Root:     r.Entry.Root,
-		Hidden:   r.Entry.Hidden,
+		WordType: record.Entry.WordType,
+		Root:     record.Entry.Root,
+		Hidden:   record.Entry.Hidden,
 		Examples: []models.Example{},
 	}
 	var forms, plurals []string
-	for _, term := range r.Terms {
+	for _, term := range record.Terms {
 		switch {
 		case term.Kind == models.Headword:
 			content.Arabic = term.Text
@@ -35,18 +35,18 @@ func (r *Record) Content() models.Content {
 	}
 	content.Form = strings.Join(forms, formSeparator)
 	content.Plural = strings.Join(plurals, formSeparator)
-	content.Malay = JoinSenses(r.senses(Malay))
-	content.English = JoinSenses(r.senses(English))
+	content.Malay = joinSenses(record.senses(Malay))
+	content.English = joinSenses(record.senses(English))
 
-	content.Examples = append(content.Examples, r.Examples...)
+	content.Examples = append(content.Examples, record.Examples...)
 	return content
 }
 
 // senses groups the meanings of one language.
-func (r *Record) senses(language Language) [][]string {
+func (record *Record) senses(language Language) [][]string {
 	var senses [][]string
 	current := -1
-	for _, term := range r.Terms {
+	for _, term := range record.Terms {
 		if term.Language != string(language) || term.Kind != models.Meaning {
 			continue
 		}

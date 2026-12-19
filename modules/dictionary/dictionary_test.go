@@ -1,14 +1,16 @@
 package dictionary
 
 import (
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"app/models"
 )
 
 func record(id int64, spelling string, content models.Content) Record {
-	return Record{Entry: models.Entry{ID: id, Spelling: spelling}, Terms: Terms(id, content)}
+	return Record{Entry: models.Entry{ID: id, Spelling: spelling}, Terms: termsOf(id, content)}
 }
 
 func sample() *Dictionary {
@@ -110,27 +112,27 @@ func TestWrittenAs(t *testing.T) {
 func TestArabicMatch(t *testing.T) {
 	for _, check := range []struct {
 		headword, forms, query string
-		tier                   int
+		tier                   arabicTier
 		found                  bool
 	}{
-		{"سَلَام", "", "سلام", 0, true},
-		{"السَّلَامُ عَلَيْكُم", "", "سلام", 1, true},
-		{"سَلَامَة", "", "سلام", 2, true},
-		{"كَتَبْتُمْ", "", "كتب", 2, true},
-		{"مُعَلِّمَاتِهِ", "", "معلم", 2, true},
+		{"سَلَام", "", "سلام", wordItself, true},
+		{"السَّلَامُ عَلَيْكُم", "", "سلام", afterArticle, true},
+		{"سَلَامَة", "", "سلام", withEndings, true},
+		{"كَتَبْتُمْ", "", "كتب", withEndings, true},
+		{"مُعَلِّمَاتِهِ", "", "معلم", withEndings, true},
 		{"بِأَسْرِهِ", "", "بأس", insideWord, true},
 		{"بَأْساء", "", "بأس", insideWord, true},
 		{"سُلَامَى", "", "سلام", insideWord, true},
-		{"وَسَلَام", "", "سلام", 3, true},
-		{"غُسْل [شريعة إسلامية]", "", "سلام", 0, false},
+		{"وَسَلَام", "", "سلام", afterJoinedLetter, true},
+		{"غُسْل [شريعة إسلامية]", "", "سلام", wordItself, false},
 		{"إِسْلَامِيّ", "", "سلام", insideWord, true},
 		{"لِيَاقَة", "رَشَاقَة، سَلَامَة", "سلام", insideWord, true},
 		{"تَحِيَّة", "سَلَام", "سلام", formsTier, true},
-		{"بَأْس", "", "بَأْس", 0, true},
-		{"بَأْس", "", "باس", 0, true},
-		{"بَاسِل", "", "بَأْس", 0, false},
+		{"بَأْس", "", "بَأْس", wordItself, true},
+		{"بَأْس", "", "باس", wordItself, true},
+		{"بَاسِل", "", "بَأْس", wordItself, false},
 		{"إلْبَاس", "", "باس", insideWord, true},
-		{"أَقْصَى", "", "اقصي", 0, true},
+		{"أَقْصَى", "", "اقصي", wordItself, true},
 	} {
 		entry := &Entry{searchHeadword: arabicText(check.headword), searchForms: arabicText(check.forms)}
 		tier, found := arabicMatch(entry, newArabicNeedle(check.query))
@@ -334,5 +336,81 @@ func TestRootFindsItsVerb(t *testing.T) {
 	got, _ := words.Search("beli", Malay, 0, 10)
 	if len(got) == 0 || got[0].ID != 1 {
 		t.Errorf("beli: %v", ids(got))
+	}
+}
+
+// The readable part of an address is cut at a length, and never ends on the dash that joined two words.
+func TestSlugDoesNotEndWithADash(t *testing.T) {
+	malay := strings.Repeat("a", longestSlugText-1) + " bbbb"
+	if got, want := slug(7, malay, ""), "7-"+strings.Repeat("a", longestSlugText-1); got != want {
+		t.Errorf("slug = %q, want %q", got, want)
+	}
+}
+
+// A limit of nothing, or less, suggests nothing.
+func TestSuggestWithoutALimit(t *testing.T) {
+	for _, limit := range []int{0, -1} {
+		if got := sample().Suggest("bu", Malay, limit); len(got) != 0 {
+			t.Errorf("limit %d suggests %v", limit, got)
+		}
+		if got := sample().DidYouMean("maksmum", Malay, limit); len(got) != 0 {
+			t.Errorf("limit %d corrects to %v", limit, got)
+		}
+	}
+}
+
+// A word is a synonym once, as near as its nearest: the same Arabic word can be found by two of its senses.
+func TestNearestSynonymsKeepEachTextOnce(t *testing.T) {
+	got := nearestSynonyms([]Synonym{
+		{Text: "صُلْح", Nearness: 0.4}, {Text: "سِلْم", Nearness: 0.9}, {Text: "صُلْح", Nearness: 0.7}, {Text: "سِلْم", Nearness: 0.5},
+	})
+	want := []Synonym{{Text: "سِلْم", Nearness: 0.9}, {Text: "صُلْح", Nearness: 0.7}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+// A word's length is counted in letters, not bytes: eleven letters of two bytes each are not a long word.
+func TestLongWordIsCountedInLetters(t *testing.T) {
+	entryOf := func(text string) *Entry {
+		return &Entry{record: Record{Terms: []models.Term{{Kind: models.Meaning, Text: text}}}}
+	}
+	if slices.Contains(problemsOf(entryOf(strings.Repeat("é", longestWord/2+1))), LongWord) {
+		t.Error("letters of two bytes are counted twice")
+	}
+	if !slices.Contains(problemsOf(entryOf(strings.Repeat("e", longestWord+1))), LongWord) {
+		t.Error("a word of too many letters is not found")
+	}
+}
+
+// The ranking of an Arabic search is kept for the next ask of the same search: a page of it, and a list made from it,
+// must leave it as it was.
+func TestArabicSearchIsKeptWhole(t *testing.T) {
+	words := sample()
+	first, total := words.Search("كتاب", Arabic, 0, 10)
+	if len(first) == 0 || cap(first) != len(first) {
+		t.Fatalf("a page of %d results has room for %d", len(first), cap(first))
+	}
+	words.Grouped("كتاب", Arabic, 0, 10)
+	words.Relevance(first, "كتاب", Arabic)
+	again, againTotal := words.Search("كتاب", Arabic, 0, 10)
+	if !slices.Equal(ids(first), ids(again)) || total != againTotal {
+		t.Errorf("the search changed: %v of %d, then %v of %d", ids(first), total, ids(again), againTotal)
+	}
+}
+
+// The words of a headword are its spellings, the past before its present, without notes or the article.
+func TestHeadwordWords(t *testing.T) {
+	for headword, want := range map[string][]string{
+		"قَلَعَ، قَلَّعَ":     {"قلع", "قلع"},
+		"كَتَبَ - يَكْتُبُ":   {"كتب", "يكتب"},
+		"الشَّمْس":            {"شمس"},
+		"اِبْتَعَدَ (عن)":     {"ابتعد"},
+		"بَيْرَق ج: بَيَارِق": {"بيرق"},
+		"الا":                 {"الا"},
+	} {
+		if got := HeadwordWords(headword); !slices.Equal(got, want) {
+			t.Errorf("%s: got %q, want %q", headword, got, want)
+		}
 	}
 }

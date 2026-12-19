@@ -2,7 +2,6 @@ package sarf
 
 import (
 	"slices"
-	"strings"
 
 	"app/modules/linguistics/arabic"
 )
@@ -22,9 +21,9 @@ func readMajhul(pastText, presentText string) (Verb, error) {
 	}) {
 		return Verb{}, ErrNotVerb
 	}
-	written := splitFinalShadda(splitLetters(strings.ReplaceAll(pastText, string(arabic.AlifMadda), "أَا")))
+	written := spelledLetters(pastText)
 	// A passive past ends in a fatha (أُعْجِبَ، أُغْمِيَ، مُدَّ); a noun that starts with a damma mostly does not (قُرْآن).
-	if len(written) < 3 || !written[len(written)-1].hasMark(arabic.Fatha) ||
+	if len(written) < 3 || !written[len(written)-1].HasMark(arabic.Fatha) ||
 		!(startsWithDamma(written) || isAjwafPassive(written)) {
 		return Verb{}, ErrNotVerb
 	}
@@ -63,7 +62,7 @@ func readMajhul(pastText, presentText string) (Verb, error) {
 	}
 	verb := *chosen
 	verb.WrittenMajhul = true
-	verb.ActiveUnknown = verb.Form == 1
+	verb.ActiveUnknown = verb.Form == FormOne
 	return verb, nil
 }
 
@@ -80,9 +79,9 @@ var particlesLikePassives = []string{
 
 // startsWithDamma says whether the first vowel written is a damma, as every passive past has (كُتِبَ، أُكْرِمَ،
 // اُسْتُخْرِجَ).
-func startsWithDamma(written []letter) bool {
-	for _, one := range written {
-		if vowel := one.vowelMark(); vowel != 0 {
+func startsWithDamma(written []arabic.Letter) bool {
+	for _, letter := range written {
+		if vowel := letter.VowelMark(); vowel != 0 {
 			return vowel == arabic.Damma
 		}
 	}
@@ -91,26 +90,26 @@ func startsWithDamma(written []letter) bool {
 
 // isAjwafPassive says whether a past starts as the passive of a bare ajwaf verb does: a kasra, then a long ya (قِيلَ،
 // بِيعَ).
-func isAjwafPassive(written []letter) bool {
-	return written[0].vowelMark() == arabic.Kasra && written[1].character == arabic.Ya && written[1].vowelMark() == 0
+func isAjwafPassive(written []arabic.Letter) bool {
+	return written[0].VowelMark() == arabic.Kasra && written[1].Character == arabic.Ya && written[1].VowelMark() == 0
 }
 
 // activeSpellings are the letters of the active past a passive could come from: as written; with a long ya or waw in
 // the middle back as the alif it was (قِيلَ from قَالَ، أُصِيبَ from أَصَابَ، قُوتِلَ from قَاتَلَ); and with a last ya back
 // as the alif maqsura it was (أُغْمِيَ from أَغْمَى).
-func activeSpellings(written []letter) [][]letter {
-	spellings := [][]letter{written}
+func activeSpellings(written []arabic.Letter) [][]arabic.Letter {
+	spellings := [][]arabic.Letter{written}
 	last := len(written) - 1
 	for index := 1; index < last; index++ {
-		isLong := (written[index].character == arabic.Ya || written[index].character == arabic.Waw) &&
-			written[index].vowelMark() == 0 && !written[index].hasMark(arabic.Shadda)
+		isLong := (written[index].Character == arabic.Ya || written[index].Character == arabic.Waw) &&
+			written[index].VowelMark() == 0 && !written[index].HasMark(arabic.Shadda)
 		if isLong {
-			spellings = append(spellings, slices.Concat(written[:index], []letter{{character: arabic.Alif}}, written[index+1:]))
+			spellings = append(spellings, slices.Concat(written[:index], []arabic.Letter{{Character: arabic.Alif}}, written[index+1:]))
 		}
 	}
-	if written[last].character == arabic.Ya {
+	if written[last].Character == arabic.Ya {
 		for _, spelling := range slices.Clone(spellings) {
-			spellings = append(spellings, slices.Concat(spelling[:last], []letter{{character: arabic.AlifMaqsura}}))
+			spellings = append(spellings, slices.Concat(spelling[:last], []arabic.Letter{{Character: arabic.AlifMaqsura}}))
 		}
 	}
 	return spellings
@@ -118,7 +117,7 @@ func activeSpellings(written []letter) [][]letter {
 
 // withEveryBab gives a bare verb every bab, as its passive does not show which it has; a derived verb has none.
 func withEveryBab(verb Verb) []Verb {
-	if verb.Form != 1 {
+	if verb.Form != FormOne {
 		return []Verb{verb}
 	}
 	vowels := []rune{arabic.Fatha, arabic.Kasra, arabic.Damma}
@@ -146,13 +145,17 @@ func samePassive(first, second Table) bool {
 }
 
 // keepPassiveOnly empties what a bare verb read from its passive cannot show: every active form, and the nouns made
-// from them. The passive and the passive participle stay.
-func (table *Table) keepPassiveOnly() {
+// from them. The passive stays, and the passive participle too unless a weak root letter the dictionary does not show
+// leaves it unknown: دُعِيَ is مَدْعُوّ, but رُمِيَ is مَرْمِيّ. Both Conjugate and Forms use it, so they agree.
+func (verb Verb) keepPassiveOnly(table *Table) {
 	table.Past, table.Present, table.Imperative = []Cell{}, []Cell{}, []Cell{}
 	table.Subjunctive, table.Jussive, table.Prohibition = []Cell{}, []Cell{}, []Cell{}
 	table.Active, table.Noun, table.Place, table.Instance, table.Manner = "", "", "", "", ""
 	table.MimiMasdar = ""
 	table.Elative, table.ElativeFeminine, table.Pattern = "", "", ""
+	if slices.Contains(verb.rootLetters(), arabic.UnknownWeak) {
+		table.Passive = ""
+	}
 }
 
 // majhulEntryNote says why the headword is a passive, and what its active is when that is known.

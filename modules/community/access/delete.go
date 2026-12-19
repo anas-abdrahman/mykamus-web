@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"go.laravel.com/db"
-	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
 	"app/database/tables"
@@ -21,15 +20,6 @@ const (
 	deletedEmailPrefix  = "deleted-"
 	deletedEmailDomain  = "@invalid"
 )
-
-// CheckPassword confirms that the person asking is the owner of the account.
-func CheckPassword(ctx context.Context, userID int64, password string) (bool, error) {
-	user, err := model.Query[models.User]().WhereEq("id", userID).First(ctx)
-	if err != nil {
-		return false, err
-	}
-	return hash.Check(password, user.Password), nil
-}
 
 // Delete erases who an account was, and what was only its owner's: word lists, study records, blocks, the Google
 // identity and sessions. What others rely on stays, under "Deleted account": decided suggestions, votes, reports and

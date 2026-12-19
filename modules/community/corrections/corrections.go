@@ -20,7 +20,6 @@ import (
 	"app/modules/community/access"
 	"app/modules/dictionary"
 	"app/modules/dictionary/editorial"
-	"app/services"
 )
 
 const (
@@ -32,6 +31,9 @@ const (
 	trustedAfter = 5
 	// How many suggestions one member may have waiting.
 	mostPending = 10
+	// What one vote counts, and what a trusted member's does.
+	ordinaryVoteWeight = 1
+	trustedVoteWeight  = 2
 )
 
 // Correction is one suggestion, as a list shows it to the viewer.
@@ -72,22 +74,21 @@ type row struct {
 	CreatedAt time.Time
 }
 
-func (r row) correction(viewer int64) (Correction, error) {
+func (stored row) correction(viewerID int64) (Correction, error) {
 	found := Correction{
-		ID: r.ID, EntryID: r.EntryID, AuthorID: r.AuthorID, Author: r.Author, Note: r.Note, Status: r.Status,
-		Score: r.Score, MyVote: r.MyVote, Locked: r.Locked, Hidden: r.Hidden, Reports: r.Reports, Mine: r.AuthorID == viewer, CreatedAt: r.CreatedAt,
+		ID: stored.ID, EntryID: stored.EntryID, AuthorID: stored.AuthorID, Author: stored.Author, Note: stored.Note,
+		Status: stored.Status, Score: stored.Score, MyVote: stored.MyVote, Locked: stored.Locked, Hidden: stored.Hidden,
+		Reports: stored.Reports, Mine: stored.AuthorID == viewerID, CreatedAt: stored.CreatedAt,
 	}
-	err := errors.Join(json.Unmarshal(r.Content, &found.Content), json.Unmarshal(r.Previous, &found.Previous))
+	err := errors.Join(json.Unmarshal(stored.Content, &found.Content), json.Unmarshal(stored.Previous, &found.Previous))
 	return found, err
 }
 
-// suggestions starts a read of the suggestions as "c", with what the viewer is shown beside each: its author, whether
+// suggestions starts a read of the suggestions as "suggestion", with what the viewer is shown beside each: its author, whether
 // the word is locked, the reasons of its open reports, its score and the viewer's own vote.
 func suggestions(viewerID int64) *db.Query {
 	locked := db.Table(tables.LockedEntries+" as locked").WhereColumn("locked.entry_id", "=", "suggestion.entry_id")
-	reasons := openReports().SelectRaw(
-		"coalesce(string_agg(report.reason || CASE WHEN report.details = '' THEN '' ELSE ': ' || report.details END, '; ' " +
-			"ORDER BY report.id), '')")
+	reasons := community.ReasonsOf(openReports(), community.ReasonsWithDetails)
 	score := votes().SelectRaw("coalesce(sum(vote.weight), 0)")
 	myVote := votes().SelectRaw("coalesce(max(sign(vote.weight)), 0)::int").WhereEq("vote.user_id", viewerID)
 
@@ -100,14 +101,14 @@ func suggestions(viewerID int64) *db.Query {
 		SelectSub(myVote, "my_vote")
 }
 
-// reports is the reports of the suggestion that the outer query reads as "c", and openReports those not yet closed.
+// reports is the reports of the suggestion that the outer query reads as "suggestion", and openReports those not yet closed.
 func reports() *db.Query {
 	return db.Table(tables.CorrectionReports+" as report").WhereColumn("report.correction_id", "=", "suggestion.id")
 }
 
 func openReports() *db.Query { return reports().WhereEq("report.status", models.ReportOpen) }
 
-// votes is the votes on the suggestion that the outer query reads as "c".
+// votes is the votes on the suggestion that the outer query reads as "suggestion".
 func votes() *db.Query {
 	return db.Table(tables.CorrectionVotes+" as vote").WhereColumn("vote.correction_id", "=", "suggestion.id")
 }
@@ -226,9 +227,9 @@ type Change struct {
 	Arabic, Malay, English, WordType, Root, Plural, Note string
 }
 
-func (c Change) on(content models.Content) models.Content {
-	content.Arabic, content.Malay, content.English = c.Arabic, c.Malay, c.English
-	content.WordType, content.Root, content.Plural = c.WordType, c.Root, c.Plural
+func (change Change) on(content models.Content) models.Content {
+	content.Arabic, content.Malay, content.English = change.Arabic, change.Malay, change.English
+	content.WordType, content.Root, content.Plural = change.WordType, change.Root, change.Plural
 	return dictionary.Tidy(content)
 }
 
@@ -269,7 +270,7 @@ func Suggest(ctx context.Context, viewer community.Viewer, entryID int64, change
 			return community.Invalid{Field: "entry", Message: "You already have a suggestion waiting for this word."}
 		}
 		if len(waiting) >= mostPending {
-			return community.Invalid{Field: "entry", Message: "You have 10 suggestions waiting. Please wait for some to be decided."}
+			return community.Invalid{Field: "entry", Message: fmt.Sprintf("You have %d suggestions waiting. Please wait for some to be decided.", mostPending)}
 		}
 
 		return db.Table(tables.Corrections).Insert(ctx, db.Values{
@@ -303,9 +304,9 @@ func Vote(ctx context.Context, viewer community.Viewer, id int64, agree bool) er
 		if err != nil {
 			return false, err
 		}
-		weight := 1
+		weight := ordinaryVoteWeight
 		if approved >= trustedAfter {
-			weight = 2
+			weight = trustedVoteWeight
 		}
 		if !agree {
 			weight = -weight
@@ -343,7 +344,7 @@ func Undo(ctx context.Context, staff models.User, id int64) error {
 	if !staff.CanEdit() {
 		return community.ErrForbidden
 	}
-	return change(ctx, func(ctx context.Context) (bool, error) {
+	return publishing(ctx, func(ctx context.Context) (bool, error) {
 		suggestion, err := find(ctx, id)
 		if err != nil {
 			return false, err
@@ -380,8 +381,8 @@ func Lock(ctx context.Context, staff models.User, entryID int64, locked bool) er
 	return err
 }
 
-// change runs work that may publish, one at a time, and shows visitors the result.
-func change(ctx context.Context, work func(context.Context) (published bool, err error)) error {
+// publishing runs work that may publish, one at a time, and shows visitors the result.
+func publishing(ctx context.Context, work func(context.Context) (published bool, err error)) error {
 	var published bool
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if err := editorial.LockPublishing(ctx); err != nil {
@@ -394,15 +395,12 @@ func change(ctx context.Context, work func(context.Context) (published bool, err
 	if err != nil || !published {
 		return err
 	}
-	if err := services.From(ctx).Dictionary.Refresh(ctx); err != nil {
-		return fmt.Errorf("published, but: %w", err)
-	}
-	return nil
+	return editorial.Reload(ctx)
 }
 
 // decide runs work on a suggestion that is still waiting.
 func decide(ctx context.Context, id int64, work func(context.Context, Correction) (bool, error)) error {
-	return change(ctx, func(ctx context.Context) (bool, error) {
+	return publishing(ctx, func(ctx context.Context) (bool, error) {
 		suggestion, err := find(ctx, id)
 		if err != nil {
 			return false, err
@@ -447,12 +445,4 @@ func publish(ctx context.Context, suggestion Correction, publisherID int64, deci
 func settle(ctx context.Context, id int64, status models.CorrectionStatus, decidedBy *int64) error {
 	_, err := correction(id).Update(ctx, db.Values{"status": status, "decided_by": decidedBy, "decided_at": time.Now()})
 	return err
-}
-
-// ViewerOf is what a signed-in account may do here; nil is a visitor.
-func ViewerOf(ctx context.Context, user *models.User) (community.Viewer, error) {
-	if user == nil {
-		return community.Viewer{}, nil
-	}
-	return access.ViewerOf(ctx, user.ID)
 }

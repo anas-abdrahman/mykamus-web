@@ -82,10 +82,17 @@ const (
 	// familyNeeded is how many words built on a root show it is one, when the meanings never use it alone (merampas,
 	// perampas, dirampas for rampas).
 	familyNeeded = 3
+	// patternsNeeded is how many ways of affixing a root its family shows, when the meanings never use it alone.
+	patternsNeeded = 2
 	// shortestRest is the fewest letters left after an affix, before a root is looked for.
 	shortestRest = 3
 	// rootShare is how often, at least, a root is used beside the word it came from: menteri is used far more than teri.
 	rootShare = 0.1
+	// onlyStep is the one step an English word gets.
+	onlyStep = 1
+	// mostSteps is how many times a Malay word is stemmed again from the root found (memper-…-kan may hold more than one
+	// affix to take off in turn).
+	mostSteps = 4
 	// mostPrefixes is how many prefixes are taken off at most (memper-, ke-ber-…-an).
 	mostPrefixes = 2
 )
@@ -122,9 +129,9 @@ func (stemmer *Stemmer) Stem(word string) string {
 
 // find takes off the affixes, keeping the longest root the meanings use, and goes on from it until none is left.
 func (stemmer *Stemmer) find(word string) string {
-	steps := 4
+	steps := mostSteps
 	if stemmer.oneStep {
-		steps = 1
+		steps = onlyStep
 	}
 	for range steps {
 		next, found := stemmer.longestRoot(word)
@@ -144,31 +151,31 @@ func (stemmer *Stemmer) find(word string) string {
 func (stemmer *Stemmer) longestRoot(word string) (string, bool) {
 	uses := stemmer.counts[word]
 	valid := map[string]candidate{}
-	for _, one := range stemmer.candidates(word) {
-		count := stemmer.counts[one.text]
-		if one.text == word || len(one.text) >= len(word) || len(one.text) < shortestUsedRoot {
+	for _, possible := range stemmer.candidates(word) {
+		count := stemmer.counts[possible.text]
+		if possible.text == word || len(possible.text) >= len(word) || len(possible.text) < shortestUsedRoot {
 			continue
 		}
 		used := count >= fewestUses && float64(count) >= rootShare*float64(uses)
-		if len(one.text) < shortestRoot {
+		if len(possible.text) < shortestRoot {
 			used = used && count >= usedOften && count >= uses
 		}
-		root := len(one.text) >= shortestRoot && stemmer.established(one.text)
+		root := len(possible.text) >= shortestRoot && stemmer.established(possible.text)
 		// A prefix that is often part of a word is taken off only before a root its own family shows, and from a word
 		// that is no root itself: perampas is pe-rampas, but perang, with berperang and peperangan, stays perang.
-		family := root && (productive(one) || one.weak)
+		family := root && (productive(possible) || possible.weak)
 		if !used && !family {
 			continue
 		}
 		// A prefix that is often part of a word is not taken off a word with a family of its own, as large as the root's
 		// (seberang is not se-berang; serang, with menyerang and diserang, is not se-rang); pelajar is still pe-ajar, as
 		// ajar's family is the larger, and ketua ke-tua, a short root used more than the word.
-		if one.weak && stemmer.established(word) && stemmer.families[word] >= stemmer.families[one.text] &&
-			(count < uses || len(one.text) >= shortestRoot) {
+		if possible.weak && stemmer.established(word) && stemmer.families[word] >= stemmer.families[possible.text] &&
+			(count < uses || len(possible.text) >= shortestRoot) {
 			continue
 		}
-		if known, seen := valid[one.text]; !seen || known.restored && !one.restored {
-			valid[one.text] = one
+		if known, seen := valid[possible.text]; !seen || known.restored && !possible.restored {
+			valid[possible.text] = possible
 		}
 	}
 	if len(valid) == 0 {
@@ -186,20 +193,20 @@ func (stemmer *Stemmer) longestRoot(word string) (string, bool) {
 		})
 	}
 	// weight orders roots alike: the larger family, then the more used.
-	heavier := func(a, b string) bool {
-		if stemmer.families[a] != stemmer.families[b] {
-			return stemmer.families[a] > stemmer.families[b]
+	heavier := func(first, second string) bool {
+		if stemmer.families[first] != stemmer.families[second] {
+			return stemmer.families[first] > stemmer.families[second]
 		}
-		return stemmer.counts[a] > stemmer.counts[b]
+		return stemmer.counts[first] > stemmer.counts[second]
 	}
 	best := ""
-	for text, one := range valid {
+	for text, possible := range valid {
 		switch {
 		case best == "", len(text) > len(best):
 			best = text
 		case len(text) == len(best):
 			kept := valid[best]
-			if kept.restored && !one.restored || kept.restored == one.restored && heavier(text, best) {
+			if kept.restored && !possible.restored || kept.restored == possible.restored && heavier(text, best) {
 				best = text
 			}
 		}
@@ -207,14 +214,14 @@ func (stemmer *Stemmer) longestRoot(word string) (string, bool) {
 	// A root that is a prefix or a suffix and a shorter root is that root, when its family is the larger:
 	// mempersatukan is memper-satu-kan, not mem-persatu-kan; dicintai is di-cinta-i, not di-cintai.
 	for text := range valid {
-		for _, one := range stemmer.prefixes {
-			if best == one.text+text && stemmer.established(text) && heavier(text, best) {
+		for _, affix := range stemmer.prefixes {
+			if best == affix.text+text && stemmer.established(text) && heavier(text, best) {
 				best = text
 			}
 		}
 		for _, group := range stemmer.suffixes {
-			for _, one := range group {
-				if one.derivational && best == text+one.text && heavier(text, best) {
+			for _, affix := range group {
+				if affix.derivational && best == text+affix.text && heavier(text, best) {
 					best = text
 				}
 			}
@@ -234,7 +241,7 @@ func (stemmer *Stemmer) longestRoot(word string) (string, bool) {
 // in two ways at least when the meanings never use it alone.
 func (stemmer *Stemmer) established(root string) bool {
 	return stemmer.families[root] >= familyNeeded &&
-		(stemmer.counts[root] > 0 || stemmer.patterns[root] >= 2 && stemmer.plain[root])
+		(stemmer.counts[root] > 0 || stemmer.patterns[root] >= patternsNeeded && stemmer.plain[root])
 }
 
 // fewestUses is how often, at least, a root is used as a word for its use to count.
@@ -245,11 +252,11 @@ const usedOften = 20
 
 // productive says whether a candidate was made with an affix that makes words freely (meN-, di-, ber-, ter-, peN-, or a
 // suffix): such words show their root. Other prefixes alone are often part of a word (perang, kepala, teman, sepatu).
-func productive(one candidate) bool {
-	if one.weak {
+func productive(possible candidate) bool {
+	if possible.weak {
 		return false
 	}
-	return one.outer != "" || one.suffix != ""
+	return possible.outer != "" || possible.suffix != ""
 }
 
 // weakPrefixes are often part of a word rather than a prefix: perang, kepala, teman, sepatu, terang.
@@ -267,23 +274,23 @@ func (stemmer *Stemmer) countFamilies() (map[string]int, map[string]int, map[str
 			continue
 		}
 		seen := map[string]bool{}
-		for _, one := range stemmer.candidates(word) {
-			if one.text != word && len(one.text) >= shortestRoot && productive(one) && !seen[one.text] {
-				seen[one.text] = true
-				built[one.text] = append(built[one.text], word)
-				if shapes[one.text] == nil {
-					shapes[one.text] = map[string]bool{}
+		for _, possible := range stemmer.candidates(word) {
+			if possible.text != word && len(possible.text) >= shortestRoot && productive(possible) && !seen[possible.text] {
+				seen[possible.text] = true
+				built[possible.text] = append(built[possible.text], word)
+				if shapes[possible.text] == nil {
+					shapes[possible.text] = map[string]bool{}
 				}
-				shapes[one.text][one.outer+"/"+one.suffix] = true
-				if !one.restored && !strings.HasPrefix(one.outer, "me") && !strings.HasPrefix(one.outer, "pe") {
-					plain[one.text] = true
+				shapes[possible.text][possible.outer+"/"+possible.suffix] = true
+				if !possible.restored && !strings.HasPrefix(possible.outer, "me") && !strings.HasPrefix(possible.outer, "pe") {
+					plain[possible.text] = true
 				}
 			}
 		}
 	}
 	families := make(map[string]int, len(built))
 	for root, words := range built {
-		slices.SortFunc(words, func(a, b string) int { return cmp.Compare(len(a), len(b)) })
+		slices.SortFunc(words, func(first, second string) int { return cmp.Compare(len(first), len(second)) })
 		kept := []string{}
 		for _, word := range words {
 			if !slices.ContainsFunc(kept, func(shorter string) bool { return strings.Contains(word, shorter) }) {
@@ -306,12 +313,12 @@ func (stemmer *Stemmer) candidates(word string) []candidate {
 	for _, group := range stemmer.suffixes {
 		next := append([]candidate{}, bases...)
 		for _, base := range bases {
-			for _, one := range group {
-				if rest, found := strings.CutSuffix(base.text, one.text); found && len(rest) >= shortestRest {
+			for _, affix := range group {
+				if rest, found := strings.CutSuffix(base.text, affix.text); found && len(rest) >= shortestRest {
 					taken := base
-					taken.text = rest + one.restores
-					if one.derivational {
-						taken.suffix = one.text
+					taken.text = rest + affix.restores
+					if affix.derivational {
+						taken.suffix = affix.text
 					}
 					next = append(next, taken)
 				}
@@ -321,9 +328,9 @@ func (stemmer *Stemmer) candidates(word string) []candidate {
 	}
 	all := []candidate{}
 	for _, base := range bases {
-		for _, one := range stemmer.withoutPrefixes(base, mostPrefixes) {
-			if allowed(one.outer, one.suffix) {
-				all = append(all, one)
+		for _, possible := range stemmer.withoutPrefixes(base, mostPrefixes) {
+			if allowed(possible.outer, possible.suffix) {
+				all = append(all, possible)
 			}
 		}
 	}
@@ -336,26 +343,26 @@ func (stemmer *Stemmer) withoutPrefixes(word candidate, depth int) []candidate {
 	if depth == 0 {
 		return found
 	}
-	for _, one := range stemmer.prefixes {
-		rest, cut := strings.CutPrefix(word.text, one.text)
-		if !cut || len(rest) < shortestRest {
+	for _, affix := range stemmer.prefixes {
+		rest, isPrefix := strings.CutPrefix(word.text, affix.text)
+		if !isPrefix || len(rest) < shortestRest {
 			continue
 		}
-		swallowed := one.swallows
+		swallowed := affix.swallows
 		if len(swallowed) == 0 {
 			swallowed = []string{""}
 		}
 		for _, letter := range swallowed {
-			if !fitsNasal(one.text, letter+rest) {
+			if !fitsNasal(affix.text, letter+rest) {
 				continue
 			}
 			next := word
 			next.text = letter + rest
 			if next.outer == "" {
-				next.outer = one.text
+				next.outer = affix.text
 			}
 			next.restored = next.restored || letter != ""
-			next.weak = next.weak || weakPrefixes[one.text]
+			next.weak = next.weak || weakPrefixes[affix.text]
 			found = append(found, stemmer.withoutPrefixes(next, depth-1)...)
 		}
 	}
@@ -371,7 +378,7 @@ var nasalOpenings = map[string]string{
 	"meny": "s", "peny": "s", "me": "lmnrwy",
 }
 
-// fitsNasal says whether a root may follow a form of meN- or peN-; other prefixes take any root.
+// fitsNasal says whether a root may follow a form of meN- and peN-; other prefixes take any root.
 func fitsNasal(prefix, root string) bool {
 	openings, nasal := nasalOpenings[prefix]
 	if !nasal || root == "" {

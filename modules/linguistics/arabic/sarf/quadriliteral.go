@@ -13,7 +13,7 @@ import (
 // checkQuadriliteral refuses a four-letter root with a long vowel among its letters.
 func (verb Verb) checkQuadriliteral() error {
 	if slices.ContainsFunc(verb.rootLetters(), func(rootLetter rune) bool {
-		return rootLetter == unknownWeakLetter || rootLetter == arabic.Alif || rootLetter == arabic.AlifMaqsura
+		return rootLetter == arabic.UnknownWeak || rootLetter == arabic.Alif || rootLetter == arabic.AlifMaqsura
 	}) {
 		return ErrWeak
 	}

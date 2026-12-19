@@ -12,7 +12,7 @@ func Forms(verb Verb) (Table, error) {
 	}
 	verb.addNouns(&table)
 	if verb.ActiveUnknown {
-		table.keepPassiveOnly()
+		verb.keepPassiveOnly(&table)
 	}
 	return table, nil
 }

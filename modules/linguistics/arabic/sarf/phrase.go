@@ -4,6 +4,8 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+
+	"app/modules/linguistics/arabic"
 )
 
 // bracketed is a part of a headword in brackets: the preposition or object a verb takes (اِبْتَعَدَ (عن)).
@@ -20,16 +22,17 @@ func ParsePhrase(headword string) (verb Verb, verbText string, err error) {
 		return verb, headword, nil
 	}
 	words := strings.Fields(bracketed.ReplaceAllString(headword, " "))
-	candidates := []string{strings.Join(words, " ")}
-	if len(words) >= 3 && words[1] == "-" {
-		candidates = append(candidates, words[0]+" - "+words[2])
+	// The headword without its brackets, then its first two parts when it is a past and a present with words after, then
+	// its first word alone.
+	shorter := []string{strings.Join(words, " ")}
+	if len(words) >= 3 && words[1] == arabic.Hyphen {
+		shorter = append(shorter, words[0]+arabic.FormSeparator+words[2])
 	}
 	if len(words) >= 1 {
-		candidates = append(candidates, words[0])
+		shorter = append(shorter, words[0])
 	}
 	refusal := err
-	candidates = append([]string{headword}, candidates...)
-	for _, candidate := range candidates {
+	for _, candidate := range shorter {
 		if candidate == headword || candidate == "" {
 			continue
 		}
@@ -41,10 +44,11 @@ func ParsePhrase(headword string) (verb Verb, verbText string, err error) {
 			refusal = candidateErr
 		}
 	}
-	// Last, a verb written in the passive (أُغْمِيَ عَلَيْهِ).
-	for _, candidate := range candidates {
-		pastText, presentText, _ := strings.Cut(candidate, " - ")
-		if strings.ContainsAny(pastText, " ()،,") || strings.ContainsAny(presentText, " ()،,") {
+	// Last, a verb written in the passive (أُغْمِيَ عَلَيْهِ): the whole headword first, as Parse did not read it, then the
+	// shorter ones.
+	for _, candidate := range append([]string{headword}, shorter...) {
+		pastText, presentText, _ := strings.Cut(candidate, arabic.FormSeparator)
+		if arabic.IsPhrase(pastText) || arabic.IsPhrase(presentText) {
 			continue
 		}
 		if found, majhulErr := readMajhul(strings.TrimSpace(pastText), strings.TrimSpace(presentText)); majhulErr == nil {

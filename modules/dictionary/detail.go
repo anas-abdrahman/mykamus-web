@@ -14,7 +14,7 @@ type Detail struct {
 }
 
 // Detail describes an entry of this dictionary.
-func (d *Dictionary) Detail(entry *Entry) Detail {
+func (lexicon *Dictionary) Detail(entry *Entry) Detail {
 	content := entry.record.Content()
 
 	detail := Detail{

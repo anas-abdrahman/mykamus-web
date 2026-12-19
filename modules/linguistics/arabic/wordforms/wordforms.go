@@ -6,7 +6,6 @@ package wordforms
 import (
 	"slices"
 	"strings"
-	"sync"
 
 	"app/modules/linguistics/arabic"
 	"app/modules/linguistics/arabic/mizan"
@@ -59,6 +58,19 @@ type place struct {
 	person uint8
 }
 
+// addedForm names a form of a verb already indexed: its text, its kind (the constants above) and its person.
+type addedForm struct {
+	text         string
+	kind, person int
+}
+
+// tenseRows are the tenses of a table, one row for each kind from Past to PassivePresent: a kind is the position of its
+// row, so the order here must be the order of the kinds.
+func tenseRows(table sarf.Table) [][]sarf.Cell {
+	return [][]sarf.Cell{table.Past, table.Present, table.Imperative, table.Subjunctive, table.Jussive, table.PassivePast,
+		table.PassivePresent}
+}
+
 // Index finds the verbs of forms, and the words of one root. Build it once; it is then read only.
 type Index struct {
 	entries []Entry
@@ -109,19 +121,18 @@ func Build(entries []Entry) *Index {
 			Member{EntryID: entry.ID, Label: verbLabel(table), Form: table.Form, Mizan: table.Pattern})
 		number := int32(len(index.entries))
 		index.entries = append(index.entries, entry)
-		added := map[string]bool{}
+		added := map[addedForm]bool{}
 		add := func(text string, kind, person int) {
-			key := key(text)
+			textKey := letterKey(text)
 			// A verb may write two persons alike (تَكْتُبُ is هِيَ and أَنْتَ): both are kept, a form written twice once.
-			mark := text + string(rune('a'+kind)) + string(rune('a'+person%26))
-			if key == "" || added[mark] {
+			form := addedForm{text, kind, person}
+			if textKey == "" || added[form] {
 				return
 			}
-			added[mark] = true
-			index.places[key] = append(index.places[key], place{number, uint8(kind), uint8(person)})
+			added[form] = true
+			index.places[textKey] = append(index.places[textKey], place{number, uint8(kind), uint8(person)})
 		}
-		for kind, cells := range [][]sarf.Cell{table.Past, table.Present, table.Imperative, table.Subjunctive,
-			table.Jussive, table.PassivePast, table.PassivePresent} {
+		for kind, cells := range tenseRows(table) {
 			for _, cell := range cells {
 				add(cell.Text, kind, personNumber(cell.Person.Key))
 			}
@@ -139,8 +150,12 @@ func Build(entries []Entry) *Index {
 	index.addNouns(entries)
 	for root := range index.members {
 		slices.SortStableFunc(index.members[root], func(first, second Member) int {
+			// A noun has no form: nouns come after the verbs.
 			if (first.Form == 0) != (second.Form == 0) {
-				return map[bool]int{true: 1, false: -1}[first.Form == 0]
+				if first.Form == 0 {
+					return 1
+				}
+				return -1
 			}
 			return first.Form - second.Form
 		})
@@ -153,19 +168,19 @@ func Build(entries []Entry) *Index {
 func (index *Index) addNouns(entries []Entry) {
 	for _, entry := range entries {
 		headword := strings.TrimSpace(entry.Headword)
-		if _, known := index.rootOf[entry.ID]; known || headword == "" || strings.ContainsAny(headword, " -()،,") {
+		if _, known := index.rootOf[entry.ID]; known || headword == "" || arabic.IsPhraseOrFormList(headword) {
 			continue
 		}
 		roots, labels := map[string]bool{}, []string{}
-		for _, at := range index.places[key(headword)] {
-			text, isNoun := index.nouns[at.entry][at.kind]
-			if !isNoun || at.kind < ActiveParticiple || !carriesMarks(text, headword) {
+		for _, placed := range index.places[letterKey(headword)] {
+			text, isNoun := index.nouns[placed.entry][placed.kind]
+			if !isNoun || placed.kind < ActiveParticiple || !carriesMarks(text, headword) {
 				continue
 			}
-			roots[index.rootOf[index.entries[at.entry].ID]] = true
+			roots[index.rootOf[index.entries[placed.entry].ID]] = true
 			// One word may be two nouns of one verb, as مَذْهَب is a place and a masdar mimi.
-			if !slices.Contains(labels, kindNames[at.kind]) {
-				labels = append(labels, kindNames[at.kind])
+			if !slices.Contains(labels, kindNames[placed.kind]) {
+				labels = append(labels, kindNames[placed.kind])
 			}
 		}
 		label := strings.Join(labels, " or ")
@@ -186,19 +201,19 @@ func (index *Index) addNouns(entries []Entry) {
 func (index *Index) addHeardNouns(entries []Entry) {
 	for _, entry := range entries {
 		headword := strings.TrimSpace(entry.Headword)
-		if _, known := index.rootOf[entry.ID]; known || headword == "" || strings.ContainsAny(headword, " -()،,") {
+		if _, known := index.rootOf[entry.ID]; known || headword == "" || arabic.IsPhraseOrFormList(headword) {
 			continue
 		}
 		var chosenRoot string
 		var chosen mizan.Pattern
 		count := 0
 		for _, reading := range mizan.Recognize(headword) {
-			for _, key := range mizan.Keys(reading.Root) {
-				if index.hasVerb(key) {
-					if key != chosenRoot {
+			for _, rootKey := range mizan.Keys(reading.Root) {
+				if index.hasVerb(rootKey) {
+					if rootKey != chosenRoot {
 						count++
 					}
-					chosenRoot, chosen = key, reading.Pattern
+					chosenRoot, chosen = rootKey, reading.Pattern
 					break
 				}
 			}
@@ -228,16 +243,20 @@ func (index *Index) Family(entryID int64) (root string, members []Member) {
 
 // verbLabel names a verb as sarf books do: "verb, thulathi mujarrad, bab نَصَرَ".
 func verbLabel(table sarf.Table) string {
-	label := "verb, " + strings.ToLower(table.Category[:1]) + table.Category[1:]
+	label := "verb"
+	if table.Category != "" {
+		label += ", " + strings.ToLower(table.Category)
+	}
 	if table.Bab != "" {
 		label += ", bab " + table.Bab
 	}
 	return label
 }
 
-// presentRank puts headwords that write the present (مع " - ") before those that write the past alone.
+// presentRank puts headwords that write the present (after the past, with arabic.FormSeparator between them) before
+// those that write the past alone.
 func presentRank(headword string) int {
-	if strings.Contains(headword, " - ") {
+	if strings.Contains(headword, arabic.FormSeparator) {
 		return 0
 	}
 	return 1
@@ -254,309 +273,15 @@ func writtenAs(table sarf.Table) string {
 	return strings.Join(words, " ")
 }
 
+// noPerson is the person of a form that has none: a participle or a noun.
 const noPerson = 255
 
-func personNumber(personKey string) int {
+// personNumber is where a person is in sarf.Persons, as a place stores it.
+func personNumber(personKey sarf.PersonKey) int {
 	for number, person := range sarf.Persons {
 		if person.Key == personKey {
 			return number
 		}
 	}
 	return noPerson
-}
-
-// key is a word by its letters alone: no marks, and each way of writing a hamza or a final alif alike.
-func key(word string) string {
-	letters := []rune{}
-	for _, character := range arabic.Normal(word) {
-		switch {
-		case arabic.IsMark(character):
-			continue
-		case character == arabic.HamzaOnAlif || character == arabic.HamzaUnderAlif || character == arabic.AlifMadda:
-			character = arabic.Alif
-		case character == arabic.HamzaOnWaw || character == arabic.HamzaOnYa:
-			character = arabic.Hamza
-		case character == arabic.AlifMaqsura:
-			character = arabic.Ya
-		}
-		letters = append(letters, character)
-	}
-	return string(letters)
-}
-
-// objectPronouns are the pronouns written after a verb, the longer before the shorter.
-var objectPronouns = []string{"هما", "كما", "هم", "هن", "كم", "كن", "ها", "نا", "ني", "ه", "ك"}
-
-// Find lists the verbs that write word as one of their forms. The word may carry a و or ف before it, a س before the
-// present, and an object pronoun after it; they are only taken off when nothing is found with them on. When the word
-// is written with marks, only forms that carry them are kept.
-func (index *Index) Find(word string, most int) []Match {
-	word = arabic.Normal(strings.TrimSpace(word))
-	if key(word) == "" || strings.ContainsAny(word, " ") {
-		return []Match{}
-	}
-	for _, reading := range readings(word) {
-		found := index.matches(reading, most)
-		if len(found) > 0 {
-			return found
-		}
-	}
-	return []Match{}
-}
-
-// reading is a word with something taken off it.
-type reading struct {
-	word     string
-	stripped []string
-	// presentOnly is set after a س, which only goes before a present.
-	presentOnly bool
-}
-
-// readings are the ways to read a word, the whole word first.
-func readings(word string) []reading {
-	all := []reading{{word: word}}
-	starts := all
-	if letters := []rune(word); len(letters) > 3 && (letters[0] == arabic.Waw || letters[0] == arabic.Fa) {
-		rest := letters[1:]
-		for len(rest) > 0 && arabic.IsMark(rest[0]) {
-			rest = rest[1:]
-		}
-		starts = append(starts, reading{word: string(rest), stripped: []string{string(letters[0])}})
-	}
-	for _, start := range starts {
-		if start.word != word {
-			all = append(all, start)
-		}
-		if letters := []rune(start.word); len(letters) > 3 && letters[0] == arabic.Sin {
-			rest := letters[1:]
-			for len(rest) > 0 && arabic.IsMark(rest[0]) {
-				rest = rest[1:]
-			}
-			all = append(all, reading{string(rest), append(slices.Clone(start.stripped), string(arabic.Sin)), true})
-		}
-	}
-	for _, start := range slices.Clone(all) {
-		bare := key(start.word)
-		for _, pronoun := range objectPronouns {
-			if rest, found := strings.CutSuffix(bare, pronoun); found && len([]rune(rest)) >= 2 {
-				cut := withoutLastLetters(start.word, len([]rune(pronoun)))
-				all = append(all, reading{cut, append(slices.Clone(start.stripped), pronoun), start.presentOnly})
-				break
-			}
-		}
-	}
-	return all
-}
-
-// withoutLastLetters drops the last letters of a word, with their marks.
-func withoutLastLetters(word string, count int) string {
-	characters := []rune(word)
-	for count > 0 && len(characters) > 0 {
-		last := characters[len(characters)-1]
-		characters = characters[:len(characters)-1]
-		if !arabic.IsMark(last) {
-			count--
-		}
-	}
-	return string(characters)
-}
-
-// Matches of one verb shown at most, as several persons can write a word alike.
-const mostPerVerb = 3
-
-// matches looks one reading up.
-func (index *Index) matches(one reading, most int) []Match {
-	type candidate struct {
-		verb  int32
-		match Match
-	}
-	all, marked := []candidate{}, []candidate{}
-	tables := map[int32]sarf.Table{}
-	for _, at := range index.places[key(one.word)] {
-		if one.presentOnly && at.kind != Present && at.kind != PassivePresent {
-			continue
-		}
-		table, made := tables[at.entry]
-		if !made {
-			verb, _, err := sarf.ParsePhrase(index.entries[at.entry].Headword)
-			if err != nil {
-				continue
-			}
-			if table, err = sarf.Forms(verb); err != nil {
-				continue
-			}
-			tables[at.entry] = table
-		}
-		text, pronoun := formAt(table, int(at.kind), int(at.person))
-		if !keepsHamza(text, one.word) {
-			continue
-		}
-		found := candidate{at.entry, Match{
-			EntryID: index.entries[at.entry].ID, Form: text, Kind: kindNames[at.kind], Pronoun: pronoun, Stripped: one.stripped,
-		}}
-		all = append(all, found)
-		if carriesMarks(text, one.word) {
-			marked = append(marked, found)
-		}
-	}
-	// Marks the reader wrote are kept to: forms that do not carry them are not this word (شَهِيّ is not شَهَّى). Only a
-	// word written without marks is answered with every form of its letters.
-	if len(marked) > 0 || hasMarks(one.word) {
-		all = marked
-	}
-	matches, listed := []Match{}, map[int32]int{}
-	for _, one := range all {
-		if listed[one.verb] < mostPerVerb && len(matches) < most {
-			listed[one.verb]++
-			matches = append(matches, one.match)
-		}
-	}
-	return matches
-}
-
-// formAt reads back the form a place points to, and its pronoun.
-func formAt(table sarf.Table, kind, person int) (text, pronoun string) {
-	switch kind {
-	case ActiveParticiple:
-		return table.Active, ""
-	case PassiveParticiple:
-		return table.Passive, ""
-	case VerbalNoun:
-		return table.Noun, ""
-	case PlaceNoun:
-		return table.Place, ""
-	case MimiMasdar:
-		return table.MimiMasdar, ""
-	}
-	cells := [][]sarf.Cell{table.Past, table.Present, table.Imperative, table.Subjunctive, table.Jussive,
-		table.PassivePast, table.PassivePresent}[kind]
-	for _, cell := range cells {
-		if personNumber(cell.Person.Key) == person {
-			return cell.Text, cell.Person.Arabic
-		}
-	}
-	return "", ""
-}
-
-// carriesMarks says whether every mark of the written word is on the form, letter by letter. A sukun is not held
-// against it, as writers differ on where to put one. A word without marks carries none, so every form passes.
-func carriesMarks(form, written string) bool {
-	formMarks, writtenMarks := marksOf(form), marksOf(written)
-	if len(formMarks) != len(writtenMarks) {
-		return false
-	}
-	for letter, marks := range writtenMarks {
-		for _, mark := range marks {
-			if mark != arabic.Sukun && !slices.Contains(formMarks[letter], mark) {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// keepsHamza says whether a form writes a hamza wherever the reader wrote one: بَأْس is not بَاسّ. The seat may differ, as
-// tasrif moves it (سَأَلَ، يَسْأَلُ; قَرَأَ، يُقْرِئُ); a reader who writes a plain alif may mean either.
-func keepsHamza(form, written string) bool {
-	formLetters, writtenLetters := lettersOf(form), lettersOf(written)
-	if len(formLetters) != len(writtenLetters) {
-		return true
-	}
-	for position, letter := range writtenLetters {
-		if isHamza(letter) && !isHamza(formLetters[position]) {
-			return false
-		}
-	}
-	return true
-}
-
-// isHamza says whether a letter writes a hamza, on any seat.
-func isHamza(letter rune) bool {
-	switch letter {
-	case arabic.Hamza, arabic.HamzaOnAlif, arabic.HamzaUnderAlif, arabic.AlifMadda, arabic.HamzaOnWaw, arabic.HamzaOnYa:
-		return true
-	}
-	return false
-}
-
-// lettersOf are the letters of a word, without its marks.
-func lettersOf(word string) []rune {
-	letters := []rune{}
-	for _, character := range arabic.Normal(word) {
-		if !arabic.IsMark(character) {
-			letters = append(letters, character)
-		}
-	}
-	return letters
-}
-
-// hasMarks says whether a word carries any mark.
-func hasMarks(word string) bool {
-	for _, character := range word {
-		if arabic.IsMark(character) {
-			return true
-		}
-	}
-	return false
-}
-
-// marksOf lists the marks of each letter of a word.
-func marksOf(word string) [][]rune {
-	marks := [][]rune{}
-	for _, character := range arabic.Normal(word) {
-		if arabic.IsMark(character) {
-			if len(marks) > 0 {
-				marks[len(marks)-1] = append(marks[len(marks)-1], character)
-			}
-			continue
-		}
-		marks = append(marks, nil)
-	}
-	return marks
-}
-
-// Cache keeps the index of the dictionary, building it when first asked and again when the dictionary changes. It is
-// safe for concurrent use; a request that arrives while the index builds waits for it, or with IndexIfReady goes on
-// without it.
-type Cache struct {
-	lock       sync.Mutex
-	dictionary any
-	index      *Index
-	// building is the dictionary an index is being built for in the background, if any.
-	building any
-}
-
-// IndexIfReady returns the index of the dictionary when it is built, and otherwise starts building it in the
-// background and returns nil, so a page is not held up by it.
-func (cache *Cache) IndexIfReady(dictionary any, entries func() []Entry) *Index {
-	cache.lock.Lock()
-	defer cache.lock.Unlock()
-	if cache.dictionary != nil && cache.dictionary == dictionary {
-		return cache.index
-	}
-	if cache.building != dictionary {
-		cache.building = dictionary
-		listed := entries()
-		go func() {
-			index := Build(listed)
-			cache.lock.Lock()
-			defer cache.lock.Unlock()
-			if cache.building == dictionary {
-				cache.index, cache.dictionary, cache.building = index, dictionary, nil
-			}
-		}()
-	}
-	return nil
-}
-
-// Index returns the index of the dictionary, building it only when it is not the one indexed last.
-func (cache *Cache) Index(dictionary any, entries func() []Entry) *Index {
-	cache.lock.Lock()
-	defer cache.lock.Unlock()
-	if cache.dictionary != nil && cache.dictionary == dictionary {
-		return cache.index
-	}
-	cache.index = Build(entries())
-	cache.dictionary, cache.building = dictionary, nil
-	return cache.index
 }

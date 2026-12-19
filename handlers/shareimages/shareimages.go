@@ -11,11 +11,15 @@ import (
 
 // Site is the picture of pages without a word of their own.
 func Site(r *web.Request) *web.Response {
+	words, err := services.From(r).Dictionary.Current(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	drawer, err := services.From(r).Pictures()
 	if err != nil {
 		return web.Fail(err)
 	}
-	return png(drawer.ForSite())
+	return png(drawer.ForSite(words.Len()))
 }
 
 // Show is the picture of one word.

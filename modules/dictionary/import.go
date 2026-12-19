@@ -28,30 +28,25 @@ type Seed struct {
 	Hidden bool `json:"hidden,omitempty"`
 }
 
-// Content is the seed as the text of an entry.
-func (s Seed) Content() models.Content {
-	record := Record{Terms: s.terms()}
-	return record.Content()
-}
-
-func (s Seed) terms() []models.Term {
+// terms are the seed as the rows of an entry.
+func (seed Seed) terms() []models.Term {
 	terms := []models.Term{{
-		EntryID: s.ID, Language: string(Arabic), Kind: models.Headword, Text: s.Arabic,
+		EntryID: seed.ID, Language: string(Arabic), Kind: models.Headword, Text: seed.Arabic,
 	}}
-	for position, form := range s.Forms {
+	for position, form := range seed.Forms {
 		terms = append(terms, models.Term{
-			EntryID: s.ID, Language: string(Arabic), Kind: models.Related, Position: position + 1, Text: form,
+			EntryID: seed.ID, Language: string(Arabic), Kind: models.Related, Position: position + 1, Text: form,
 		})
 	}
 	for _, list := range []struct {
 		language Language
 		senses   [][]string
-	}{{Malay, s.Malay}, {English, s.English}} {
+	}{{Malay, seed.Malay}, {English, seed.English}} {
 		position := 0
 		for sense, meanings := range list.senses {
 			for _, meaning := range meanings {
 				terms = append(terms, models.Term{
-					EntryID: s.ID, Language: string(list.language), Kind: models.Meaning,
+					EntryID: seed.ID, Language: string(list.language), Kind: models.Meaning,
 					Sense: sense, Position: position, Text: meaning,
 				})
 				position++
@@ -61,8 +56,8 @@ func (s Seed) terms() []models.Term {
 	return terms
 }
 
-// ReadSeeds reads a gzipped file of one JSON entry per line.
-func ReadSeeds(path string) ([]Seed, error) {
+// readSeeds reads a gzipped file of one JSON entry per line.
+func readSeeds(path string) ([]Seed, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -94,7 +89,7 @@ func Import(ctx context.Context, path string) (int, error) {
 	if err != nil || exists {
 		return 0, err
 	}
-	seeds, err := ReadSeeds(path)
+	seeds, err := readSeeds(path)
 	if err != nil {
 		return 0, err
 	}

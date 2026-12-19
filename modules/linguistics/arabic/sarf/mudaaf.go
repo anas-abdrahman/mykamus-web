@@ -12,10 +12,10 @@ import (
 
 // mudaafForms are the forms in which a doubled root is joined by idgham. In forms 2 and 5 the middle letter already
 // carries a shadda, so the verb is conjugated as a sound one (حَدَّدَ، تَحَدَّدَ).
-var mudaafForms = []int{1, 3, 4, 6, 7, 8, 9, 10, FormNineLengthened}
+var mudaafForms = []int{FormOne, FormThree, FormFour, FormSix, FormSeven, FormEight, FormNine, FormTen, FormNineLengthened}
 
 // soundDoubledForms are the forms in which a doubled root is conjugated as a sound verb.
-var soundDoubledForms = []int{2, 5}
+var soundDoubledForms = []int{FormTwo, FormFive}
 
 // pastVowelOfDoubled is the vowel of the past of a bare triliteral doubled verb, which the dictionary does not show:
 // its past is written joined (مَدَّ). It is read from the present: a present with fatha belongs to bab sami'a, whose past
@@ -35,14 +35,14 @@ func (verb Verb) checkMudaaf() error {
 	}
 	// Form 9 keeps a waw or ya in the middle as a consonant (اِبْيَضَّ، اِسْوَدَّ، اِحْوَلَّ); no other doubled verb does.
 	// A waw first that stays in the present is a letter like any other (وَدَّ يَوَدُّ).
-	keptWawFirst := verb.Form == 1 && verb.firstLetter() == arabic.Waw
-	if (isWeakRootLetter(verb.firstLetter()) && !keptWawFirst) || (isWeakRootLetter(verb.middleLetter()) && verb.Form != 9) {
+	keptWawFirst := verb.Form == FormOne && verb.firstLetter() == arabic.Waw
+	if (isWeakRootLetter(verb.firstLetter()) && !keptWawFirst) || (isWeakRootLetter(verb.middleLetter()) && verb.Form != FormNine) {
 		return ErrWeak
 	}
-	if verb.Form == 7 && verb.firstLetter() == arabic.Nun {
+	if verb.Form == FormSeven && verb.firstLetter() == arabic.Nun {
 		return ErrForm
 	}
-	if verb.Form == 1 && (!arabic.IsVowel(verb.PastVowel) || !arabic.IsVowel(verb.PresentVowel)) {
+	if verb.Form == FormOne && (!arabic.IsVowel(verb.PastVowel) || !arabic.IsVowel(verb.PresentVowel)) {
 		return ErrVowel
 	}
 	return nil
@@ -69,7 +69,7 @@ func (verb Verb) conjugateMudaaf() Table {
 	table.Active = joinDoubledLetters(table.Active, doubled)
 	table.Passive = joinDoubledLetters(table.Passive, doubled)
 	table.Noun = joinDoubledLetters(table.Noun, doubled)
-	if verb.Form == 9 || verb.Form == FormQuadriliteralDoubled || verb.Form == FormNineLengthened {
+	if verb.Form == FormNine || verb.Form == FormQuadriliteralDoubled || verb.Form == FormNineLengthened {
 		// اِحْمَرَّ takes no object: it has no passive participle.
 		table.Passive = ""
 	}
@@ -84,26 +84,26 @@ func joinDoubledLetters(word string, doubled rune) string {
 	if word == "" {
 		return ""
 	}
-	wordLetters := splitLetters(word)
+	wordLetters := arabic.Split(word)
 	for index := len(wordLetters) - 2; index >= 0; index-- {
 		first, second := wordLetters[index], wordLetters[index+1]
-		if first.character != doubled || second.character != doubled {
+		if first.Character != doubled || second.Character != doubled {
 			continue
 		}
 		isLastLetter := index+1 == len(wordLetters)-1
-		firstVowel := first.vowelMark()
-		secondHasVowel := second.vowelMark() != 0 || (isLastLetter && len(second.marks) == 0)
+		firstVowel := first.VowelMark()
+		secondHasVowel := second.VowelMark() != 0 || (isLastLetter && len(second.Marks) == 0)
 		// A second letter with a shadda already holds the nun of the ending (ظَنَنَّ، يَظْنُنَّ): the two stay apart.
-		if firstVowel == 0 || first.hasMark(arabic.Shadda) || second.hasMark(arabic.Shadda) ||
-			second.hasMark(arabic.Sukun) || !secondHasVowel {
+		if firstVowel == 0 || first.HasMark(arabic.Shadda) || second.HasMark(arabic.Shadda) ||
+			second.HasMark(arabic.Sukun) || !secondHasVowel {
 			return word
 		}
-		if index > 0 && wordLetters[index-1].hasMark(arabic.Sukun) {
-			wordLetters[index-1].marks = []rune{firstVowel}
+		if index > 0 && wordLetters[index-1].HasMark(arabic.Sukun) {
+			wordLetters[index-1].Marks = []rune{firstVowel}
 		}
-		joined := letter{character: doubled, marks: append([]rune{arabic.Shadda}, second.marks...)}
-		wordLetters = slices.Concat(wordLetters[:index], []letter{joined}, wordLetters[index+2:])
-		return arabic.Normal(joinLetters(wordLetters))
+		joined := arabic.Letter{Character: doubled, Marks: append([]rune{arabic.Shadda}, second.Marks...)}
+		wordLetters = slices.Concat(wordLetters[:index], []arabic.Letter{joined}, wordLetters[index+2:])
+		return arabic.Normal(arabic.Join(wordLetters))
 	}
 	return word
 }
@@ -111,21 +111,21 @@ func joinDoubledLetters(word string, doubled rune) string {
 // dropUnneededWasl drops the alif at the start of an imperative once the letter after it has a vowel of its own:
 // اُمُدَّ is مُدَّ. The alif is only there to begin a word whose first letter has sukun.
 func dropUnneededWasl(word string) string {
-	wordLetters := splitLetters(word)
-	if len(wordLetters) > 1 && wordLetters[0].character == arabic.Alif && wordLetters[1].vowelMark() != 0 {
-		return arabic.Normal(joinLetters(wordLetters[1:]))
+	wordLetters := arabic.Split(word)
+	if len(wordLetters) > 1 && wordLetters[0].Character == arabic.Alif && wordLetters[1].VowelMark() != 0 {
+		return arabic.Normal(arabic.Join(wordLetters[1:]))
 	}
 	return word
 }
 
 // splitFinalShadda writes a last letter that carries a shadda as the two letters it stands for, so a doubled verb is
 // read with its three root letters: مَدَّ as م د د, اِسْتَمَرَّ as ا س ت م ر ر.
-func splitFinalShadda(wordLetters []letter) []letter {
-	if len(wordLetters) == 0 || !wordLetters[len(wordLetters)-1].hasMark(arabic.Shadda) {
+func splitFinalShadda(wordLetters []arabic.Letter) []arabic.Letter {
+	if len(wordLetters) == 0 || !wordLetters[len(wordLetters)-1].HasMark(arabic.Shadda) {
 		return wordLetters
 	}
 	last := wordLetters[len(wordLetters)-1]
-	secondMarks := slices.DeleteFunc(slices.Clone(last.marks), func(mark rune) bool { return mark == arabic.Shadda })
+	secondMarks := slices.DeleteFunc(slices.Clone(last.Marks), func(mark rune) bool { return mark == arabic.Shadda })
 	return slices.Concat(wordLetters[:len(wordLetters)-1],
-		[]letter{{character: last.character}, {character: last.character, marks: secondMarks}})
+		[]arabic.Letter{{Character: last.Character}, {Character: last.Character, Marks: secondMarks}})
 }

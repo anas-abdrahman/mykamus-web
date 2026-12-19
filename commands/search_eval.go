@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/csv"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -48,7 +47,7 @@ func (*EvaluateSearch) Run(ctx context.Context, terminal *console.Console) error
 	// The words the dictionary has, to tell a search it ranks wrong from one whose answer it lacks.
 	written := map[string]bool{}
 	for position := range words.Len() {
-		for _, part := range headwordParts(words.At(uint64(position)).Arabic) {
+		for _, part := range dictionary.HeadwordWords(words.At(uint64(position)).Arabic) {
 			written[part] = true
 		}
 	}
@@ -105,27 +104,6 @@ func (*EvaluateSearch) Run(ctx context.Context, terminal *console.Console) error
 	return nil
 }
 
-// pluralNote starts a note of the plural after a headword: بَحْر ج: أَبْحُر.
-var pluralNote = regexp.MustCompile(`\s(ج|جـ|ج\.|جمع)\s*:.*$`)
-
-// headwordParts are the words a headword is written as, as compared: each spelling, the past before its present,
-// without a note of the plural or the article (الشَّمْس is شَمْس).
-func headwordParts(headword string) []string {
-	parts := []string{}
-	for _, part := range strings.FieldsFunc(pluralNote.ReplaceAllString(headword, ""), func(character rune) bool {
-		return strings.ContainsRune("،,-()[]", character)
-	}) {
-		key := dictionary.NormalizeArabic(strings.TrimSpace(part))
-		if rest, found := strings.CutPrefix(key, "ال"); found && len([]rune(rest)) > 1 {
-			key = rest
-		}
-		if key != "" {
-			parts = append(parts, key)
-		}
-	}
-	return parts
-}
-
 // answersWith says whether a result, or one of its senses, is written as a right answer.
 func answersWith(words *dictionary.Dictionary, entry *dictionary.Entry, right map[string]bool) bool {
 	written := []string{entry.Arabic}
@@ -135,7 +113,7 @@ func answersWith(words *dictionary.Dictionary, entry *dictionary.Entry, right ma
 		}
 	}
 	for _, headword := range written {
-		for _, part := range headwordParts(headword) {
+		for _, part := range dictionary.HeadwordWords(headword) {
 			if right[part] {
 				return true
 			}

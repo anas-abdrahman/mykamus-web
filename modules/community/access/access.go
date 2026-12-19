@@ -23,7 +23,7 @@ type Registration struct {
 
 // Create makes a learner account with its profile.
 func Create(ctx context.Context, form Registration) (models.User, error) {
-	email := NormalizeEmail(form.Email)
+	email := normalizeEmail(form.Email)
 	var user models.User
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if exists, err := model.Query[models.User]().WhereEq("email", email).Exists(ctx); err != nil {
@@ -65,6 +65,14 @@ func ViewerOf(ctx context.Context, userID int64) (community.Viewer, error) {
 		return community.Viewer{}, err
 	}
 	return community.Viewer{ID: userID, Permissions: permissions, Suspended: suspended}, nil
+}
+
+// ViewerOfUser is ViewerOf for whoever a request is made by: nil is a visitor, who has no account and may do nothing.
+func ViewerOfUser(ctx context.Context, user *models.User) (community.Viewer, error) {
+	if user == nil {
+		return community.Viewer{}, nil
+	}
+	return ViewerOf(ctx, user.ID)
 }
 
 // handleTaken reports whether a profile has the handle already.

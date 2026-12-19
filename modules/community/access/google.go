@@ -16,6 +16,22 @@ import (
 	"app/modules/integrations/firebase"
 )
 
+const (
+	// longestName is the most letters of a person's name that an account keeps.
+	longestName = 80
+	// defaultName is what an account is called when Google gives no name.
+	defaultName = "Member"
+	// A handle is made of at most longestHandleBase letters and digits of the name, and of defaultHandleBase when the
+	// name has fewer than shortestHandleBase of them; a taken one gets four digits more, up to handleAttempts times.
+	longestHandleBase  = 20
+	shortestHandleBase = 3
+	defaultHandleBase  = "member"
+	handleAttempts     = 20
+	// handleSuffixLimit is where the number added to a taken handle ends, as it is written with handleSuffixDigits digits.
+	handleSuffixLimit  = 10_000
+	handleSuffixDigits = 4
+)
+
 // SignInWithGoogle returns our account for a verified Google sign-in, making a learner account the first time.
 func SignInWithGoogle(ctx context.Context, person firebase.Person) (models.User, error) {
 	var user models.User
@@ -68,7 +84,7 @@ func adopt(ctx context.Context, email string) (models.User, error) {
 func welcome(ctx context.Context, person firebase.Person) (models.User, error) {
 	name := []rune(strings.TrimSpace(person.Name))
 	if len(name) == 0 {
-		name = []rune("Member")
+		name = []rune(defaultName)
 	}
 	handle, err := freeHandle(ctx, string(name))
 	if err != nil {
@@ -76,30 +92,30 @@ func welcome(ctx context.Context, person firebase.Person) (models.User, error) {
 	}
 	// Nobody knows this password: the account is opened with Google.
 	return Create(ctx, Registration{
-		Name: string(name[:min(len(name), 80)]), Handle: handle, Email: person.Email, Password: rand.Text() + rand.Text(),
+		Name: string(name[:min(len(name), longestName)]), Handle: handle, Email: person.Email, Password: rand.Text() + rand.Text(),
 	})
 }
 
 // freeHandle makes the public user name from the person's name, never from their e-mail address.
 func freeHandle(ctx context.Context, name string) (string, error) {
-	base := strings.Map(func(r rune) rune {
-		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
-			return r
+	base := strings.Map(func(character rune) rune {
+		if character >= 'a' && character <= 'z' || character >= '0' && character <= '9' {
+			return character
 		}
 		return -1
 	}, strings.ToLower(name))
-	base = base[:min(len(base), 20)]
-	if len(base) < 3 {
-		base = "member"
+	base = base[:min(len(base), longestHandleBase)]
+	if len(base) < shortestHandleBase {
+		base = defaultHandleBase
 	}
 
 	handle := base
-	for range 20 {
+	for range handleAttempts {
 		taken, err := handleTaken(ctx, handle)
 		if err != nil || !taken {
 			return handle, err
 		}
-		handle = fmt.Sprintf("%s%04d", base, mathrand.IntN(10_000))
+		handle = fmt.Sprintf("%s%0*d", base, handleSuffixDigits, mathrand.IntN(handleSuffixLimit))
 	}
 	return "", fmt.Errorf("no free handle for %q", base)
 }

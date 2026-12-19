@@ -23,6 +23,22 @@ const (
 	ByModel = "model"
 )
 
+const (
+	// unknownFeature stands in a feature for what only the present shows (see features).
+	unknownFeature = "?"
+	// featureYes and featureNo are the values of a feature that is true or false.
+	featureYes = "yes"
+	featureNo  = "no"
+	// firstTwoSuggestions is how many of the first suggestions count for Accuracy.FirstTwo.
+	firstTwoSuggestions = 2
+	// confidentProbability is the probability from which a first suggestion counts as confident.
+	confidentProbability = 0.8
+	// The temperatures tried by Calibrate: from 1 (as naive Bayes says) to close to an even split, in these steps.
+	lowestTemperature  = 1.0
+	highestTemperature = 30.0
+	temperatureStep    = 0.25
+)
+
 // presentVowels are the three vowels a present can take, in a fixed order so results do not depend on map order.
 var presentVowels = []rune{arabic.Damma, arabic.Kasra, arabic.Fatha}
 
@@ -43,7 +59,7 @@ type Suggestion struct {
 
 // Model counts how often each present vowel goes with each feature of the verbs it learnt from. Naive Bayes is sure
 // of itself far beyond what it knows, so its scores are softened by a temperature chosen on the known verbs
-// (see Calibrate): a suggestion shown at 80% is then right about 8 times in 10.
+// (see Calibrate): a suggestion shown at 80% (confidentProbability) is then right about 8 times in 10.
 type Model struct {
 	vowelCounts   map[rune]int
 	featureCounts map[string]map[rune]int
@@ -58,10 +74,10 @@ func features(verb sarf.Verb) []string {
 	kind := verb.Kind
 	pastVowel, middle := string(verb.PastVowel), string(verb.Root[1])
 	if kind == sarf.Mudaaf {
-		pastVowel = "?"
+		pastVowel = unknownFeature
 	}
 	if kind == sarf.Ajwaf {
-		middle = "?"
+		middle = unknownFeature
 	}
 	return []string{
 		"kind:" + kind,
@@ -76,14 +92,14 @@ func features(verb sarf.Verb) []string {
 
 func boolText(value bool) string {
 	if value {
-		return "yes"
+		return featureYes
 	}
-	return "no"
+	return featureNo
 }
 
 // Train learns from verbs whose present is known.
 func Train(examples []Example) Model {
-	model := Model{vowelCounts: map[rune]int{}, featureCounts: map[string]map[rune]int{}, temperature: 1}
+	model := Model{vowelCounts: map[rune]int{}, featureCounts: map[string]map[rune]int{}, temperature: lowestTemperature}
 	for _, example := range examples {
 		vowel := example.Verb.PresentVowel
 		model.vowelCounts[vowel]++
@@ -125,13 +141,6 @@ func possibleVowels(verb sarf.Verb) []rune {
 		return presentVowels
 	}
 	return []rune{arabic.Damma, arabic.Kasra}
-}
-
-// TrainCalibrated learns from the known verbs and sets the temperature that makes its confidence honest on them.
-func TrainCalibrated(examples []Example) Model {
-	model := Train(examples)
-	model.temperature = Calibrate(examples)
-	return model
 }
 
 // logScores are the naive Bayes scores of the allowed vowels, with add-one smoothing so an unseen feature does not
@@ -206,11 +215,11 @@ func scoreHeldOut(examples []Example) []heldOut {
 }
 
 // Calibrate chooses the temperature under which the held-out probabilities best match what was right (the lowest
-// negative log-likelihood), from 1 (as naive Bayes says) to 30 (close to an even split).
+// negative log-likelihood), from lowestTemperature to highestTemperature.
 func Calibrate(examples []Example) float64 {
 	scored := scoreHeldOut(examples)
-	best, bestLoss := 1.0, math.Inf(1)
-	for temperature := 1.0; temperature <= 30; temperature += 0.25 {
+	best, bestLoss := lowestTemperature, math.Inf(1)
+	for temperature := lowestTemperature; temperature <= highestTemperature; temperature += temperatureStep {
 		loss := 0.0
 		for _, verb := range scored {
 			loss -= math.Log(softmax(verb.scores, temperature)[verb.right])
@@ -283,7 +292,7 @@ func Evaluate(examples []Example) Accuracy {
 		past := asReadFromPast(example.Verb)
 		suggestions := model.Suggest(past, example.PastText)
 		accuracy.Verbs++
-		if len(suggestions) > 0 && suggestions[0].Probability >= 0.8 {
+		if len(suggestions) > 0 && suggestions[0].Probability >= confidentProbability {
 			accuracy.Confident++
 			if suggestions[0].PresentVowel == example.Verb.PresentVowel {
 				accuracy.ConfidentRight++
@@ -296,7 +305,7 @@ func Evaluate(examples []Example) Accuracy {
 			if rank == 0 {
 				accuracy.First++
 			}
-			if rank <= 1 {
+			if rank < firstTwoSuggestions {
 				accuracy.FirstTwo++
 			}
 		}
@@ -311,7 +320,7 @@ func asReadFromPast(verb sarf.Verb) sarf.Verb {
 	case sarf.Mudaaf:
 		verb.PastVowel = 0
 	case sarf.Ajwaf:
-		verb.Root[1] = 0
+		verb.Root[1] = arabic.UnknownWeak
 	}
 	return verb
 }

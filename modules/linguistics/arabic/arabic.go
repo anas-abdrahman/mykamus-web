@@ -47,6 +47,28 @@ const (
 	Waw            = 'و'
 	AlifMaqsura    = 'ى'
 	Ya             = 'ي'
+	// AlifWasla is the alif of a hamza that drops (hamzat al-wasl), as the Quran writes it.
+	AlifWasla = 'ٱ'
+)
+
+// Punctuation of Arabic text.
+const (
+	Comma        = '،'
+	Semicolon    = '؛'
+	QuestionMark = '؟'
+)
+
+// FormSeparator separates the forms written in one headword, such as a past and its present.
+const FormSeparator = " - "
+
+// The edges of the Unicode blocks the dictionary reads.
+const (
+	scriptFirst       = '\u0600'
+	scriptLast        = '\u06FF'
+	moreMarksFirst    = '\u0653' // maddah above, the first of the marks after sukun
+	moreMarksLast     = '\u065F'
+	quranicMarksFirst = '\u06D6'
+	quranicMarksLast  = '\u06ED'
 )
 
 // Marks (harakat), as they follow a letter.
@@ -59,10 +81,32 @@ const (
 	Kasra    = '\u0650' // ـِ
 	Shadda   = '\u0651' // ـّ
 	Sukun    = '\u0652' // ـْ
+	// DaggerAlif is the small alif written over a letter for a long a that the spelling leaves out.
+	DaggerAlif = '\u0670' // ـٰ
 )
 
 // IsMark reports whether the character is a mark: a vowel, a tanwin, shadda or sukun.
 func IsMark(character rune) bool { return character >= Fathatan && character <= Sukun }
+
+// IsDiacritic reports whether the character is written over or under a letter: a mark, one of the rarer marks after
+// sukun (maddah, hamza above or below …) or the dagger alif.
+func IsDiacritic(character rune) bool {
+	return IsMark(character) || character >= moreMarksFirst && character <= moreMarksLast || character == DaggerAlif
+}
+
+// IsQuranicMark reports whether the character is one of the signs the Quran writes for its reciters (pause and
+// prostration marks, small high letters), which are not part of a word.
+func IsQuranicMark(character rune) bool {
+	return character >= quranicMarksFirst && character <= quranicMarksLast
+}
+
+// IsScript reports whether the character belongs to the Arabic block of Unicode: a letter, a mark, a digit or
+// punctuation.
+func IsScript(character rune) bool { return character >= scriptFirst && character <= scriptLast }
+
+// IsLetterRange reports whether the character lies between Hamza and Ya, the range of the basic letters; the tatweel
+// lies there too.
+func IsLetterRange(character rune) bool { return character >= Hamza && character <= Ya }
 
 // IsVowel reports whether the character is one of the three short vowels.
 func IsVowel(character rune) bool {
@@ -73,6 +117,15 @@ func IsVowel(character rune) bool {
 func IsHamza(character rune) bool {
 	return character == Hamza || character == HamzaOnAlif || character == HamzaOnWaw || character == HamzaUnderAlif ||
 		character == HamzaOnYa
+}
+
+// BareHamza writes a hamza on any seat as a bare hamza, so that two spellings of one hamza compare equal; any other
+// character is kept.
+func BareHamza(character rune) rune {
+	if IsHamza(character) {
+		return Hamza
+	}
+	return character
 }
 
 // IsThroatLetter reports whether the character is a letter of the throat (huruf halqi): a hamza on any seat, ha, kha,

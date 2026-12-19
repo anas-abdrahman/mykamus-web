@@ -17,9 +17,23 @@ var (
 	bracketed = regexp.MustCompile(`\([^)]*\)|\[[^\]]*\]`)
 	// presentAfter is the dash before a present or masdar, however spaced (كَتَبَ - يَكْتُبُ، زَلَّ- يَزِلُّ).
 	presentAfter = regexp.MustCompile(`\s*-\s*`)
-	// pluralNote starts a note of the plural after a word: حِينَ ج: أَحْيَان.
-	pluralNote = regexp.MustCompile(`\s(ج|جـ|ج\.|جمع)\s*:.*$`)
+	// pluralNote is a note of the plural after a word, to its end.
+	pluralNote = regexp.MustCompile(`\s(` + strings.Join(pluralMarkers, "|") + `)\s*:.*$`)
 )
+
+// pluralMarkers are the ways a note of the plural is introduced after a word: حِينَ ج: أَحْيَان.
+var pluralMarkers = []string{
+	string(arabic.Jim),
+	string(arabic.Jim) + string(arabic.Tatweel),
+	string(arabic.Jim) + regexp.QuoteMeta("."),
+	string([]rune{arabic.Jim, arabic.Mim, arabic.Ain}),
+}
+
+// A headword's parts are separated by these: commas and semicolons, Arabic or Latin, and a slash.
+const partSeparators = string(arabic.Comma) + string(arabic.Semicolon) + ",/"
+
+// Punctuation around a word that is not part of it.
+const wordPunctuation = "!?.:" + string(arabic.QuestionMark) + "«»\"'"
 
 // Entry is a dictionary headword and its meanings, in any language, as one text.
 type Entry struct {
@@ -36,11 +50,11 @@ func segments(headword string) [][]string {
 	text = presentAfter.Split(text, 2)[0]
 	found := [][]string{}
 	for _, part := range strings.FieldsFunc(text, func(character rune) bool {
-		return character == '،' || character == ',' || character == '؛' || character == '/'
+		return strings.ContainsRune(partSeparators, character)
 	}) {
 		segment := []string{}
 		for _, field := range strings.Fields(part) {
-			field = strings.Trim(field, "!?.:؟«»\"'")
+			field = strings.Trim(field, wordPunctuation)
 			if field == "" || strings.HasSuffix(field, string(arabic.Tatweel)) || !hasArabicLetter(field) {
 				continue
 			}
@@ -63,12 +77,7 @@ func words(headword string) []string {
 }
 
 func hasArabicLetter(word string) bool {
-	for _, character := range word {
-		if character >= 0x0621 && character <= 0x064A {
-			return true
-		}
-	}
-	return false
+	return strings.ContainsFunc(word, arabic.IsLetterRange)
 }
 
 // Kind tells a word from a phrase. A headword is a phrase when one of its parts has two words or more that are not
@@ -145,10 +154,17 @@ func keysOf(word string) []string {
 
 // Link is a word of the dictionary a phrase is built on, and the grounds it stands on.
 type Link struct {
+	PhraseID int64
 	WordID   int64
 	Position int
 	Written  string
 	Basis    models.PhraseBasis
+}
+
+// pointingAt is the link to a word of the dictionary, on the grounds given.
+func (link Link) pointingAt(wordID int64, basis models.PhraseBasis) Link {
+	link.WordID, link.Basis = wordID, basis
+	return link
 }
 
 // Linker finds the words of phrases. Build it once from every entry.
@@ -185,7 +201,7 @@ func looksLikeNoun(written string) bool {
 
 // isVerbHeadword says whether a headword is written as a verb.
 func isVerbHeadword(headword string, written string) bool {
-	if strings.Contains(headword, " - ") {
+	if strings.Contains(headword, arabic.FormSeparator) {
 		return true
 	}
 	letters := marksByLetter(written)
@@ -259,7 +275,7 @@ func NewLinker(entries []Entry) *Linker {
 			if written := segment[0]; !indexed[key(written)] {
 				indexed[key(written)] = true
 				linker.words[key(written)] = append(linker.words[key(written)],
-					word{entry.ID, written, isVerbHeadword(entry.Headword, written)})
+					word{id: entry.ID, written: written, verb: isVerbHeadword(entry.Headword, written)})
 			}
 		}
 	}
@@ -304,13 +320,14 @@ func (linker *Linker) Links(phrase Entry) []Link {
 				agreeing = nouns
 			}
 		}
-		links = append(links, linker.bySense(agreeing, phraseMeaning, position, written)...)
+		links = append(links, linker.bySense(agreeing, phraseMeaning, Link{PhraseID: phrase.ID, Position: position, Written: written})...)
 	}
 	return links
 }
 
-// bySense links a word of a phrase to the entries spelt so whose meaning shares most with the phrase's.
-func (linker *Linker) bySense(spelt []word, phraseMeaning map[string]bool, position int, written string) []Link {
+// bySense links a word of a phrase to the entries spelt so whose meaning shares most with the phrase's. The link
+// given says where the word stands in the phrase; each link made adds the word it points at and its grounds.
+func (linker *Linker) bySense(spelt []word, phraseMeaning map[string]bool, stands Link) []Link {
 	scores, best := make([]int, len(spelt)), 0
 	for index, one := range spelt {
 		scores[index] = linker.sharedMeaning(phraseMeaning, linker.meanings[one.id])
@@ -320,11 +337,11 @@ func (linker *Linker) bySense(spelt []word, phraseMeaning map[string]bool, posit
 	for index, one := range spelt {
 		switch {
 		case best > 0 && scores[index] == best:
-			links = append(links, Link{one.id, position, written, models.BasisMeaning})
+			links = append(links, stands.pointingAt(one.id, models.BasisMeaning))
 		case best == 0 && len(spelt) == 1:
-			links = append(links, Link{one.id, position, written, models.BasisOnly})
+			links = append(links, stands.pointingAt(one.id, models.BasisOnly))
 		case best == 0:
-			links = append(links, Link{one.id, position, written, models.BasisSpelling})
+			links = append(links, stands.pointingAt(one.id, models.BasisSpelling))
 		}
 	}
 	return links
@@ -334,31 +351,33 @@ func (linker *Linker) bySense(spelt []word, phraseMeaning map[string]bool, posit
 // letter joined before one does not matter, and compared letter by letter, the last letter (its case) aside: each mark
 // both write must agree. A spelling without marks agrees with any.
 func marksAgree(first, second string) bool {
-	a := withoutSunShadda(withoutTanwinAlif(marksByLetter(first)))
-	b := withoutSunShadda(withoutTanwinAlif(marksByLetter(second)))
-	if len(a) == 0 || len(b) == 0 {
+	firstLetters := withoutSunShadda(withoutTanwinAlif(marksByLetter(first)))
+	secondLetters := withoutSunShadda(withoutTanwinAlif(marksByLetter(second)))
+	if len(firstLetters) == 0 || len(secondLetters) == 0 {
 		return true
 	}
 	// The last letter's vowel is its case, but a shadda there is part of the word: أَلَم is not أَلَمّ.
-	lastA, lastB := a[len(a)-1].marks, b[len(b)-1].marks
-	if len(lastA) > 0 && len(lastB) > 0 && slices.Contains(lastA, arabic.Shadda) != slices.Contains(lastB, arabic.Shadda) {
+	lastFirst, lastSecond := firstLetters[len(firstLetters)-1].marks, secondLetters[len(secondLetters)-1].marks
+	if len(lastFirst) > 0 && len(lastSecond) > 0 && slices.Contains(lastFirst, arabic.Shadda) != slices.Contains(lastSecond, arabic.Shadda) {
 		return false
 	}
-	for offset := 0; offset < min(len(a), len(b)); offset++ {
+	for offset := 0; offset < min(len(firstLetters), len(secondLetters)); offset++ {
 		// A hamza written on the alif, above or below, is a vowel too: أَسْنَان is not إِسْنَان.
-		characterA, characterB := a[len(a)-1-offset].character, b[len(b)-1-offset].character
-		if isAlifHamza(characterA) && isAlifHamza(characterB) && characterA != characterB {
+		characterFirst := firstLetters[len(firstLetters)-1-offset].character
+		characterSecond := secondLetters[len(secondLetters)-1-offset].character
+		if isAlifHamza(characterFirst) && isAlifHamza(characterSecond) && characterFirst != characterSecond {
 			return false
 		}
 	}
-	for offset := 1; offset < min(len(a), len(b)); offset++ {
-		marksA, marksB := a[len(a)-1-offset].marks, b[len(b)-1-offset].marks
-		vowelA, vowelB := vowelOf(marksA), vowelOf(marksB)
-		if vowelA != 0 && vowelB != 0 && vowelA != vowelB {
+	for offset := 1; offset < min(len(firstLetters), len(secondLetters)); offset++ {
+		marksFirst := firstLetters[len(firstLetters)-1-offset].marks
+		marksSecond := secondLetters[len(secondLetters)-1-offset].marks
+		vowelFirst, vowelSecond := vowelOf(marksFirst), vowelOf(marksSecond)
+		if vowelFirst != 0 && vowelSecond != 0 && vowelFirst != vowelSecond {
 			return false
 		}
-		bothMarked := len(marksA) > 0 && len(marksB) > 0
-		if bothMarked && slices.Contains(marksA, arabic.Shadda) != slices.Contains(marksB, arabic.Shadda) {
+		bothMarked := len(marksFirst) > 0 && len(marksSecond) > 0
+		if bothMarked && slices.Contains(marksFirst, arabic.Shadda) != slices.Contains(marksSecond, arabic.Shadda) {
 			return false
 		}
 	}

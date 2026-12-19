@@ -13,7 +13,7 @@ import (
 
 	"app/models"
 	"app/modules/dictionary"
-	"app/modules/dictionary/editorial"
+	"app/modules/dictionary/reports"
 	"app/services"
 )
 
@@ -34,7 +34,7 @@ func overviewOf(ctx context.Context) (overview, error) {
 	if err != nil {
 		return overview{}, err
 	}
-	reports, err := editorial.CountOpenReports(ctx)
+	openCount, err := reports.CountOpenReports(ctx)
 	if err != nil {
 		return overview{}, err
 	}
@@ -43,7 +43,7 @@ func overviewOf(ctx context.Context) (overview, error) {
 	for problem, entries := range words.Check() {
 		counts[problem] = len(entries)
 	}
-	return overview{Entries: words.Len(), Reports: int(reports), Problems: counts}, nil
+	return overview{Entries: words.Len(), Reports: openCount, Problems: counts}, nil
 }
 
 // Quality lists the entries with one kind of problem, for a person to look at.
@@ -87,7 +87,7 @@ func Quality(r *web.Request) *web.Response {
 
 // Reports lists what visitors say is wrong.
 func Reports(r *web.Request) *web.Response {
-	reports, err := editorial.OpenReports(r, mostReports)
+	openReports, err := reports.OpenReports(r, mostReports)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -101,11 +101,11 @@ func Reports(r *web.Request) *web.Response {
 		Arabic string `json:"arabic"`
 		Malay  string `json:"malay"`
 	}
-	lines := make([]line, len(reports))
-	for i, report := range reports {
-		lines[i] = line{Report: report}
+	lines := make([]line, len(openReports))
+	for index, report := range openReports {
+		lines[index] = line{Report: report}
 		if entry := words.Find(report.EntryID); entry != nil {
-			lines[i].Arabic, lines[i].Malay = entry.Arabic, entry.Malay
+			lines[index].Arabic, lines[index].Malay = entry.Arabic, entry.Malay
 		}
 	}
 
@@ -123,7 +123,7 @@ func ResolveReport(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	resolved, err := editorial.ResolveReport(r, id, *models.CurrentUser(r))
+	resolved, err := reports.ResolveReport(r, id, *models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}

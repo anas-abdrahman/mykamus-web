@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/modules/dictionary"
-	"app/modules/dictionary/editorial"
+	"app/modules/dictionary/reports"
 	"app/services"
 )
 
@@ -52,12 +52,12 @@ func Report(r *web.Request) *web.Response {
 	if form.Website != "" {
 		return thanks
 	}
-	open, err := editorial.CountOpenEntryReports(r, id)
+	open, err := reports.CountOpenEntryReports(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if open < mostOpenReports {
-		if err := editorial.CreateReport(r, id, strings.TrimSpace(form.Message)); err != nil {
+		if err := reports.CreateReport(r, id, strings.TrimSpace(form.Message)); err != nil {
 			return web.Fail(err)
 		}
 	}

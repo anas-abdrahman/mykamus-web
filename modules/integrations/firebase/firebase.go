@@ -28,6 +28,20 @@ const (
 	keysLife = time.Hour
 	// How far another machine's clock may be ahead of ours.
 	skew = time.Minute
+	// A key id we do not know makes us ask Google again only when the certificates are older than this.
+	unknownKeyRetry = time.Minute
+	// How long Google may take to answer, and how much of the answer is read.
+	fetchTimeout    = 10 * time.Second
+	mostKeysPayload = 1 << 20
+)
+
+const (
+	// signingAlgorithm is how Firebase signs its tokens.
+	signingAlgorithm = "RS256"
+	// issuerPrefix is followed by the project id in the issuer of a token.
+	issuerPrefix = "https://securetoken.google.com/"
+	// googleProvider is the sign-in provider of a person who used their Google account.
+	googleProvider = "google.com"
 )
 
 // ErrToken says the token does not prove a Google sign-in to this project.
@@ -45,7 +59,10 @@ type Verifier struct {
 	ProjectID string
 	KeysURL   string
 
-	mu      sync.Mutex
+	// mu guards keys and fetched. refresh lets one request at a time ask Google, without holding mu meanwhile, so
+	// requests that find fresh certificates never wait for it.
+	mu      sync.RWMutex
+	refresh sync.Mutex
 	keys    map[string]*rsa.PublicKey
 	fetched time.Time
 }
@@ -71,19 +88,19 @@ type claims struct {
 
 // Verify returns who signed in, when the token is signed by Google, meant for this project, still valid and the
 // result of signing in with Google to a confirmed e-mail address.
-func (v *Verifier) Verify(ctx context.Context, token string) (Person, error) {
+func (verifier *Verifier) Verify(ctx context.Context, token string) (Person, error) {
 	parts := strings.Split(token, ".")
-	if v.ProjectID == "" || len(parts) != 3 {
+	if verifier.ProjectID == "" || len(parts) != 3 {
 		return Person{}, ErrToken
 	}
 	var head header
 	var body claims
 	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
-	if err != nil || decode(parts[0], &head) != nil || decode(parts[1], &body) != nil || head.Algorithm != "RS256" {
+	if err != nil || decode(parts[0], &head) != nil || decode(parts[1], &body) != nil || head.Algorithm != signingAlgorithm {
 		return Person{}, ErrToken
 	}
 
-	key, err := v.key(ctx, head.KeyID)
+	key, err := verifier.key(ctx, head.KeyID)
 	if err != nil {
 		return Person{}, err
 	}
@@ -94,12 +111,12 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Person, error) {
 
 	now := time.Now()
 	switch {
-	case body.Audience != v.ProjectID,
-		body.Issuer != "https://securetoken.google.com/"+v.ProjectID,
+	case body.Audience != verifier.ProjectID,
+		body.Issuer != issuerPrefix+verifier.ProjectID,
 		body.Subject == "",
 		now.After(time.Unix(body.Expires, 0)),
 		now.Add(skew).Before(time.Unix(body.IssuedAt, 0)),
-		body.Firebase.Provider != "google.com",
+		body.Firebase.Provider != googleProvider,
 		body.Email == "" || !body.EmailVerified:
 		return Person{}, ErrToken
 	}
@@ -115,28 +132,41 @@ func decode(part string, into any) error {
 }
 
 // key finds the certificate a token names, asking Google again when ours are old or do not have it.
-func (v *Verifier) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-
-	found, ok := v.keys[id]
-	// A made-up key id must not make us ask Google on every request.
-	if age := time.Since(v.fetched); age > keysLife || (!ok && age > time.Minute) {
-		keys, err := fetch(ctx, v.KeysURL)
-		if err != nil {
-			return nil, fmt.Errorf("fetch the sign-in certificates: %w", err)
+func (verifier *Verifier) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
+	found, known, stale := verifier.cached(id)
+	if stale {
+		verifier.refresh.Lock()
+		defer verifier.refresh.Unlock()
+		// Whoever held the turn before may have asked Google already.
+		if found, known, stale = verifier.cached(id); stale {
+			keys, err := fetch(ctx, verifier.KeysURL)
+			if err != nil {
+				return nil, fmt.Errorf("fetch the sign-in certificates: %w", err)
+			}
+			verifier.mu.Lock()
+			verifier.keys, verifier.fetched = keys, time.Now()
+			verifier.mu.Unlock()
+			found, known = keys[id], keys[id] != nil
 		}
-		v.keys, v.fetched = keys, time.Now()
-		found, ok = keys[id]
 	}
-	if !ok {
+	if !known {
 		return nil, ErrToken
 	}
 	return found, nil
 }
 
+// cached is the certificate we hold for a key id, and whether Google must be asked again: our certificates are old,
+// or do not have the id. A made-up key id must not make us ask Google on every request.
+func (verifier *Verifier) cached(id string) (key *rsa.PublicKey, known, stale bool) {
+	verifier.mu.RLock()
+	defer verifier.mu.RUnlock()
+	key, known = verifier.keys[id]
+	age := time.Since(verifier.fetched)
+	return key, known, age > keysLife || (!known && age > unknownKeyRetry)
+}
+
 func fetch(ctx context.Context, url string) (map[string]*rsa.PublicKey, error) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -152,7 +182,7 @@ func fetch(ctx context.Context, url string) (map[string]*rsa.PublicKey, error) {
 	}
 
 	var certificates map[string]string
-	if err := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&certificates); err != nil {
+	if err := json.NewDecoder(io.LimitReader(response.Body, mostKeysPayload)).Decode(&certificates); err != nil {
 		return nil, err
 	}
 	keys := map[string]*rsa.PublicKey{}

@@ -20,6 +20,13 @@ import (
 // Model is the Claude model that is asked.
 const Model = "claude-sonnet-5-5"
 
+const (
+	// mostAnswerTokens bounds the answer; one that needs more is cut off and refused as incomplete.
+	mostAnswerTokens = 8000
+	// noCreditMessage is what the service says in the body of a refusal when the account has run out of credit.
+	noCreditMessage = "credit balance"
+)
+
 // ErrDeclined says the model would not answer.
 var ErrDeclined = errors.New("assistant: the model declined to answer")
 
@@ -40,7 +47,7 @@ func reason(err error) error {
 		case failed.StatusCode == http.StatusUnauthorized:
 			return errors.Join(ErrBadKey, err)
 		case failed.StatusCode == http.StatusPaymentRequired,
-			strings.Contains(failed.RawJSON(), "credit balance"):
+			strings.Contains(failed.RawJSON(), noCreditMessage):
 			return errors.Join(ErrNoCredit, err)
 		}
 	}
@@ -97,7 +104,7 @@ func New(key string, options ...option.RequestOption) *Assistant {
 }
 
 // Enabled says whether there is a key to ask with.
-func (a *Assistant) Enabled() bool { return a != nil && a.client != nil }
+func (assistant *Assistant) Enabled() bool { return assistant != nil && assistant.client != nil }
 
 const instructions = `You help Arabic-language teachers maintain an Arabic–Malay–English dictionary used by students.
 You are given one headword and what the dictionary already says about it. Propose what a careful lexicographer would enter.
@@ -154,8 +161,8 @@ var schema = object(map[string]any{
 })
 
 // Suggest asks for a proposal for one word.
-func (a *Assistant) Suggest(ctx context.Context, word Word) (Answer, error) {
-	if !a.Enabled() {
+func (assistant *Assistant) Suggest(ctx context.Context, word Word) (Answer, error) {
+	if !assistant.Enabled() {
 		return Answer{}, errors.New("assistant: no API key")
 	}
 	entry, err := json.Marshal(word)
@@ -163,9 +170,9 @@ func (a *Assistant) Suggest(ctx context.Context, word Word) (Answer, error) {
 		return Answer{}, err
 	}
 
-	response, err := a.client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+	response, err := assistant.client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
 		Model:     Model,
-		MaxTokens: 8000,
+		MaxTokens: mostAnswerTokens,
 		System:    []anthropic.BetaTextBlockParam{{Text: instructions}},
 		OutputConfig: anthropic.BetaOutputConfigParam{
 			Effort: anthropic.BetaOutputConfigEffortLow,

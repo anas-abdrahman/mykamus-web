@@ -1,9 +1,11 @@
 package wordforms
 
 import (
+	"strings"
 	"testing"
 
 	"app/modules/linguistics/arabic"
+	"app/modules/linguistics/arabic/sarf"
 )
 
 var dictionary = []Entry{
@@ -115,5 +117,29 @@ func TestHeardNounsJoinTheirRoot(t *testing.T) {
 	// جَمِيل has no verb of its root here, so it is not given one.
 	if root, _ := index.Family(5); root != "" {
 		t.Errorf("جَمِيل: root %q", root)
+	}
+}
+
+// A verb without a category is still labelled, and does not panic.
+func TestVerbLabelWithoutCategory(t *testing.T) {
+	if got := verbLabel(sarf.Table{}); got != "verb" {
+		t.Errorf("empty table: %q", got)
+	}
+	if got := verbLabel(sarf.Table{Category: "Thulathi mujarrad", Bab: "نَصَرَ"}); got != "verb, thulathi mujarrad, bab نَصَرَ" {
+		t.Errorf("full table: %q", got)
+	}
+}
+
+// A verb known only from its passive, with a weak root letter the entry does not show, has no passive participle: the
+// index never holds a word made of a zero letter.
+func TestIndexHoldsNoZeroLetter(t *testing.T) {
+	index := Build([]Entry{{1, "دُعِيَ"}, {2, "قِيلَ"}})
+	if len(index.places) == 0 {
+		t.Fatal("nothing indexed")
+	}
+	for word := range index.places {
+		if strings.ContainsRune(word, arabic.UnknownWeak) {
+			t.Errorf("indexed %q, which holds a zero letter", word)
+		}
 	}
 }

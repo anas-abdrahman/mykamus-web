@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"app/database/tables"
 	"app/models"
 	"app/modules/dictionary"
+	"app/modules/dictionary/editorial"
 	"app/modules/dictionary/senses"
 	"app/services"
 )
@@ -150,5 +152,35 @@ func TestAnAdminReviewsRepeatedMeanings(t *testing.T) {
 	}
 	if rowsIn(t, ctx, db.Table(tables.AuditLog).WhereLike("action", "senses.%", true)) != 3 {
 		t.Error("the decisions are not in the audit log")
+	}
+}
+
+// A draft on one of the senses stops a merge before anything is published or moved.
+func TestAMergeBlockedByADraftChangesNothing(t *testing.T) {
+	client := open(t)
+	ctx := client.Context()
+	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
+	ids := groupedWord(t, client, admin)
+	hiasan, perhiasan := ids[0], ids[1]
+
+	record, err := dictionary.Read(ctx, perhiasan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := record.Content()
+	content.Malay = "Perhiasan, Hiasan indah"
+	if err := editorial.SaveDraft(ctx, admin, perhiasan, editorial.Correction{Content: content, Note: "work in progress"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := senses.Merge(ctx, admin, hiasan, perhiasan); !errors.Is(err, editorial.ErrHasDraft) {
+		t.Fatalf("a merge over a draft: %v", err)
+	}
+	if got := groupingOf(t, client, perhiasan); got.Hidden || got.DuplicateOf != nil || got.GroupingOrigin == models.OriginPerson {
+		t.Errorf("the sense was changed: %+v", got)
+	}
+	merged := db.Table(tables.Revisions).WhereLike("note", "Same meaning%", true)
+	if rowsIn(t, ctx, merged) != 0 || rowsIn(t, ctx, db.Table(tables.AuditLog).WhereLike("action", "senses.%", true)) != 0 {
+		t.Error("a refused merge left a trace")
 	}
 }

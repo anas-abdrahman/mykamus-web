@@ -3,6 +3,7 @@ package babguess
 import (
 	"strings"
 
+	"app/modules/linguistics/arabic"
 	"app/modules/linguistics/arabic/sarf"
 )
 
@@ -47,7 +48,7 @@ func Review(entries []Entry) Report {
 		if err != nil || verb.Form != 1 {
 			continue
 		}
-		pastText := strings.TrimSpace(strings.Split(entry.Headword, " - ")[0])
+		pastText := strings.TrimSpace(strings.Split(entry.Headword, arabic.FormSeparator)[0])
 		examples = append(examples, Example{verb, pastText})
 		if table, err := sarf.Conjugate(verb); err == nil {
 			foundPresents[sarf.WritingKey(pastText)] = Suggestion{

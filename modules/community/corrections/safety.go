@@ -48,7 +48,7 @@ func Report(ctx context.Context, viewer community.Viewer, id int64, reason model
 
 // Dismiss closes the reports of a suggestion and shows it again.
 func Dismiss(ctx context.Context, viewer community.Viewer, id int64) error {
-	return closeReports(ctx, viewer, id, community.ActionModerationDismiss, func(ctx context.Context) error {
+	return decideReported(ctx, viewer, id, community.ActionModerationDismiss, func(ctx context.Context) error {
 		_, err := correction(id).Update(ctx, db.Values{"hidden": false})
 		return err
 	})
@@ -57,7 +57,7 @@ func Dismiss(ctx context.Context, viewer community.Viewer, id int64) error {
 // Remove takes a suggestion out of everyone's sight. One still waiting is rejected. A published change is not undone
 // by this: that is what Undo is for.
 func Remove(ctx context.Context, viewer community.Viewer, id int64) error {
-	return closeReports(ctx, viewer, id, community.ActionModerationRemove, func(ctx context.Context) error {
+	return decideReported(ctx, viewer, id, community.ActionModerationRemove, func(ctx context.Context) error {
 		if _, err := correction(id).Update(ctx, db.Values{"hidden": true, "note": ""}); err != nil {
 			return err
 		}
@@ -67,23 +67,11 @@ func Remove(ctx context.Context, viewer community.Viewer, id int64) error {
 	})
 }
 
-// closeReports runs what staff decided about a suggestion and closes its reports, as one act in the audit log.
-func closeReports(ctx context.Context, viewer community.Viewer, id int64, action community.AuditAction,
+// decideReported runs what staff decided about a suggestion and closes its reports, as one act in the audit log.
+func decideReported(ctx context.Context, viewer community.Viewer, id int64, action community.AuditAction,
 	decision func(context.Context) error) error {
-	if err := viewer.May(models.PermissionModerate); err != nil {
-		return err
-	}
-	return db.Transaction(ctx, func(ctx context.Context) error {
-		if err := decision(ctx); err != nil {
-			return err
-		}
-		_, err := db.Table(tables.CorrectionReports).WhereEq("correction_id", id).
-			Update(ctx, db.Values{"status": models.ReportClosed})
-		if err != nil {
-			return err
-		}
-		return community.Audit(ctx, viewer.ID, action, community.SubjectCorrection, id, nil)
-	})
+	reports := db.Table(tables.CorrectionReports).WhereEq("correction_id", id)
+	return community.Decide(ctx, viewer, reports, action, community.SubjectCorrection, id, decision)
 }
 
 // Block hides from a member everything the author of one suggestion writes.
