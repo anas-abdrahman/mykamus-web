@@ -111,6 +111,9 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                         <Link href="/favorites?tab=history">
                             <Icon name="history" /> History
                         </Link>
+                        <Link href="/check">
+                            <Icon name="check" /> Check a sentence
+                        </Link>
                         {community && (
                             <Link href="/community">
                                 <Icon name="check" /> Community
