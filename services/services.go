@@ -86,8 +86,8 @@ func New(env *config.Env, app *laravel.App) Services {
 		WordForms:      &wordforms.Cache{},
 		SeedAdmin: SeedAdmin{
 			Name:     env.String("SEED_ADMIN_NAME", "Admin"),
-			Email:    env.String("SEED_ADMIN_EMAIL", "admin@mykamus.test"),
-			Password: env.String("SEED_ADMIN_PASSWORD", ""),
+			Email:    env.String("SEED_ADMIN_EMAIL", "admin@mynasmah.com"),
+			Password: env.String("SEED_ADMIN_PASSWORD", "password"),
 		},
 		SignIn: SignIn{
 			ProjectID:  project,
