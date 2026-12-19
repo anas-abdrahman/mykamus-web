@@ -13,6 +13,7 @@ import (
 
 	"app/handlers/admin"
 	"app/handlers/analytics"
+	"app/handlers/check"
 	"app/handlers/community"
 	"app/handlers/home"
 	"app/handlers/pages"
@@ -49,6 +50,9 @@ func Web(route *routing.Router, _ *config.Config) {
 		Title:       "Free dictionary API",
 		Description: "A free, key-less JSON API for the MyKamus Arabic–Malay–English dictionary: search, suggestions, translation and spell-check.",
 	})
+	public.Get("/check", check.Page)
+	// Reading a text runs every engine of its language, so the ceiling is lower than a search's.
+	public.Post("/check", check.Read).Middleware(middleware.ThrottlePerMinute(30))
 	public.Get("/nahwu", sentences.Index)
 	public.Get("/nahwu/{id}", sentences.Show)
 	public.Get("/sitemap.xml", sitemaps.Index)

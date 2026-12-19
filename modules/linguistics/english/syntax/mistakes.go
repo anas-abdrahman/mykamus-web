@@ -92,8 +92,8 @@ func (*Engine) checkArticle(tokens []token, index int) *mistake {
 
 // checkAgreement finds a verb that does not agree with its subject pronoun: he go is he goes, they goes they go, they
 // was they were, he don't he doesn't. A pronoun that may be an object (it, you) is read as the subject only at the
-// start of a clause; one after an auxiliary (does he go), after and or nor (he and she go), or after that (we ask
-// that he go) is not checked.
+// start of a clause; one after an auxiliary (does he go), after and or nor that join it to another subject (he and
+// she go), or after that (we ask that he go) is not checked.
 func (english *Engine) checkAgreement(tokens []token, index int) *mistake {
 	word := tokens[index]
 	at := previous(tokens, index, skipAdverb)
@@ -106,7 +106,7 @@ func (english *Engine) checkAgreement(tokens []token, index int) *mistake {
 	if objectLikeSubjects[pronoun.lower] && !pronoun.clauseStart {
 		return nil
 	}
-	if before := at - 1; before >= 0 && (tokens[before].verb != "" || joiningConjunctions[tokens[before].lower] ||
+	if before := at - 1; before >= 0 && (tokens[before].verb != "" || joinsSubjects(tokens, before) ||
 		mandative[tokens[before].lower]) {
 		return nil
 	}
@@ -143,6 +143,23 @@ func (english *Engine) checkAgreement(tokens []token, index int) *mistake {
 			"Subjek %s mengambil kata kerja dasar tanpa -s: %s %s.", pronoun.lower, pronoun.lower, root))
 	}
 	return nil
+}
+
+// joinsSubjects says whether a word is and, or or nor joining two subjects (he and she go), not two clauses: the
+// clause before it holds no subject pronoun with a word after it (she goes to school and he has a book).
+func joinsSubjects(tokens []token, index int) bool {
+	if !joiningConjunctions[tokens[index].lower] {
+		return false
+	}
+	for position := index - 1; position >= 0; position-- {
+		if tokens[position].subject != "" && position+1 < index {
+			return false
+		}
+		if tokens[position].clauseStart {
+			break
+		}
+	}
+	return true
 }
 
 // helperBefore is the position of the nearest auxiliary or modal before a word, past the adverbs, not, and a

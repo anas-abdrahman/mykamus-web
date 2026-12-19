@@ -36,7 +36,7 @@ func TestGold(t *testing.T) {
 	if nahwuCases, err := Gold(engine.Nahwu); err != nil || len(nahwuCases) != 84 {
 		t.Errorf("nahwu: %d cases, %v; want 84", len(nahwuCases), err)
 	}
-	for name, want := range map[engine.Name]int{engine.Balaghah: 100, engine.Spelling: 137, engine.Syntax: 337} {
+	for name, want := range map[engine.Name]int{engine.Balaghah: 100, engine.Spelling: 137, engine.Syntax: 339} {
 		if cases, err := Gold(name); err != nil || len(cases) != want {
 			t.Errorf("%s: %d cases, %v; want %d", name, len(cases), err, want)
 		}
