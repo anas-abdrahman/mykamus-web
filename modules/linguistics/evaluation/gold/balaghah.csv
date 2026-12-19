@@ -1,0 +1,101 @@
+language,input,feature,want,note
+ar,هَلْ فَهِمْتَ الدَّرْسَ؟,style,istifham - -,istifham dengan هل
+ar,هَلْ فَهِمْتَ الدَّرْسَ؟,sentence,insya - -,istifham dengan هل
+ar,هَلْ يَسْتَوِي الْأَعْمَى وَالْبَصِيرُ,style,istifham - - -,هل tanpa tanda soal
+ar,هَلْ يَسْتَوِي الْأَعْمَى وَالْبَصِيرُ,sentence,insya - - -,هل tanpa tanda soal
+ar,مَتَى تُسَافِرُ؟,style,istifham -,istifham dengan متى
+ar,مَتَى تُسَافِرُ؟,sentence,insya -,istifham dengan متى
+ar,كَيْفَ حَالُكَ؟,style,istifham -,istifham dengan كيف
+ar,كَيْفَ حَالُكَ؟,sentence,insya -,istifham dengan كيف
+ar,أَأَنْتَ فَعَلْتَ هَذَا؟,style,istifham - -,hamzah istifham
+ar,أَأَنْتَ فَعَلْتَ هَذَا؟,sentence,insya - -,hamzah istifham
+ar,يَا أَيُّهَا النَّاسُ,style,nida nida -,nida' يا dan أيها
+ar,يَا أَيُّهَا النَّاسُ,sentence,insya - -,nida' يا dan أيها
+ar,يَا طَالِبَ الْعِلْمِ,style,nida - -,nida'
+ar,يَا طَالِبَ الْعِلْمِ,sentence,insya - -,nida'
+ar,لَيْتَ الشَّبَابَ يَعُودُ يَوْمًا,style,tamanni - - -,tamanni
+ar,لَيْتَ الشَّبَابَ يَعُودُ يَوْمًا,sentence,insya - - -,tamanni
+ar,لَعَلَّكُمْ تَتَّقُونَ,style,tarajji -,tarajji
+ar,لَعَلَّكُمْ تَتَّقُونَ,sentence,insya -,tarajji
+ar,لَا تَحْزَنْ,style,nahy nahy,nahy
+ar,لَا تَحْزَنْ,sentence,insya -,nahy
+ar,لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ,style,nahy nahy - - -,nahy jamak
+ar,لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ,sentence,insya - - - -,nahy jamak
+ar,اُدْرُسْ جَيِّدًا,style,amr -,amr
+ar,اُدْرُسْ جَيِّدًا,sentence,insya -,amr
+ar,اِقْرَأْ بِاسْمِ رَبِّكَ,style,amr - -,amr
+ar,اِقْرَأْ بِاسْمِ رَبِّكَ,sentence,insya - -,amr
+ar,لِيُنْفِقْ ذُو سَعَةٍ,style,amr - -,lam amr
+ar,لِيُنْفِقْ ذُو سَعَةٍ,sentence,insya - -,lam amr
+ar,الْعِلْمُ نَافِعٌ,style,- -,khabar tanpa taukid
+ar,الْعِلْمُ نَافِعٌ,sentence,khabar_ibtidai -,khabar tanpa taukid
+ar,إِنَّ الْعِلْمَ نَافِعٌ,style,taukid - -,satu alat taukid
+ar,إِنَّ الْعِلْمَ نَافِعٌ,sentence,khabar_talabi - -,satu alat taukid
+ar,إِنَّ الْعِلْمَ لَنَافِعٌ,style,taukid - taukid,إن dan lam ibtida'
+ar,إِنَّ الْعِلْمَ لَنَافِعٌ,sentence,khabar_inkari - -,إن dan lam ibtida'
+ar,وَاللَّهِ إِنَّ الصِّدْقَ لَنَجَاةٌ,style,taukid taukid - taukid,"qasam, إن, lam"
+ar,وَاللَّهِ إِنَّ الصِّدْقَ لَنَجَاةٌ,sentence,khabar_inkari - - -,"qasam, إن, lam"
+ar,قَدْ أَفْلَحَ الْمُؤْمِنُونَ,style,taukid - -,قد + madi
+ar,قَدْ أَفْلَحَ الْمُؤْمِنُونَ,sentence,khabar_talabi - -,قد + madi
+ar,لَقَدْ نَصَرَكُمُ اللَّهُ,style,taukid - -,لقد: lam qasam dan qad
+ar,لَقَدْ نَصَرَكُمُ اللَّهُ,sentence,khabar_inkari - -,لقد: lam qasam dan qad
+ar,إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ,style,qasr - -,qasr إنما
+ar,إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ,sentence,khabar_ibtidai - -,qasr إنما
+ar,وَمَا مُحَمَّدٌ إِلَّا رَسُولٌ,style,qasr - qasr -,qasr nafi + illa
+ar,وَمَا مُحَمَّدٌ إِلَّا رَسُولٌ,sentence,khabar_ibtidai - - -,qasr nafi + illa
+ar,لَا إِلَهَ إِلَّا اللَّهُ,style,qasr - qasr -,qasr
+ar,لَا إِلَهَ إِلَّا اللَّهُ,sentence,khabar_ibtidai - - -,qasr
+ar,الْعَالِمُ كَالسِّرَاجِ,style,- tasybih,tasybih كَـ
+ar,الْعَالِمُ كَالسِّرَاجِ,sentence,khabar_ibtidai -,tasybih كَـ
+ar,كَأَنَّ الْجُنُودَ أُسُودٌ,style,tasybih tasybih -,tasybih كأن
+ar,كَأَنَّ الْجُنُودَ أُسُودٌ,sentence,khabar_ibtidai - -,tasybih كأن
+ar,هُوَ مِثْلُ الْبَحْرِ فِي الْكَرَمِ,style,- tasybih tasybih - -,tasybih مثل
+ar,هُوَ مِثْلُ الْبَحْرِ فِي الْكَرَمِ,sentence,khabar_ibtidai - - - -,tasybih مثل
+ar,يُحْيِي وَيُمِيتُ,style,tibaq tibaq,tibaq ijab
+ar,يُحْيِي وَيُمِيتُ,sentence,khabar_ibtidai -,tibaq ijab
+ar,وَتُعِزُّ مَنْ تَشَاءُ وَتُذِلُّ مَنْ تَشَاءُ,style,tibaq - - tibaq - -,tibaq ijab
+ar,وَتُعِزُّ مَنْ تَشَاءُ وَتُذِلُّ مَنْ تَشَاءُ,sentence,khabar_ibtidai - - - - -,tibaq ijab
+ar,خَيْرُ الْأُمُورِ أَوْسَطُهَا، وَشَرُّهَا أَطْرَافُهَا,style,tibaq - - tibaq -,tibaq خير/شر
+ar,خَيْرُ الْأُمُورِ أَوْسَطُهَا، وَشَرُّهَا أَطْرَافُهَا,sentence,khabar_ibtidai - - - -,tibaq خير/شر
+ar,الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ,style,- tibaq - - tibaq,tibaq salb
+ar,الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ,sentence,khabar_ibtidai - - - -,tibaq salb
+ar,الْخَيْلُ مَعْقُودٌ بِنَوَاصِيهَا الْخَيْرُ,style,jinas - - jinas,jinas naqis
+ar,الْخَيْلُ مَعْقُودٌ بِنَوَاصِيهَا الْخَيْرُ,sentence,khabar_ibtidai - - -,jinas naqis
+ar,وَهُمْ يَنْهَوْنَ عَنْهُ وَيَنْأَوْنَ عَنْهُ,style,- jinas - jinas -,jinas naqis
+ar,وَهُمْ يَنْهَوْنَ عَنْهُ وَيَنْأَوْنَ عَنْهُ,sentence,khabar_ibtidai - - - -,jinas naqis
+ar,الْإِنْسَانُ بِآدَابِهِ، لَا بِزِيِّهِ وَثِيَابِهِ,style,- saja - - saja,saja'
+ar,الْإِنْسَانُ بِآدَابِهِ، لَا بِزِيِّهِ وَثِيَابِهِ,sentence,khabar_ibtidai - - - -,saja'
+ar,ذَهَبَ الطَّالِبُ إِلَى الْمَدْرَسَةِ,style,- - - -,tiada uslub
+ar,ذَهَبَ الطَّالِبُ إِلَى الْمَدْرَسَةِ,sentence,khabar_ibtidai - - -,tiada uslub
+ar,كَتَبَ الْمُعَلِّمُ الدَّرْسَ عَلَى السَّبُّورَةِ,style,- - - - -,tiada uslub
+ar,كَتَبَ الْمُعَلِّمُ الدَّرْسَ عَلَى السَّبُّورَةِ,sentence,khabar_ibtidai - - - -,tiada uslub
+ar,لَا يَكْذِبُ الْمُؤْمِنُ,style,- - -,"لا nafi, bukan nahy"
+ar,لَا يَكْذِبُ الْمُؤْمِنُ,sentence,khabar_ibtidai - -,"لا nafi, bukan nahy"
+ar,إِنْ تَدْرُسْ تَنْجَحْ,style,- - -,"إنْ syarat, bukan taukid"
+ar,إِنْ تَدْرُسْ تَنْجَحْ,sentence,khabar_ibtidai - -,"إنْ syarat, bukan taukid"
+ar,جَاءَ الطُّلَّابُ إِلَّا خَالِدًا,style,- - - -,"istithna' tanpa nafi, bukan qasr"
+ar,جَاءَ الطُّلَّابُ إِلَّا خَالِدًا,sentence,khabar_ibtidai - - -,"istithna' tanpa nafi, bukan qasr"
+ar,يَسْكُنُ أَبِي فِي بَيْتٍ كَبِيرٍ,style,- - - - -,كبير bukan tasybih
+ar,يَسْكُنُ أَبِي فِي بَيْتٍ كَبِيرٍ,sentence,khabar_ibtidai - - - -,كبير bukan tasybih
+ar,أَكَلَ الْوَلَدُ التُّفَّاحَةَ,style,- - -,أكل bukan hamzah istifham
+ar,أَكَلَ الْوَلَدُ التُّفَّاحَةَ,sentence,khabar_ibtidai - -,أكل bukan hamzah istifham
+ar,كَانَ الْجَوُّ جَمِيلًا,style,- - -,كان bukan كأنّ
+ar,كَانَ الْجَوُّ جَمِيلًا,sentence,khabar_ibtidai - -,كان bukan كأنّ
+ar,مَالِيزِيَا شِبْهُ جَزِيرَةٍ,style,- - -,"شبه جزيرة istilah, bukan tasybih"
+ar,مَالِيزِيَا شِبْهُ جَزِيرَةٍ,sentence,khabar_ibtidai - -,"شبه جزيرة istilah, bukan tasybih"
+ar,هَذَا مَثَلٌ أَعْلَى,style,- - -,مَثَل bukan مِثْل
+ar,هَذَا مَثَلٌ أَعْلَى,sentence,khabar_ibtidai - -,مَثَل bukan مِثْل
+ar,أَشْرَكَ بِاللَّهِ,style,- -,بالله bukan qasam
+ar,أَشْرَكَ بِاللَّهِ,sentence,khabar_ibtidai -,بالله bukan qasam
+ar,أَنَا طَالِبٌ,style,- -,أنا bukan إنّا
+ar,أَنَا طَالِبٌ,sentence,khabar_ibtidai -,أنا bukan إنّا
+ar,هُوَ جُزْءٌ لَا يَتَجَزَّأُ,style,- - - -,لا nafi di tengah ayat
+ar,هُوَ جُزْءٌ لَا يَتَجَزَّأُ,sentence,khabar_ibtidai - - -,لا nafi di tengah ayat
+ar,أَسْهُمٌ فِي شَرِكَةٍ,style,- - -,kata nama bertanwin bukan amr
+ar,أَسْهُمٌ فِي شَرِكَةٍ,sentence,khabar_ibtidai - -,kata nama bertanwin bukan amr
+ar,كَأَنَّ الْجُنُودَ أُسُودٌ,style,tasybih tasybih -,rukun tasybih
+ar,كَأَنَّ الْجُنُودَ أُسُودٌ,sentence,khabar_ibtidai - -,rukun tasybih
+ar,كَأَنَّ الْجُنُودَ أُسُودٌ,part,adat musyabbah_bih -,rukun tasybih
+ar,الْعَالِمُ كَالسِّرَاجِ,style,- tasybih,rukun tasybih
+ar,الْعَالِمُ كَالسِّرَاجِ,sentence,khabar_ibtidai -,rukun tasybih
+ar,الْعَالِمُ كَالسِّرَاجِ,part,- musyabbah_bih,rukun tasybih

@@ -24,13 +24,7 @@ func allForms(table Table) []string {
 
 // Every example a note gives is a form of the verb's own table, so what a note says can be seen above it.
 func TestNotesShowFormsOfTheirOwnTable(t *testing.T) {
-	headwords := []string{}
-	for _, list := range [][]golden{goldens, weakGoldens, weakDerivedGoldens, mudaafGoldens, lafifGoldens,
-		quadriliteralGoldens, assimilationGoldens, irregularGoldens} {
-		for _, expected := range list {
-			headwords = append(headwords, expected.headword)
-		}
-	}
+	headwords := goldHeadwords(t)
 	for _, headword := range headwords {
 		verb, err := Parse(headword)
 		if err != nil {

@@ -414,3 +414,27 @@ func TestHeadwordWords(t *testing.T) {
 		}
 	}
 }
+
+// An English search finds the forms of its word by the morphology engine: irregular forms and changes of spelling.
+// A form that is also a word of its own stays apart: leave does not find "kiri: left".
+func TestEnglishSearchFindsTheFormsOfItsWord(t *testing.T) {
+	words := New([]Record{
+		record(1, "جرى", models.Content{Arabic: "جَرَى", Malay: "Berlari", English: "To Run"}),
+		record(2, "طفل", models.Content{Arabic: "طِفْل", Malay: "Kanak-kanak", English: "Child"}),
+		record(3, "وقف", models.Content{Arabic: "وَقَفَ", Malay: "Berhenti", English: "Stopped"}),
+		record(4, "يسار", models.Content{Arabic: "يَسَار", Malay: "Kiri", English: "Left"}),
+		record(5, "ترك", models.Content{Arabic: "تَرَكَ", Malay: "Meninggalkan", English: "To Leave"}),
+		record(6, "أطفال", models.Content{Arabic: "أَطْفَال", Malay: "Kanak-kanak", English: "Children"}),
+		record(7, "توقف", models.Content{Arabic: "تَوَقَّفَ", Malay: "Berhenti", English: "Stop"}),
+	})
+	// Each search finds an entry that does not write it: only the engine joins them.
+	for query, want := range map[string]int64{"ran": 1, "children": 2, "stopped": 7, "running": 1} {
+		got, _ := words.Search(query, English, 0, 10)
+		if !slices.Contains(ids(got), want) {
+			t.Errorf("%s does not find %d: %v", query, want, ids(got))
+		}
+	}
+	if got, _ := words.Search("leave", English, 0, 10); slices.Contains(ids(got), 4) {
+		t.Errorf("leave finds left: %v", ids(got))
+	}
+}

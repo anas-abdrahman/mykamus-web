@@ -1,6 +1,12 @@
-package stem
+package morphology
 
-import "testing"
+import (
+	"slices"
+	"testing"
+
+	"app/models"
+	"app/modules/linguistics/engine"
+)
 
 // The words a dictionary's meanings use, and how often: a root is only kept when the meanings use it.
 var malayCounts = map[string]int{
@@ -12,28 +18,13 @@ var malayCounts = map[string]int{
 }
 
 func TestMalay(t *testing.T) {
-	stemmer := Malay(malayCounts).Prepare()
+	stemmer := NewStemmer(malayCounts).Prepare()
 	for word, want := range map[string]string{
 		"keamanan": "aman", "pengamanan": "aman", "mengamankan": "aman", "keberanian": "berani",
 		"perdamaian": "damai", "kedamaian": "damai", "pengetahuan": "tahu", "menteri": "menteri", "pelajar": "ajar",
 		"pengajaran": "ajar", "mengubah": "ubah", "perubahan": "ubah", "menulis": "tulis", "menanti": "nanti",
 		"makanan": "makan", "perkataan": "kata", "keselamatan": "selamat", "Keamanan": "aman", "rubah": "rubah",
 		"mengamankannya": "aman",
-	} {
-		if got := stemmer.Stem(word); got != want {
-			t.Errorf("%s: %s, want %s", word, got, want)
-		}
-	}
-}
-
-func TestEnglish(t *testing.T) {
-	stemmer := English(map[string]int{
-		"book": 30, "books": 10, "write": 20, "writing": 10, "study": 10, "studies": 4, "peace": 20, "peaceful": 3,
-		"teacher": 15, "teachers": 5, "kindness": 4, "kind": 30,
-	}).Prepare()
-	for word, want := range map[string]string{
-		"books": "book", "writing": "write", "studies": "study", "teachers": "teacher", "kindness": "kind",
-		"peace": "peace",
 	} {
 		if got := stemmer.Stem(word); got != want {
 			t.Errorf("%s: %s, want %s", word, got, want)
@@ -55,7 +46,7 @@ func TestMalayRules(t *testing.T) {
 		"menggubah": 4,
 		"tua":       100, "ketua": 80,
 	}
-	stemmer := Malay(counts).Prepare()
+	stemmer := NewStemmer(counts).Prepare()
 	for word, want := range map[string]string{
 		"merampas": "rampas", "perampas": "rampas", "perampasan": "rampas", "kepala": "kepala", "perang": "perang",
 		"perdana": "perdana", "abadi": "abadi", "teman": "teman", "mengatakan": "kata", "mengubah": "ubah",
@@ -64,5 +55,21 @@ func TestMalayRules(t *testing.T) {
 		if got := stemmer.Stem(word); got != want {
 			t.Errorf("%s: %s, want %s", word, got, want)
 		}
+	}
+}
+
+// The stemmer is the Malay morphology engine: it reads the root of each word of a text.
+func TestAnalyze(t *testing.T) {
+	var analyzer engine.Engine = NewStemmer(malayCounts).Prepare()
+	result := analyzer.Analyze("Pelajar menulis, demi keamanan.")
+	if result.Language != models.LanguageMalay || result.Engine != engine.Morphology {
+		t.Fatalf("got %s %s", result.Language, result.Engine)
+	}
+	roots := []string{}
+	for _, reading := range result.Readings {
+		roots = append(roots, reading.Features[engine.FeatureRoot])
+	}
+	if want := []string{"ajar", "tulis", "demi", "aman"}; !slices.Equal(roots, want) {
+		t.Errorf("roots %q, want %q", roots, want)
 	}
 }

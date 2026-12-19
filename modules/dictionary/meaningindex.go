@@ -1,21 +1,42 @@
 package dictionary
 
 import (
+	"regexp"
 	"slices"
+	"strings"
 
+	"app/modules/linguistics/engine"
+	englishmorphology "app/modules/linguistics/english/morphology"
+	englishspelling "app/modules/linguistics/english/spelling"
+	englishsyntax "app/modules/linguistics/english/syntax"
+	malaymorphology "app/modules/linguistics/malay/morphology"
+	malayspelling "app/modules/linguistics/malay/spelling"
+	malaysyntax "app/modules/linguistics/malay/syntax"
 	"app/modules/linguistics/stem"
 )
 
 // A Malay or English search finds the words built on the same root: tulis finds "Menulis", aman finds "Keamanan".
-// The roots come from package stem, checked against the words this dictionary's own meanings use; each entry is
-// indexed by the roots of its meanings.
+// The roots come from the Malay and English morphology engines, checked against the words this dictionary's own
+// meanings use; each entry is indexed by the roots of its meanings.
 
-// meaningIndex is, for one language, its stemmer, the entries whose meanings use each root, and those that use each
-// word as it is.
+// meaningIndex is, for one language, its stemmer, the root of each word its meanings use, how to find the root of
+// another word, the entries whose meanings use each root, and those that use each word as it is; for English, the
+// verbs its meanings give (to write).
 type meaningIndex struct {
 	stemmer *stem.Stemmer
+	verbs   map[string]bool
+	roots   map[string]string
+	rootOf  func(word string) string
 	byRoot  map[string][]int32
 	byWord  map[string][]int32
+}
+
+// root is the root of a word: the one found once for a word of the meanings, worked out for another.
+func (index *meaningIndex) root(word string) string {
+	if root, found := index.roots[word]; found {
+		return root
+	}
+	return index.rootOf(word)
 }
 
 // buildMeaningIndexes counts the words of the meanings in each language, makes a stemmer from them, and indexes each
@@ -31,30 +52,60 @@ func (lexicon *Dictionary) buildMeaningIndexes() {
 		}
 		stemmer := stemmerFor(language, counts)
 		stemmer.Prepare()
-		byRoot, byWord := map[string][]int32{}, map[string][]int32{}
-		for index := range lexicon.entries {
+		index := &meaningIndex{stemmer: stemmer, rootOf: rooterFor(language, stemmer), roots: map[string]string{},
+			byRoot: map[string][]int32{}, byWord: map[string][]int32{}}
+		for word := range counts {
+			index.roots[word] = index.rootOf(word)
+		}
+		for position := range lexicon.entries {
 			seenRoots, seenWords := map[string]bool{}, map[string]bool{}
-			for _, word := range meaningWordsOf(lexicon.entries[index].searchText(language)) {
-				if root := stemmer.Stem(word); !seenRoots[root] {
+			for _, word := range meaningWordsOf(lexicon.entries[position].searchText(language)) {
+				if root := index.root(word); !seenRoots[root] {
 					seenRoots[root] = true
-					byRoot[root] = append(byRoot[root], int32(index))
+					index.byRoot[root] = append(index.byRoot[root], int32(position))
 				}
 				if !seenWords[word] {
 					seenWords[word] = true
-					byWord[word] = append(byWord[word], int32(index))
+					index.byWord[word] = append(index.byWord[word], int32(position))
 				}
 			}
 		}
-		lexicon.meanings[language] = &meaningIndex{stemmer, byRoot, byWord}
+		if language == English {
+			index.verbs = lexicon.englishVerbs()
+		}
+		lexicon.meanings[language] = index
 	}
+}
+
+// infinitive finds a verb as an English meaning gives it: "To Write", "Ink; to blot".
+var infinitive = regexp.MustCompile(`(?i)(?:^|[,;(/]\s*)to\s+([a-z]+)`)
+
+// englishVerbs are the verbs the English meanings give, in lower case.
+func (lexicon *Dictionary) englishVerbs() map[string]bool {
+	verbs := map[string]bool{}
+	for position := range lexicon.entries {
+		for _, found := range infinitive.FindAllStringSubmatch(lexicon.entries[position].English, -1) {
+			verbs[strings.ToLower(found[1])] = true
+		}
+	}
+	return verbs
 }
 
 // stemmerFor is the stemmer of a language, made from how often its words are used.
 func stemmerFor(language Language, counts map[string]int) *stem.Stemmer {
 	if language == English {
-		return stem.English(counts)
+		return englishmorphology.NewStemmer(counts)
 	}
-	return stem.Malay(counts)
+	return malaymorphology.NewStemmer(counts)
+}
+
+// rooterFor finds the root of a word in a language: by the English morphology engine, which knows the irregular
+// words and the rules of spelling (ran is run, stopped is stop), or by the Malay stemmer.
+func rooterFor(language Language, stemmer *stem.Stemmer) func(word string) string {
+	if language == English {
+		return englishmorphology.NewEngine(stemmer).Root
+	}
+	return stemmer.Stem
 }
 
 // Root is the root of a Malay or English word as this dictionary's meanings show it (keamanan is aman), or the word
@@ -63,10 +114,50 @@ func (lexicon *Dictionary) Root(word string, language Language) string {
 	return lexicon.root(word, language)
 }
 
+// Morphology is the morphology engine of Malay or English, which reads roots as this dictionary's meanings show
+// them, with the affixes (Malay) or the forms (English) that write each word from its root; nil for a language
+// without one.
+func (lexicon *Dictionary) Morphology(language Language) engine.Engine {
+	index := lexicon.meanings[language]
+	switch {
+	case index == nil:
+		return nil
+	case language == Malay:
+		return malaymorphology.NewEngine(index.stemmer)
+	}
+	return englishmorphology.NewEngine(index.stemmer)
+}
+
+// Spelling is the spelling engine of Malay or English, which knows the words this dictionary's meanings use; nil for
+// a language without one.
+func (lexicon *Dictionary) Spelling(language Language) engine.Engine {
+	index := lexicon.meanings[language]
+	switch {
+	case index == nil:
+		return nil
+	case language == Malay:
+		return malayspelling.NewEngine(index.stemmer)
+	}
+	return englishspelling.NewEngine(index.stemmer)
+}
+
+// Syntax is the syntax engine of Malay or English, which knows the words (and, for English, the verbs) this
+// dictionary's meanings use; nil for a language without one.
+func (lexicon *Dictionary) Syntax(language Language) engine.Engine {
+	index := lexicon.meanings[language]
+	switch {
+	case index == nil:
+		return nil
+	case language == Malay:
+		return malaysyntax.NewEngine(index.stemmer)
+	}
+	return englishsyntax.NewEngine(index.stemmer, index.verbs)
+}
+
 // root is a word's root in a language, or the word when the language has no index.
 func (lexicon *Dictionary) root(word string, language Language) string {
 	if index := lexicon.meanings[language]; index != nil {
-		return index.stemmer.Stem(word)
+		return index.root(word)
 	}
 	return word
 }
@@ -87,7 +178,7 @@ func (lexicon *Dictionary) byRoots(query string, language Language) []*Entry {
 	}
 	var found []int32
 	for position, word := range words {
-		root := index.stemmer.Stem(word)
+		root := index.root(word)
 		postings := index.byWord[root]
 		if root == word {
 			postings = index.byRoot[root]

@@ -19,6 +19,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/database/tables"
 	"app/jobs"
 	"app/models"
 	"app/resources"
@@ -75,8 +76,7 @@ func Options() laravel.Options {
 // configure lets every connection name a table without its PostgreSQL schema, and lets migrate:fresh and the test
 // databases find the tables of every schema.
 func configure(cfg *config.Config, _ *config.Env) {
-	cfg.Database.Init = []string{"SET search_path TO public, language, identity, access, lexicon, translation, " +
-		"semantics, morphology, corpus, knowledge, assistant, community, learning, progress, moderation"}
+	cfg.Database.Init = []string{"SET search_path TO " + tables.SearchPath()}
 }
 
 // pageHead is what every page's <head> says unless the page says otherwise.

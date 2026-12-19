@@ -18,7 +18,6 @@ import (
 	"app/modules/dictionary"
 	"app/modules/dictionary/relations"
 	"app/modules/linguistics/arabic/sarf"
-	"app/modules/linguistics/arabic/wordforms"
 	"app/services"
 )
 
@@ -79,16 +78,6 @@ func firstOf(entries []*dictionary.Entry, count int) []*dictionary.Entry {
 	return entries[:min(count, len(entries))]
 }
 
-// FormEntries lists the dictionary's headwords for the word forms index.
-func FormEntries(words *dictionary.Dictionary) []wordforms.Entry {
-	entries := make([]wordforms.Entry, 0, words.Len())
-	for position := range words.Len() {
-		entry := words.At(uint64(position))
-		entries = append(entries, wordforms.Entry{ID: entry.ID, Headword: entry.Arabic})
-	}
-	return entries
-}
-
 // mostFamily is the most words of one root a page lists.
 const mostFamily = 60
 
@@ -105,7 +94,7 @@ func Family(ctx context.Context, words *dictionary.Dictionary, entry *dictionary
 	if !services.From(ctx).Tasrif {
 		return nil
 	}
-	index := services.From(ctx).WordForms.IndexIfReady(words, func() []wordforms.Entry { return FormEntries(words) })
+	index := services.From(ctx).WordForms.IndexIfReady(words, words.FormEntries)
 	if index == nil {
 		return nil
 	}

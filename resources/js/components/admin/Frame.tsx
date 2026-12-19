@@ -1,5 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, CircleCheck, Download, Flag, Layers, ListChecks, LogOut, Search, SpellCheck } from 'lucide-react';
+import {
+    BookOpen,
+    CircleCheck,
+    Download,
+    Flag,
+    Languages,
+    Layers,
+    ListChecks,
+    LogOut,
+    Search,
+    SpellCheck,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +30,7 @@ const tabs = [
     { href: '/admin/bab', label: 'Bab review', icon: SpellCheck, active: /^\/admin\/bab/ },
     { href: '/admin/tasrif', label: 'Tasrif problems', icon: SpellCheck, active: /^\/admin\/tasrif/ },
     { href: '/admin/senses', label: 'Repeated meanings', icon: Layers, active: /^\/admin\/senses/ },
+    { href: '/admin/grammar', label: 'Nahwu', icon: Languages, active: /^\/admin\/grammar/ },
 ];
 
 /** A short confirmation after saving, publishing and the like. */

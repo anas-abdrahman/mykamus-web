@@ -75,3 +75,18 @@ func ScriptOf(language Language) Script {
 	}
 	return ScriptLatin
 }
+
+// Transitivity is how many objects a verb takes, which the nahwu engine reads to know what a sentence needs.
+type Transitivity string
+
+const (
+	// Intransitive verbs take no object (lazim): جَلَسَ.
+	Intransitive Transitivity = "intransitive"
+	// Transitive verbs take one object (muta'addi): كَتَبَ.
+	Transitive Transitivity = "transitive"
+	// Ditransitive verbs take two objects: أَعْطَى.
+	Ditransitive Transitivity = "ditransitive"
+)
+
+// Transitivities are all the kinds of transitivity a verb entry can be given.
+func Transitivities() []Transitivity { return []Transitivity{Intransitive, Transitive, Ditransitive} }

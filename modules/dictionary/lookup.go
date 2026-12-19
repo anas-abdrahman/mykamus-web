@@ -3,6 +3,8 @@ package dictionary
 import (
 	"strconv"
 	"strings"
+
+	"app/modules/linguistics/arabic/wordforms"
 )
 
 // ChosenLanguage is Arabic for Arabic script, otherwise what was asked for, otherwise Malay.
@@ -44,4 +46,15 @@ func (lexicon *Dictionary) BySlug(address string) *Entry {
 		return nil
 	}
 	return lexicon.Find(id)
+}
+
+// FormEntries lists the dictionary's headwords for the index of word forms (package wordforms), which finds the verb a
+// written form comes from.
+func (lexicon *Dictionary) FormEntries() []wordforms.Entry {
+	entries := make([]wordforms.Entry, 0, lexicon.Len())
+	for position := range lexicon.Len() {
+		entry := lexicon.At(uint64(position))
+		entries = append(entries, wordforms.Entry{ID: entry.ID, Headword: entry.Arabic})
+	}
+	return entries
 }

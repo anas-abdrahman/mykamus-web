@@ -13,6 +13,6 @@ var All = []laravel.Command{
 
 	// Measuring, without writing: how well the search and the stemmer answer, and the bab a verb takes.
 	&EvaluateSearch{},
-	&EvaluateStems{},
+	&EvaluateEngines{},
 	SuggestBab{},
 }

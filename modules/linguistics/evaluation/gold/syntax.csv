@@ -1,0 +1,338 @@
+language,input,feature,want,note
+ms,Rumah itu sangat cantik sekali.,mistake,- - mistake mistake mistake,kata penguat ganda
+ms,Rumah itu sangat cantik sekali.,suggestion,- - sangat cantik - -,kata penguat ganda
+ms,Pemandangan di situ amat indah sekali.,mistake,- - - mistake mistake mistake,kata penguat ganda
+ms,Pemandangan di situ amat indah sekali.,suggestion,- - - amat indah - -,kata penguat ganda
+ms,Dia murid yang paling pandai sekali dalam kelas.,mistake,- - - mistake mistake mistake - -,paling ... sekali
+ms,Dia murid yang paling pandai sekali dalam kelas.,suggestion,- - - paling pandai - - - -,paling ... sekali
+ms,Soalan itu terlalu susah sekali.,mistake,- - mistake mistake mistake,terlalu ... sekali
+ms,Soalan itu terlalu susah sekali.,suggestion,- - terlalu susah - -,terlalu ... sekali
+ms,Rumah itu sangat cantik.,mistake,- - - -,betul
+ms,Rumah itu sangat cantik.,suggestion,- - - -,betul
+ms,Rumah itu cantik sekali.,mistake,- - - -,betul
+ms,Rumah itu cantik sekali.,suggestion,- - - -,betul
+ms,Cuba baca sekali lagi.,mistake,- - - -,sekali lagi bukan penguat
+ms,Cuba baca sekali lagi.,suggestion,- - - -,sekali lagi bukan penguat
+ms,Dia sangat rajin dan pandai.,mistake,- - - - -,betul
+ms,Dia sangat rajin dan pandai.,suggestion,- - - - -,betul
+ms,Banyak buku-buku di atas meja.,mistake,- mistake - - -,kata bilangan jamak + ganda
+ms,Banyak buku-buku di atas meja.,suggestion,- buku - - -,kata bilangan jamak + ganda
+ms,Semua murid-murid hadir hari ini.,mistake,- mistake - - -,kata bilangan jamak + ganda
+ms,Semua murid-murid hadir hari ini.,suggestion,- murid - - -,kata bilangan jamak + ganda
+ms,Para guru-guru sedang bermesyuarat.,mistake,- mistake - -,para + ganda
+ms,Para guru-guru sedang bermesyuarat.,suggestion,- guru - -,para + ganda
+ms,Beberapa pelajar-pelajar tidak datang.,mistake,- mistake - -,kata bilangan jamak + ganda
+ms,Beberapa pelajar-pelajar tidak datang.,suggestion,- pelajar - -,kata bilangan jamak + ganda
+ms,Semua kanak-kanak suka bermain.,mistake,- - - -,kanak-kanak sentiasa berganda
+ms,Semua kanak-kanak suka bermain.,suggestion,- - - -,kanak-kanak sentiasa berganda
+ms,Banyak buku di atas meja.,mistake,- - - - -,betul
+ms,Banyak buku di atas meja.,suggestion,- - - - -,betul
+ms,Buku-buku itu sudah lama.,mistake,- - - -,"ganda tanpa kata bilangan, betul"
+ms,Buku-buku itu sudah lama.,suggestion,- - - -,"ganda tanpa kata bilangan, betul"
+ms,Mereka-mereka sudah pulang.,mistake,mistake - -,kata ganti nama tidak digandakan
+ms,Mereka-mereka sudah pulang.,suggestion,Mereka - -,kata ganti nama tidak digandakan
+ms,Kami bertemu mereka-mereka di pasar.,mistake,- - mistake - -,kata ganti nama tidak digandakan
+ms,Kami bertemu mereka-mereka di pasar.,suggestion,- - mereka - -,kata ganti nama tidak digandakan
+ms,Buku itu dibaca oleh saya.,mistake,- - mistake mistake mistake,pasif diri pertama
+ms,Buku itu dibaca oleh saya.,suggestion,- - saya baca - -,pasif diri pertama
+ms,Surat itu ditulis oleh kami semalam.,mistake,- - mistake mistake mistake -,pasif diri pertama
+ms,Surat itu ditulis oleh kami semalam.,suggestion,- - kami tulis - - -,pasif diri pertama
+ms,Kerja itu dibuat oleh anda?,mistake,- - mistake mistake mistake,pasif diri kedua
+ms,Kerja itu dibuat oleh anda?,suggestion,- - anda buat - -,pasif diri kedua
+ms,Buku itu saya baca.,mistake,- - - -,betul
+ms,Buku itu saya baca.,suggestion,- - - -,betul
+ms,Buku itu dibaca oleh Ali.,mistake,- - - - -,pasif diri ketiga betul
+ms,Buku itu dibaca oleh Ali.,suggestion,- - - - -,pasif diri ketiga betul
+ms,Surat itu ditulis oleh mereka.,mistake,- - - - -,pasif diri ketiga betul
+ms,Surat itu ditulis oleh mereka.,suggestion,- - - - -,pasif diri ketiga betul
+ms,Rumah ini lebih besar dari rumah itu.,mistake,- - - - mistake - -,perbandingan
+ms,Rumah ini lebih besar dari rumah itu.,suggestion,- - - - daripada - -,perbandingan
+ms,Harganya kurang dari sepuluh ringgit.,mistake,- - mistake - -,kurang daripada
+ms,Harganya kurang dari sepuluh ringgit.,suggestion,- - daripada - -,kurang daripada
+ms,Dia lebih tinggi dari abangnya.,mistake,- - - mistake -,perbandingan
+ms,Dia lebih tinggi dari abangnya.,suggestion,- - - daripada -,perbandingan
+ms,Pendapatnya berbeza dari pendapat saya.,mistake,- - mistake - -,berbeza daripada
+ms,Pendapatnya berbeza dari pendapat saya.,suggestion,- - daripada - -,berbeza daripada
+ms,Kelas itu terdiri dari tiga puluh murid.,mistake,- - - mistake - - -,terdiri daripada
+ms,Kelas itu terdiri dari tiga puluh murid.,suggestion,- - - daripada - - -,terdiri daripada
+ms,Hadiah itu dari dia.,mistake,- - mistake -,orang: daripada
+ms,Hadiah itu dari dia.,suggestion,- - daripada -,orang: daripada
+ms,Dia datang dari Kuala Lumpur.,mistake,- - - - -,"tempat: dari, betul"
+ms,Dia datang dari Kuala Lumpur.,suggestion,- - - - -,"tempat: dari, betul"
+ms,Kedai itu dibuka dari pagi hingga malam.,mistake,- - - - - - -,"masa: dari, betul"
+ms,Kedai itu dibuka dari pagi hingga malam.,suggestion,- - - - - - -,"masa: dari, betul"
+ms,Rumah ini lebih besar daripada rumah itu.,mistake,- - - - - - -,betul
+ms,Rumah ini lebih besar daripada rumah itu.,suggestion,- - - - - - -,betul
+ms,Dia sedang menulis surat.,mistake,- - - -,aspek dan ragam
+ms,Dia sedang menulis surat.,suggestion,- - - -,aspek dan ragam
+ms,Dia sedang menulis surat.,voice,- - active -,aspek dan ragam
+ms,Dia sedang menulis surat.,aspect,- ongoing ongoing -,aspek dan ragam
+ms,Surat itu telah ditulis oleh Ali.,mistake,- - - - - -,aspek dan ragam
+ms,Surat itu telah ditulis oleh Ali.,suggestion,- - - - - -,aspek dan ragam
+ms,Surat itu telah ditulis oleh Ali.,voice,- - - passive - -,aspek dan ragam
+ms,Surat itu telah ditulis oleh Ali.,aspect,- - completed completed - -,aspek dan ragam
+ms,Ali akan membaca buku itu.,mistake,- - - - -,aspek
+ms,Ali akan membaca buku itu.,suggestion,- - - - -,aspek
+ms,Ali akan membaca buku itu.,voice,- - active - -,aspek
+ms,Ali akan membaca buku itu.,aspect,- future future - -,aspek
+ms,Adik belum tidur lagi.,mistake,- - - -,aspek
+ms,Adik belum tidur lagi.,suggestion,- - - -,aspek
+ms,Adik belum tidur lagi.,aspect,- not_yet not_yet -,aspek
+ms,Saya pernah pergi ke sana.,mistake,- - - - -,aspek
+ms,Saya pernah pergi ke sana.,suggestion,- - - - -,aspek
+ms,Saya pernah pergi ke sana.,aspect,- experienced experienced - -,aspek
+ms,Murid itu sudah bekerja.,mistake,- - - -,aspek dan ragam
+ms,Murid itu sudah bekerja.,suggestion,- - - -,aspek dan ragam
+ms,Murid itu sudah bekerja.,voice,- - - active,aspek dan ragam
+ms,Murid itu sudah bekerja.,aspect,- - completed completed,aspek dan ragam
+ms,Kereta itu dibaiki oleh bapa.,mistake,- - - - -,ragam
+ms,Kereta itu dibaiki oleh bapa.,suggestion,- - - - -,ragam
+ms,Kereta itu dibaiki oleh bapa.,voice,- - passive - -,ragam
+ms,Kanak-kanak itu bermain di padang.,mistake,- - - - -,"betul, mengelirukan"
+ms,Kanak-kanak itu bermain di padang.,suggestion,- - - - -,"betul, mengelirukan"
+ms,Mereka sangat gembira.,mistake,- - -,"betul, mengelirukan"
+ms,Mereka sangat gembira.,suggestion,- - -,"betul, mengelirukan"
+ms,Dia amat sayang akan ibunya.,mistake,- - - - -,"betul, mengelirukan"
+ms,Dia amat sayang akan ibunya.,suggestion,- - - - -,"betul, mengelirukan"
+ms,Buku itu ditulis oleh beliau.,mistake,- - - - -,"betul, mengelirukan"
+ms,Buku itu ditulis oleh beliau.,suggestion,- - - - -,"betul, mengelirukan"
+ms,Hadiah itu diberikan oleh guru besar.,mistake,- - - - - -,"betul, mengelirukan"
+ms,Hadiah itu diberikan oleh guru besar.,suggestion,- - - - - -,"betul, mengelirukan"
+ms,Rumah itu dibina dari kayu.,mistake,- - - - -,"betul, mengelirukan"
+ms,Rumah itu dibina dari kayu.,suggestion,- - - - -,"betul, mengelirukan"
+ms,Kami datang dari kampung.,mistake,- - - -,"betul, mengelirukan"
+ms,Kami datang dari kampung.,suggestion,- - - -,"betul, mengelirukan"
+ms,Dia lebih suka membaca.,mistake,- - - -,"betul, mengelirukan"
+ms,Dia lebih suka membaca.,suggestion,- - - -,"betul, mengelirukan"
+ms,Harga barang semakin mahal.,mistake,- - - -,"betul, mengelirukan"
+ms,Harga barang semakin mahal.,suggestion,- - - -,"betul, mengelirukan"
+ms,Semua orang hadir.,mistake,- - -,"betul, mengelirukan"
+ms,Semua orang hadir.,suggestion,- - -,"betul, mengelirukan"
+ms,Beberapa buah buku hilang.,mistake,- - - -,"betul, mengelirukan"
+ms,Beberapa buah buku hilang.,suggestion,- - - -,"betul, mengelirukan"
+ms,Para pelajar sedang belajar.,mistake,- - - -,"betul, mengelirukan"
+ms,Para pelajar sedang belajar.,suggestion,- - - -,"betul, mengelirukan"
+ms,Sekali gus dia menjawab dua soalan.,mistake,- - - - - -,"betul, mengelirukan"
+ms,Sekali gus dia menjawab dua soalan.,suggestion,- - - - - -,"betul, mengelirukan"
+ms,Dia paling rajin dalam kelas.,mistake,- - - - -,"betul, mengelirukan"
+ms,Dia paling rajin dalam kelas.,suggestion,- - - - -,"betul, mengelirukan"
+ms,Sayur-sayuran itu segar.,mistake,- - -,"betul, mengelirukan"
+ms,Sayur-sayuran itu segar.,suggestion,- - -,"betul, mengelirukan"
+ms,Surat itu dihantar dari pejabat pos.,mistake,- - - - - -,"betul, mengelirukan"
+ms,Surat itu dihantar dari pejabat pos.,suggestion,- - - - - -,"betul, mengelirukan"
+ms,Kami bertolak dari rumah pada pukul lapan.,mistake,- - - - - - -,"betul, mengelirukan"
+ms,Kami bertolak dari rumah pada pukul lapan.,suggestion,- - - - - - -,"betul, mengelirukan"
+en,He play football every day.,mistake,- mistake - - -,agreement
+en,He play football every day.,suggestion,- plays - - -,agreement
+en,She like apples.,mistake,- mistake -,agreement
+en,She like apples.,suggestion,- likes -,agreement
+en,It rain a lot in Malaysia.,mistake,- mistake - - - -,agreement
+en,It rain a lot in Malaysia.,suggestion,- rains - - - -,agreement
+en,They likes football.,mistake,- mistake -,agreement
+en,They likes football.,suggestion,- like -,agreement
+en,We was at home.,mistake,- mistake - -,agreement
+en,We was at home.,suggestion,- were - -,agreement
+en,I is a student.,mistake,- mistake - -,agreement
+en,I is a student.,suggestion,- am - -,agreement
+en,He don't know the answer.,mistake,- mistake - - -,agreement
+en,He don't know the answer.,suggestion,- doesn't - - -,agreement
+en,They has two cats.,mistake,- mistake - -,agreement
+en,They has two cats.,suggestion,- have - -,agreement
+en,He plays football every day.,mistake,- - - - -,right
+en,He plays football every day.,suggestion,- - - - -,right
+en,He and she play football.,mistake,- - - - -,"two subjects, right"
+en,He and she play football.,suggestion,- - - - -,"two subjects, right"
+en,"If I were you, I would study.",mistake,- - - - - - -,"subjunctive, right"
+en,"If I were you, I would study.",suggestion,- - - - - - -,"subjunctive, right"
+en,Let it go.,mistake,- - -,"it as object, right"
+en,Let it go.,suggestion,- - -,"it as object, right"
+en,He put the book on the table.,mistake,- - - - - - -,"put is past, right"
+en,He put the book on the table.,suggestion,- - - - - - -,"put is past, right"
+en,She ate a apple.,mistake,- - mistake -,article
+en,She ate a apple.,suggestion,- - an -,article
+en,It took a hour.,mistake,- - mistake -,"article, silent h"
+en,It took a hour.,suggestion,- - an -,"article, silent h"
+en,He has an book.,mistake,- - mistake -,article
+en,He has an book.,suggestion,- - a -,article
+en,She is an university student.,mistake,- - mistake - -,"article, u sounded y"
+en,She is an university student.,suggestion,- - a - -,"article, u sounded y"
+en,He bought a umbrella.,mistake,- - mistake -,article
+en,He bought a umbrella.,suggestion,- - an -,article
+en,She is a university student.,mistake,- - - - -,right
+en,She is a university student.,suggestion,- - - - -,right
+en,It took an hour.,mistake,- - - -,right
+en,It took an hour.,suggestion,- - - -,right
+en,He saw a one-eyed cat.,mistake,- - - - -,right
+en,He saw a one-eyed cat.,suggestion,- - - - -,right
+en,She can writes well.,mistake,- - mistake -,modal
+en,She can writes well.,suggestion,- - write -,modal
+en,They will went tomorrow.,mistake,- - mistake -,modal
+en,They will went tomorrow.,suggestion,- - go -,modal
+en,He must has a ticket.,mistake,- - mistake - -,modal
+en,He must has a ticket.,suggestion,- - have - -,modal
+en,You must to go now.,mistake,- mistake mistake - -,modal + to
+en,You must to go now.,suggestion,- must - - -,modal + to
+en,She ought to go.,mistake,- - - -,"ought to, right"
+en,She ought to go.,suggestion,- - - -,"ought to, right"
+en,She could have written it.,mistake,- - - - -,right
+en,She could have written it.,suggestion,- - - - -,right
+en,She didn't went to school.,mistake,- - mistake - -,do-support
+en,She didn't went to school.,suggestion,- - go - -,do-support
+en,Did he finished his work?,mistake,- - mistake - -,do-support
+en,Did he finished his work?,suggestion,- - finish - -,do-support
+en,He does not likes fish.,mistake,- - - mistake -,do-support
+en,He does not likes fish.,suggestion,- - - like -,do-support
+en,Did he finish his work?,mistake,- - - - -,right
+en,Did he finish his work?,suggestion,- - - - -,right
+en,She has went home.,mistake,- - mistake -,perfect
+en,She has went home.,suggestion,- - gone -,perfect
+en,They had ate lunch.,mistake,- - mistake -,perfect
+en,They had ate lunch.,suggestion,- - eaten -,perfect
+en,I have saw that film.,mistake,- - mistake - -,perfect
+en,I have saw that film.,suggestion,- - seen - -,perfect
+en,She has gone home.,mistake,- - - -,right
+en,She has gone home.,suggestion,- - - -,right
+en,This book is more better.,mistake,- - - mistake mistake,double comparison
+en,This book is more better.,suggestion,- - - better -,double comparison
+en,He is the most biggest boy.,mistake,- - - mistake mistake -,double comparison
+en,He is the most biggest boy.,suggestion,- - - biggest - -,double comparison
+en,This book is better.,mistake,- - - -,right
+en,This book is better.,suggestion,- - - -,right
+en,He is more careful now.,mistake,- - - - -,right
+en,He is more careful now.,suggestion,- - - - -,right
+en,She writes letters.,mistake,- - -,tense
+en,She writes letters.,suggestion,- - -,tense
+en,She writes letters.,tense,- present_simple -,tense
+en,She writes letters.,voice,- active -,tense
+en,She wrote a letter.,mistake,- - - -,tense
+en,She wrote a letter.,suggestion,- - - -,tense
+en,She wrote a letter.,tense,- past_simple - -,tense
+en,She wrote a letter.,voice,- active - -,tense
+en,She is writing a letter.,mistake,- - - - -,tense
+en,She is writing a letter.,suggestion,- - - - -,tense
+en,She is writing a letter.,tense,- present_continuous present_continuous - -,tense
+en,She is writing a letter.,voice,- active active - -,tense
+en,They were playing football.,mistake,- - - -,tense
+en,They were playing football.,suggestion,- - - -,tense
+en,They were playing football.,tense,- past_continuous past_continuous -,tense
+en,They were playing football.,voice,- active active -,tense
+en,He has finished his work.,mistake,- - - - -,tense
+en,He has finished his work.,suggestion,- - - - -,tense
+en,He has finished his work.,tense,- present_perfect present_perfect - -,tense
+en,He has finished his work.,voice,- active active - -,tense
+en,He had finished his work.,mistake,- - - - -,tense
+en,He had finished his work.,suggestion,- - - - -,tense
+en,He had finished his work.,tense,- past_perfect past_perfect - -,tense
+en,He had finished his work.,voice,- active active - -,tense
+en,She has been waiting for an hour.,mistake,- - - - - - -,tense
+en,She has been waiting for an hour.,suggestion,- - - - - - -,tense
+en,She has been waiting for an hour.,tense,- present_perfect_continuous present_perfect_continuous present_perfect_continuous - - -,tense
+en,She has been waiting for an hour.,voice,- active active active - - -,tense
+en,They will travel tomorrow.,mistake,- - - -,tense
+en,They will travel tomorrow.,suggestion,- - - -,tense
+en,They will travel tomorrow.,tense,- future_simple future_simple -,tense
+en,They will travel tomorrow.,voice,- active active -,tense
+en,I will be working tomorrow.,mistake,- - - - -,tense
+en,I will be working tomorrow.,suggestion,- - - - -,tense
+en,I will be working tomorrow.,tense,- future_continuous future_continuous future_continuous -,tense
+en,I will be working tomorrow.,voice,- active active active -,tense
+en,She will have finished by noon.,mistake,- - - - - -,tense
+en,She will have finished by noon.,suggestion,- - - - - -,tense
+en,She will have finished by noon.,tense,- future_perfect future_perfect future_perfect - -,tense
+en,She will have finished by noon.,voice,- active active active - -,tense
+en,The letter was written by Ali.,mistake,- - - - - -,passive
+en,The letter was written by Ali.,suggestion,- - - - - -,passive
+en,The letter was written by Ali.,tense,- - past_simple past_simple - -,passive
+en,The letter was written by Ali.,voice,- - passive passive - -,passive
+en,The house is being cleaned.,mistake,- - - - -,passive
+en,The house is being cleaned.,suggestion,- - - - -,passive
+en,The house is being cleaned.,tense,- - present_continuous present_continuous present_continuous,passive
+en,The house is being cleaned.,voice,- - passive passive passive,passive
+en,The work has been finished.,mistake,- - - - -,passive
+en,The work has been finished.,suggestion,- - - - -,passive
+en,The work has been finished.,tense,- - present_perfect present_perfect present_perfect,passive
+en,The work has been finished.,voice,- - passive passive passive,passive
+en,You can swim.,mistake,- - -,modal
+en,You can swim.,suggestion,- - -,modal
+en,You can swim.,tense,- modal modal,modal
+en,You can swim.,voice,- active active,modal
+en,Have you eaten?,mistake,- - -,question
+en,Have you eaten?,suggestion,- - -,question
+en,Have you eaten?,tense,present_perfect - present_perfect,question
+en,Have you eaten?,voice,active - active,question
+en,She didn't go.,mistake,- - -,negative
+en,She didn't go.,suggestion,- - -,negative
+en,She didn't go.,tense,- past_simple past_simple,negative
+en,She didn't go.,voice,- active active,negative
+en,The students study hard every night.,mistake,- - - - - -,"right, tricky"
+en,The students study hard every night.,suggestion,- - - - - -,"right, tricky"
+en,My parents work in a hospital.,mistake,- - - - - -,"right, tricky"
+en,My parents work in a hospital.,suggestion,- - - - - -,"right, tricky"
+en,She lets her children play outside.,mistake,- - - - - -,"right, tricky"
+en,She lets her children play outside.,suggestion,- - - - - -,"right, tricky"
+en,He made them clean the room.,mistake,- - - - - -,"right, tricky"
+en,He made them clean the room.,suggestion,- - - - - -,"right, tricky"
+en,I saw him leave the house.,mistake,- - - - - -,"right, tricky"
+en,I saw him leave the house.,suggestion,- - - - - -,"right, tricky"
+en,We heard her sing a song.,mistake,- - - - - -,"right, tricky"
+en,We heard her sing a song.,suggestion,- - - - - -,"right, tricky"
+en,The news was good.,mistake,- - - -,"right, tricky"
+en,The news was good.,suggestion,- - - -,"right, tricky"
+en,Mathematics is my favourite subject.,mistake,- - - - -,"right, tricky"
+en,Mathematics is my favourite subject.,suggestion,- - - - -,"right, tricky"
+en,Neither he nor she knows the answer.,mistake,- - - - - - -,"right, tricky"
+en,Neither he nor she knows the answer.,suggestion,- - - - - - -,"right, tricky"
+en,You and I are friends.,mistake,- - - - -,"right, tricky"
+en,You and I are friends.,suggestion,- - - - -,"right, tricky"
+en,It is an honour to meet you.,mistake,- - - - - - -,"right, tricky"
+en,It is an honour to meet you.,suggestion,- - - - - - -,"right, tricky"
+en,He is a European writer.,mistake,- - - - -,"right, tricky"
+en,He is a European writer.,suggestion,- - - - -,"right, tricky"
+en,She bought an umbrella and a uniform.,mistake,- - - - - - -,"right, tricky"
+en,She bought an umbrella and a uniform.,suggestion,- - - - - - -,"right, tricky"
+en,They have to leave now.,mistake,- - - - -,"right, tricky"
+en,They have to leave now.,suggestion,- - - - -,"right, tricky"
+en,He used to live here.,mistake,- - - - -,"right, tricky"
+en,He used to live here.,suggestion,- - - - -,"right, tricky"
+en,She had better go home.,mistake,- - - - -,"right, tricky"
+en,She had better go home.,suggestion,- - - - -,"right, tricky"
+en,Will you help me?,mistake,- - - -,"right, tricky"
+en,Will you help me?,suggestion,- - - -,"right, tricky"
+en,Can she swim?,mistake,- - -,"right, tricky"
+en,Can she swim?,suggestion,- - -,"right, tricky"
+en,Does it work?,mistake,- - -,"right, tricky"
+en,Does it work?,suggestion,- - -,"right, tricky"
+en,"He works hard, but they rest.",mistake,- - - - - -,"right, tricky"
+en,"He works hard, but they rest.",suggestion,- - - - - -,"right, tricky"
+en,"When it rains, we stay at home.",mistake,- - - - - - -,"right, tricky"
+en,"When it rains, we stay at home.",suggestion,- - - - - - -,"right, tricky"
+en,"The more you read, the better you write.",mistake,- - - - - - - -,"right, tricky"
+en,"The more you read, the better you write.",suggestion,- - - - - - - -,"right, tricky"
+en,She is the best student.,mistake,- - - - -,"right, tricky"
+en,She is the best student.,suggestion,- - - - -,"right, tricky"
+en,I will do my homework.,mistake,- - - - -,"right, tricky"
+en,I will do my homework.,suggestion,- - - - -,"right, tricky"
+en,They did their best.,mistake,- - - -,"right, tricky"
+en,They did their best.,suggestion,- - - -,"right, tricky"
+en,He had a book.,mistake,- - - -,"right, tricky"
+en,He had a book.,suggestion,- - - -,"right, tricky"
+en,She has a car.,mistake,- - - -,"right, tricky"
+en,She has a car.,suggestion,- - - -,"right, tricky"
+en,The children were happy.,mistake,- - - -,"right, tricky"
+en,The children were happy.,suggestion,- - - -,"right, tricky"
+en,We were late.,mistake,- - -,"right, tricky"
+en,We were late.,suggestion,- - -,"right, tricky"
+en,I was tired.,mistake,- - -,"right, tricky"
+en,I was tired.,suggestion,- - -,"right, tricky"
+en,The book that he wrote is famous.,mistake,- - - - - - -,"right, tricky"
+en,The book that he wrote is famous.,suggestion,- - - - - - -,"right, tricky"
+en,This is a one-way street.,mistake,- - - - -,"right, tricky"
+en,This is a one-way street.,suggestion,- - - - -,"right, tricky"
+en,He read the book yesterday.,mistake,- - - - -,"right, tricky"
+en,He read the book yesterday.,suggestion,- - - - -,"right, tricky"
+en,They cut the cake.,mistake,- - - -,"right, tricky"
+en,They cut the cake.,suggestion,- - - -,"right, tricky"
+en,Those people work very hard.,mistake,- - - - -,"right, tricky"
+en,Those people work very hard.,suggestion,- - - - -,"right, tricky"
+en,Everyone likes her.,mistake,- - -,"right, tricky"
+en,Everyone likes her.,suggestion,- - -,"right, tricky"

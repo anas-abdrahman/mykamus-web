@@ -1,0 +1,445 @@
+language,input,feature,want,note
+ms,keamanan,root,aman,
+ms,pengamanan,root,aman,
+ms,mengamankan,root,aman,
+ms,keberanian,root,berani,
+ms,perdamaian,root,damai,
+ms,kedamaian,root,damai,
+ms,pengetahuan,root,tahu,
+ms,mengetahui,root,tahu,
+ms,pelajar,root,ajar,
+ms,pengajaran,root,ajar,
+ms,mengajar,root,ajar,
+ms,belajar,root,ajar,
+ms,pelajaran,root,ajar,
+ms,menulis,root,tulis,
+ms,tulisan,root,tulis,
+ms,penulis,root,tulis,
+ms,penulisan,root,tulis,
+ms,ditulis,root,tulis,
+ms,membaca,root,baca,
+ms,bacaan,root,baca,
+ms,pembaca,root,baca,
+ms,makanan,root,makan,
+ms,memakan,root,makan,
+ms,dimakan,root,makan,
+ms,minuman,root,minum,
+ms,peminum,root,minum,
+ms,kesihatan,root,sihat,
+ms,penyakit,root,sakit,
+ms,kesakitan,root,sakit,
+ms,menyakitkan,root,sakit,
+ms,berkata,root,kata,
+ms,perkataan,root,kata,
+ms,mengatakan,root,kata,
+ms,pertanyaan,root,tanya,
+ms,bertanya,root,tanya,
+ms,menanyakan,root,tanya,
+ms,penerbangan,root,terbang,
+ms,menerbangkan,root,terbang,
+ms,perubahan,root,ubah,
+ms,mengubah,root,ubah,
+ms,berubah,root,ubah,
+ms,perampas,root,rampas,
+ms,merampas,root,rampas,
+ms,perampasan,root,rampas,
+ms,pelanggar,root,langgar,
+ms,melanggar,root,langgar,
+ms,pelanggaran,root,langgar,
+ms,kebersihan,root,bersih,
+ms,membersihkan,root,bersih,
+ms,pembersih,root,bersih,
+ms,keselamatan,root,selamat,
+ms,menyelamatkan,root,selamat,
+ms,penyelamat,root,selamat,
+ms,keadilan,root,adil,
+ms,mengadili,root,adil,
+ms,pengadilan,root,adil,
+ms,kepercayaan,root,percaya,
+ms,mempercayai,root,percaya,
+ms,pemandangan,root,pandang,
+ms,memandang,root,pandang,
+ms,pandangan,root,pandang,
+ms,persahabatan,root,sahabat,
+ms,bersahabat,root,sahabat,
+ms,kekayaan,root,kaya,
+ms,kemiskinan,root,miskin,
+ms,pekerjaan,root,kerja,
+ms,bekerja,root,kerja,
+ms,pekerja,root,kerja,
+ms,mengerjakan,root,kerja,
+ms,permainan,root,main,
+ms,bermain,root,main,
+ms,pemain,root,main,
+ms,mainan,root,main,
+ms,kebaikan,root,baik,
+ms,memperbaiki,root,baik,
+ms,kesedihan,root,sedih,
+ms,menyedihkan,root,sedih,
+ms,kegembiraan,root,gembira,
+ms,menggembirakan,root,gembira,
+ms,ketakutan,root,takut,
+ms,menakutkan,root,takut,
+ms,penakut,root,takut,
+ms,keindahan,root,indah,
+ms,kecantikan,root,cantik,
+ms,pertolongan,root,tolong,
+ms,menolong,root,tolong,
+ms,penolong,root,tolong,
+ms,pembelian,root,beli,
+ms,membeli,root,beli,
+ms,pembeli,root,beli,
+ms,penjualan,root,jual,
+ms,menjual,root,jual,
+ms,penjual,root,jual,
+ms,perjalanan,root,jalan,
+ms,berjalan,root,jalan,
+ms,menjalankan,root,jalan,
+ms,mengkaji,root,kaji,
+ms,kajian,root,kaji,
+ms,pendidikan,root,didik,
+ms,mendidik,root,didik,
+ms,pendidik,root,didik,
+ms,kemerdekaan,root,merdeka,
+ms,pengumuman,root,umum,
+ms,mengumumkan,root,umum,
+ms,kesabaran,root,sabar,
+ms,bersabar,root,sabar,
+ms,memimpin,root,pimpin,
+ms,pemimpin,root,pimpin,
+ms,kekuatan,root,kuat,
+ms,menguatkan,root,kuat,
+ms,ketenangan,root,tenang,
+ms,menenangkan,root,tenang,
+ms,pertemuan,root,temu,
+ms,bertemu,root,temu,
+ms,penemuan,root,temu,
+ms,kehidupan,root,hidup,
+ms,menghidupkan,root,hidup,
+ms,kematian,root,mati,
+ms,mematikan,root,mati,
+ms,kelahiran,root,lahir,
+ms,melahirkan,root,lahir,
+ms,kesalahan,root,salah,
+ms,menyalahkan,root,salah,
+ms,kebenaran,root,benar,
+ms,membenarkan,root,benar,
+ms,keamanannya,root,aman,
+ms,menulislah,root,tulis,
+ms,menteri,root,menteri,
+ms,teman,root,teman,
+ms,berita,root,berita,
+ms,perang,root,perang,
+ms,kerana,root,kerana,
+ms,bulan,root,bulan,
+ms,kepala,root,kepala,
+ms,perdana,root,perdana,
+ms,belanja,root,belanja,
+ms,pelangi,root,pelangi,
+ms,sepatu,root,sepatu,
+ms,makan,root,makan,
+ms,kerja,root,kerja,
+ms,pertama,root,pertama,
+ms,beras,root,beras,
+ms,pemuda,root,muda,
+ms,ketua,root,tua,
+ms,penyanyi,root,nyanyi,
+ms,menyanyi,root,nyanyi,
+ms,nyanyian,root,nyanyi,
+en,books,root,book,
+en,teachers,root,teacher,
+en,writing,root,write,
+en,studies,root,study,
+en,kindness,root,kind,
+en,peace,root,peace,
+en,schools,root,school,
+en,meanings,root,meaning,
+en,cities,root,city,
+en,boxes,root,box,
+en,reading,root,read,
+en,played,root,play,
+en,walked,root,walk,
+en,quickly,root,quick,
+en,news,root,news,
+en,bus,root,bus,
+en,glass,root,glass,
+ms,keamanan,affixes,ke- -an,Imbuhan mengikut Tatabahasa Dewan; perlu disahkan guru. pemain dan pemuda tidak dimasukkan: pe- dan peN- ditulis sama sebelum m.
+ms,pengamanan,affixes,peN- -an,
+ms,mengamankan,affixes,meN- -kan,
+ms,keberanian,affixes,ke- -an,
+ms,perdamaian,affixes,per- -an,
+ms,kedamaian,affixes,ke- -an,
+ms,pengetahuan,affixes,peN- -an,
+ms,mengetahui,affixes,meN- -i,
+ms,pelajar,affixes,pe-,
+ms,pengajaran,affixes,peN- -an,
+ms,mengajar,affixes,meN-,
+ms,belajar,affixes,ber-,
+ms,pelajaran,affixes,per- -an,
+ms,menulis,affixes,meN-,
+ms,tulisan,affixes,-an,
+ms,penulis,affixes,peN-,
+ms,penulisan,affixes,peN- -an,
+ms,ditulis,affixes,di-,
+ms,membaca,affixes,meN-,
+ms,bacaan,affixes,-an,
+ms,pembaca,affixes,peN-,
+ms,makanan,affixes,-an,
+ms,memakan,affixes,meN-,
+ms,dimakan,affixes,di-,
+ms,minuman,affixes,-an,
+ms,peminum,affixes,peN-,
+ms,kesihatan,affixes,ke- -an,
+ms,penyakit,affixes,peN-,
+ms,kesakitan,affixes,ke- -an,
+ms,menyakitkan,affixes,meN- -kan,
+ms,berkata,affixes,ber-,
+ms,perkataan,affixes,per- -an,
+ms,mengatakan,affixes,meN- -kan,
+ms,pertanyaan,affixes,per- -an,
+ms,bertanya,affixes,ber-,
+ms,menanyakan,affixes,meN- -kan,
+ms,penerbangan,affixes,peN- -an,
+ms,menerbangkan,affixes,meN- -kan,
+ms,perubahan,affixes,per- -an,
+ms,mengubah,affixes,meN-,
+ms,berubah,affixes,ber-,
+ms,perampas,affixes,peN-,
+ms,merampas,affixes,meN-,
+ms,perampasan,affixes,peN- -an,
+ms,pelanggar,affixes,peN-,
+ms,melanggar,affixes,meN-,
+ms,pelanggaran,affixes,peN- -an,
+ms,kebersihan,affixes,ke- -an,
+ms,membersihkan,affixes,meN- -kan,
+ms,pembersih,affixes,peN-,
+ms,keselamatan,affixes,ke- -an,
+ms,menyelamatkan,affixes,meN- -kan,
+ms,penyelamat,affixes,peN-,
+ms,keadilan,affixes,ke- -an,
+ms,mengadili,affixes,meN- -i,
+ms,pengadilan,affixes,peN- -an,
+ms,kepercayaan,affixes,ke- -an,
+ms,mempercayai,affixes,meN- -i,
+ms,pemandangan,affixes,peN- -an,
+ms,memandang,affixes,meN-,
+ms,pandangan,affixes,-an,
+ms,persahabatan,affixes,per- -an,
+ms,bersahabat,affixes,ber-,
+ms,kekayaan,affixes,ke- -an,
+ms,kemiskinan,affixes,ke- -an,
+ms,pekerjaan,affixes,per- -an,
+ms,bekerja,affixes,ber-,
+ms,pekerja,affixes,pe-,
+ms,mengerjakan,affixes,meN- -kan,
+ms,permainan,affixes,per- -an,
+ms,bermain,affixes,ber-,
+ms,mainan,affixes,-an,
+ms,kebaikan,affixes,ke- -an,
+ms,memperbaiki,affixes,memper- -i,
+ms,kesedihan,affixes,ke- -an,
+ms,menyedihkan,affixes,meN- -kan,
+ms,kegembiraan,affixes,ke- -an,
+ms,menggembirakan,affixes,meN- -kan,
+ms,ketakutan,affixes,ke- -an,
+ms,menakutkan,affixes,meN- -kan,
+ms,penakut,affixes,peN-,
+ms,keindahan,affixes,ke- -an,
+ms,kecantikan,affixes,ke- -an,
+ms,pertolongan,affixes,per- -an,
+ms,menolong,affixes,meN-,
+ms,penolong,affixes,peN-,
+ms,pembelian,affixes,peN- -an,
+ms,membeli,affixes,meN-,
+ms,pembeli,affixes,peN-,
+ms,penjualan,affixes,peN- -an,
+ms,menjual,affixes,meN-,
+ms,penjual,affixes,peN-,
+ms,perjalanan,affixes,per- -an,
+ms,berjalan,affixes,ber-,
+ms,menjalankan,affixes,meN- -kan,
+ms,mengkaji,affixes,meN-,
+ms,kajian,affixes,-an,
+ms,pendidikan,affixes,peN- -an,
+ms,mendidik,affixes,meN-,
+ms,pendidik,affixes,peN-,
+ms,kemerdekaan,affixes,ke- -an,
+ms,pengumuman,affixes,peN- -an,
+ms,mengumumkan,affixes,meN- -kan,
+ms,kesabaran,affixes,ke- -an,
+ms,bersabar,affixes,ber-,
+ms,memimpin,affixes,meN-,
+ms,pemimpin,affixes,peN-,
+ms,kekuatan,affixes,ke- -an,
+ms,menguatkan,affixes,meN- -kan,
+ms,ketenangan,affixes,ke- -an,
+ms,menenangkan,affixes,meN- -kan,
+ms,pertemuan,affixes,per- -an,
+ms,bertemu,affixes,ber-,
+ms,penemuan,affixes,peN- -an,
+ms,kehidupan,affixes,ke- -an,
+ms,menghidupkan,affixes,meN- -kan,
+ms,kematian,affixes,ke- -an,
+ms,mematikan,affixes,meN- -kan,
+ms,kelahiran,affixes,ke- -an,
+ms,melahirkan,affixes,meN- -kan,
+ms,kesalahan,affixes,ke- -an,
+ms,menyalahkan,affixes,meN- -kan,
+ms,kebenaran,affixes,ke- -an,
+ms,membenarkan,affixes,meN- -kan,
+ms,keamanannya,affixes,ke- -an -nya,
+ms,menulislah,affixes,meN- -lah,
+ms,ketua,affixes,ke-,
+ms,penyanyi,affixes,peN-,
+ms,menyanyi,affixes,meN-,
+ms,nyanyian,affixes,-an,
+ms,mengecat,root,cat,meN- menjadi menge- sebelum kata dasar satu suku kata.
+ms,mengecat,affixes,meN-,
+ms,pengebom,root,bom,
+ms,pengebom,affixes,peN-,
+ms,memproses,root,proses,Gugus konsonan pada kata pinjaman: p tidak luluh.
+ms,memproses,affixes,meN-,
+ms,mengkritik,root,kritik,
+ms,mengkritik,affixes,meN-,
+ms,mempunyai,root,punya,Bentuk yang diterima: p tidak luluh.
+ms,mempunyai,affixes,meN- -i,
+ms,berehat,root,rehat,ber- menjadi be- sebelum r.
+ms,berehat,affixes,ber-,
+ms,terasa,root,rasa,
+ms,terasa,affixes,ter-,
+ms,tepercaya,root,percaya,ter- menjadi te- kerana suku kata pertama berakhir dengan -er.
+ms,tepercaya,affixes,ter-,
+ms,diperkenalkan,root,kenal,
+ms,diperkenalkan,affixes,diper- -kan,
+ms,mensyukuri,root,syukur,men- sebelum sy.
+ms,mensyukuri,affixes,meN- -i,
+ms,menyapu,root,sapu,
+ms,menyapu,affixes,meN-,
+ms,beterbangan,root,terbang,
+ms,beterbangan,affixes,ber- -an,
+ms,bukunya,root,buku,
+ms,bukunya,affixes,-nya,
+ms,kanak-kanak,root,kanak,Penggandaan penuh.
+ms,kanak-kanak,reduplication,penuh,
+ms,berlari-lari,root,lari,
+ms,berlari-lari,affixes,ber-,
+ms,berlari-lari,reduplication,penuh,
+ms,sayur-sayuran,root,sayur,
+ms,sayur-sayuran,affixes,-an,
+ms,sayur-sayuran,reduplication,penuh,
+ms,lauk-pauk,root,lauk,Penggandaan berentak.
+ms,lauk-pauk,reduplication,berentak,
+en,walked,root,walk,
+en,walked,form,past/past_participle,
+en,played,root,play,
+en,played,form,past/past_participle,
+en,studied,root,study,y ditukar kepada i
+en,studied,form,past/past_participle,y ditukar kepada i
+en,stopped,root,stop,konsonan digandakan
+en,stopped,form,past/past_participle,konsonan digandakan
+en,travelled,root,travel,British: l digandakan
+en,travelled,form,past/past_participle,British: l digandakan
+en,cancelled,root,cancel,British: l digandakan
+en,cancelled,form,past/past_participle,British: l digandakan
+en,lived,root,live,
+en,lived,form,past/past_participle,
+en,carried,root,carry,
+en,carried,form,past/past_participle,
+en,planned,root,plan,
+en,planned,form,past/past_participle,
+en,writing,root,write,e senyap digugurkan
+en,writing,form,present_participle,e senyap digugurkan
+en,running,root,run,
+en,running,form,present_participle,
+en,swimming,root,swim,
+en,swimming,form,present_participle,
+en,making,root,make,
+en,making,form,present_participle,
+en,dying,root,die,ie menjadi y
+en,dying,form,present_participle,ie menjadi y
+en,seeing,root,see,
+en,seeing,form,present_participle,
+en,beginning,root,begin,tekanan pada suku akhir
+en,beginning,form,present_participle,tekanan pada suku akhir
+en,goes,root,go,
+en,goes,form,third_person,
+en,watches,root,watch,
+en,watches,form,third_person/plural,tanpa jenis kata boleh jadi kata kerja atau kata nama
+en,teaches,root,teach,
+en,teaches,form,third_person/plural,tanpa jenis kata boleh jadi kata kerja atau kata nama
+en,flies,root,fly,
+en,flies,form,third_person/plural,tanpa jenis kata boleh jadi kata kerja atau kata nama
+en,has,root,have,tidak sekata
+en,has,form,third_person,tidak sekata
+en,is,root,be,tidak sekata
+en,is,form,third_person,tidak sekata
+en,went,root,go,tidak sekata
+en,went,form,past,tidak sekata
+en,gone,root,go,tidak sekata
+en,gone,form,past_participle,tidak sekata
+en,wrote,root,write,tidak sekata
+en,wrote,form,past,tidak sekata
+en,written,root,write,tidak sekata
+en,written,form,past_participle,tidak sekata
+en,ate,root,eat,tidak sekata
+en,ate,form,past,tidak sekata
+en,eaten,root,eat,tidak sekata
+en,eaten,form,past_participle,tidak sekata
+en,taught,root,teach,tidak sekata
+en,taught,form,past/past_participle,tidak sekata
+en,bought,root,buy,tidak sekata
+en,bought,form,past/past_participle,tidak sekata
+en,thought,root,think,tidak sekata
+en,thought,form,past/past_participle,tidak sekata
+en,learnt,root,learn,British
+en,learnt,form,past/past_participle,British
+en,burnt,root,burn,British
+en,burnt,form,past/past_participle,British
+en,spoken,root,speak,tidak sekata
+en,spoken,form,past_participle,tidak sekata
+en,began,root,begin,tidak sekata
+en,began,form,past,tidak sekata
+en,begun,root,begin,tidak sekata
+en,begun,form,past_participle,tidak sekata
+en,was,root,be,tidak sekata
+en,was,form,past,tidak sekata
+en,been,root,be,tidak sekata
+en,been,form,past_participle,tidak sekata
+en,children,root,child,tidak sekata
+en,children,form,plural,tidak sekata
+en,women,root,woman,tidak sekata
+en,women,form,plural,tidak sekata
+en,people,root,person,tidak sekata
+en,people,form,plural,tidak sekata
+en,teeth,root,tooth,tidak sekata
+en,teeth,form,plural,tidak sekata
+en,mice,root,mouse,tidak sekata
+en,mice,form,plural,tidak sekata
+en,knives,root,knife,f menjadi v
+en,knives,form,plural,f menjadi v
+en,wolves,root,wolf,f menjadi v
+en,wolves,form,plural,f menjadi v
+en,potatoes,root,potato,o menjadi -oes
+en,potatoes,form,third_person/plural,o menjadi -oes; tanpa jenis kata boleh jadi kata kerja atau kata nama
+en,crises,root,crisis,tidak sekata
+en,crises,form,plural,tidak sekata
+en,better,root,good,tidak sekata
+en,better,form,comparative,tidak sekata
+en,best,root,good,tidak sekata
+en,best,form,superlative,tidak sekata
+en,worse,root,bad,tidak sekata
+en,worse,form,comparative,tidak sekata
+en,worst,root,bad,tidak sekata
+en,worst,form,superlative,tidak sekata
+en,biggest,root,big,konsonan digandakan
+en,biggest,form,superlative,konsonan digandakan
+en,happiest,root,happy,y ditukar kepada i
+en,happiest,form,superlative,y ditukar kepada i
+en,largest,root,large,
+en,largest,form,superlative,
+en,happily,root,happy,-ly
+en,happily,form,derived,-ly
+en,kindness,root,kind,-ness
+en,kindness,form,derived,-ness
+en,payment,root,pay,-ment
+en,payment,form,derived,-ment

@@ -16,6 +16,7 @@ import (
 	"app/handlers/community"
 	"app/handlers/home"
 	"app/handlers/pages"
+	"app/handlers/sentences"
 	"app/handlers/shareimages"
 	"app/handlers/sitemaps"
 	"app/handlers/words"
@@ -48,6 +49,8 @@ func Web(route *routing.Router, _ *config.Config) {
 		Title:       "Free dictionary API",
 		Description: "A free, key-less JSON API for the MyKamus Arabic–Malay–English dictionary: search, suggestions, translation and spell-check.",
 	})
+	public.Get("/nahwu", sentences.Index)
+	public.Get("/nahwu/{id}", sentences.Show)
 	public.Get("/sitemap.xml", sitemaps.Index)
 	public.Get("/sitemap/{page}", sitemaps.Show)
 	public.Get("/og", shareimages.Site)
@@ -141,4 +144,9 @@ func staff(route *routing.Router) {
 	signedIn.Post("/senses/{id}/merge", admin.MergeSense)
 	signedIn.Get("/reports", admin.Reports)
 	signedIn.Post("/reports/{id}/resolve", admin.ResolveReport)
+	signedIn.Get("/grammar", admin.Grammar)
+	signedIn.Post("/grammar", admin.AddSentence)
+	signedIn.Get("/grammar/{id}", admin.GrammarSentence)
+	signedIn.Post("/grammar/{id}/irab", admin.SaveSentenceIrab)
+	signedIn.Post("/grammar/{id}/review", admin.ReviewSentence)
 }

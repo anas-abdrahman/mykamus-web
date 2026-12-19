@@ -26,6 +26,9 @@ var All = []db.Migration{
 	{Name: "2026_12_14_000014_create_progress_tables", Run: createProgressTables},
 	{Name: "2026_12_19_000001_add_day_checks_to_study_records_table", Run: addDayChecksToStudyRecordsTable},
 	{Name: "2026_12_19_000002_add_resolved_check_to_reports_table", Run: addResolvedCheckToReportsTable},
+	{Name: "2026_12_19_000003_add_transitivity_to_entries_table", Run: addTransitivityToEntriesTable},
+	{Name: "2026_12_19_000004_set_search_path_of_database", Run: setSearchPathOfDatabase},
+	{Name: "2026_12_19_000005_create_grammar_tables", Run: createGrammarTables},
 }
 
 // The Postgres schemas the tables live in, one for each part of the system.
@@ -44,6 +47,7 @@ const (
 	schemaLearning    = "learning"
 	schemaCommunity   = "community"
 	schemaProgress    = "progress"
+	schemaGrammar     = "grammar"
 )
 
 func createSchema(ctx context.Context, name string) error {

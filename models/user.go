@@ -83,6 +83,13 @@ func EditDictionary() auth.Ability[User] {
 	}
 }
 
+// ReviewGrammar allows adding the sentences of nahwu, correcting their i'rab and approving it.
+func ReviewGrammar() auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.CanEdit())
+	}
+}
+
 // ReviewDictionary allows confirming that a correction was checked.
 func ReviewDictionary() auth.Ability[User] {
 	return func(_ context.Context, user *User) error {

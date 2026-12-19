@@ -61,3 +61,10 @@ const (
 
 // Sessions is the framework's table of signed-in browsers.
 const Sessions = "sessions"
+
+// Grammar: the sentences of nahwu, the i'rab of their words, and the teachers' reviews.
+const (
+	Sentences     = "grammar.sentences"
+	SentenceWords = "grammar.sentence_words"
+	IrabReviews   = "grammar.irab_reviews"
+)

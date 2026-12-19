@@ -216,7 +216,7 @@ func WordForms(r *web.Request) *web.Response {
 	if query == "" || utf8.RuneCountInString(query) > 40 {
 		return failure(http.StatusUnprocessableEntity, "Write one Arabic word of at most 40 letters in query.")
 	}
-	index := services.From(r).WordForms.Index(s.words, func() []wordforms.Entry { return words.FormEntries(s.words) })
+	index := services.From(r).WordForms.Index(s.words, s.words.FormEntries)
 	type result struct {
 		wordforms.Match
 		Word word `json:"word"`

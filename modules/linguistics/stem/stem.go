@@ -1,7 +1,10 @@
-// Package stem finds the word a Malay or English word is built on, so a search for one finds the others: keamanan,
-// pengamanan and mengamankan are all aman; books and writing are book and write. It takes the affixes off step by step,
-// and keeps a root only when the dictionary's own meanings use it as a word, often enough beside the word it came
-// from: menteri is not teri. No list of roots is needed, and every answer can be checked in the meanings.
+// Package stem finds the word another word is built on, so a search for one finds the others: keamanan, pengamanan
+// and mengamankan are all aman; books and writing are book and write. It takes the affixes off step by step, and keeps
+// a root only when the dictionary's own meanings use it as a word, often enough beside the word it came from: menteri
+// is not teri. No list of roots is needed, and every answer can be checked in the meanings.
+//
+// The method is the same for every language; what a language's affixes are and how they go together is its Rules,
+// written by the morphology of that language (packages malay/morphology and english/morphology).
 package stem
 
 import (
@@ -9,15 +12,15 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"app/models"
+	"app/modules/linguistics/engine"
 )
 
 // Stemmer finds roots in one language, from the words its meanings use and how often.
 type Stemmer struct {
-	counts   map[string]int
-	prefixes []prefix
-	suffixes [][]suffix
-	// oneStep says a word has one affix taken off at most, as in English (meanings is meaning, not mean).
-	oneStep bool
+	counts map[string]int
+	rules  Rules
 	// families is, for each root, how many words are built on it that are not built on one another: merampas and
 	// perampas for rampas (perampasan is perampas with -an), menteri alone for teri.
 	families map[string]int
@@ -29,18 +32,42 @@ type Stemmer struct {
 	roots map[string]string
 }
 
-// prefix is a prefix and the letters it may have swallowed from the root: meN- swallows the k of kenal (mengenal),
-// the p of pukul (memukul), the t of tulis (menulis) and the s of sapu (menyapu).
-type prefix struct {
-	text     string
-	swallows []string
+// Rules are the affixes of one language and how they go together.
+type Rules struct {
+	// Language is the language whose affixes these are.
+	Language models.Language
+	// Prefixes are taken off the front of a word, the longer first.
+	Prefixes []Prefix
+	// Suffixes are groups taken off the end, the outermost group first; one suffix of each group at most.
+	Suffixes [][]Suffix
+	// OneStep says a word has one affix taken off at most, as in English (meanings is meaning, not mean).
+	OneStep bool
+	// WeakPrefixes are often part of a word rather than a prefix (Malay perang, kepala, teman).
+	WeakPrefixes map[string]bool
+	// Fits says whether a root may follow a prefix (Malay menulis is men-tulis, never men-sulis); nil lets any.
+	Fits func(prefix, root string) bool
+	// Joins says whether a prefix and a derivational suffix go together on one word; nil lets any.
+	Joins func(outer, suffix string) bool
+	// Swallows says whether a prefix may swallow the first letter of its root, so that a root found after it was not
+	// written plainly in the word (Malay meN- and peN-); nil means none does.
+	Swallows func(prefix string) bool
+	// Clashes says whether a root found may instead be a shorter one, a letter of it belonging to the affix: Malay
+	// mengubah may be meng-ubah or meng-kubah, and mengatakan meng-kata-kan or meng-katak-an. nil means never.
+	Clashes func(longer, shorter string) bool
 }
 
-// suffix is a suffix and what it replaces at the end of the root (the y of study in studies). A derivational suffix
-// (-kan, -an, -i) goes only with some prefixes.
-type suffix struct {
-	text, restores string
-	derivational   bool
+// Prefix is a prefix and the letters it may have swallowed from the root: Malay meN- swallows the k of kenal
+// (mengenal), the p of pukul (memukul), the t of tulis (menulis) and the s of sapu (menyapu).
+type Prefix struct {
+	Text     string
+	Swallows []string
+}
+
+// Suffix is a suffix and what it replaces at the end of the root (the y of study in studies). A derivational suffix
+// (Malay -kan, -an, -i) goes only with some prefixes.
+type Suffix struct {
+	Text, Restores string
+	Derivational   bool
 }
 
 // candidate is what a word may be built on, and how: the outermost prefix taken off, the derivational suffix, and
@@ -51,27 +78,6 @@ type candidate struct {
 	// weak says a prefix of the chain is often part of a word rather than a prefix (pe-, ke-, te-, se-, ter-…).
 	weak bool
 }
-
-// Malay prefixes, the longer first, and suffixes in the order they are written after the root: the derivational
-// (-kan, -an, -i), the possessive (-nya, -ku, -mu) and the particles (-lah, -kah, -pun), taken off from the outside.
-var (
-	malayPrefixes = []prefix{
-		{"memper", nil}, {"diper", nil}, {"meny", []string{"s"}}, {"peny", []string{"s"}}, {"menge", nil},
-		{"penge", nil}, {"meng", []string{"k", ""}}, {"peng", []string{"k", ""}}, {"mem", []string{"p", ""}},
-		{"pem", []string{"p", ""}}, {"men", []string{"t", ""}}, {"pen", []string{"t", ""}}, {"me", nil}, {"pe", nil},
-		{"ber", nil}, {"be", nil}, {"bel", nil}, {"pel", nil}, {"ter", nil}, {"te", nil}, {"per", nil}, {"di", nil},
-		{"ke", nil}, {"se", nil},
-	}
-	malaySuffixes = [][]suffix{
-		{{"lah", "", false}, {"kah", "", false}, {"pun", "", false}},
-		{{"nya", "", false}, {"ku", "", false}, {"mu", "", false}},
-		{{"kan", "", true}, {"an", "", true}, {"i", "", true}},
-	}
-	englishSuffixes = [][]suffix{
-		{{"ies", "y", false}, {"es", "", false}, {"s", "", false}, {"ing", "", false}, {"ing", "e", false},
-			{"ed", "", false}, {"ed", "e", false}, {"ly", "", false}, {"ness", "", false}, {"ment", "", false}},
-	}
-)
 
 // The rules a root must meet.
 const (
@@ -88,23 +94,18 @@ const (
 	shortestRest = 3
 	// rootShare is how often, at least, a root is used beside the word it came from: menteri is used far more than teri.
 	rootShare = 0.1
-	// onlyStep is the one step an English word gets.
+	// onlyStep is the one step a word gets when its language takes one affix off at most.
 	onlyStep = 1
-	// mostSteps is how many times a Malay word is stemmed again from the root found (memper-…-kan may hold more than one
-	// affix to take off in turn).
+	// mostSteps is how many times a word is stemmed again from the root found (Malay memper-…-kan may hold more than
+	// one affix to take off in turn).
 	mostSteps = 4
 	// mostPrefixes is how many prefixes are taken off at most (memper-, ke-ber-…-an).
 	mostPrefixes = 2
 )
 
-// Malay is a stemmer for Malay, from how often each word is used.
-func Malay(counts map[string]int) *Stemmer {
-	return &Stemmer{counts: counts, prefixes: malayPrefixes, suffixes: malaySuffixes}
-}
-
-// English is a stemmer for English, from how often each word is used.
-func English(counts map[string]int) *Stemmer {
-	return &Stemmer{counts: counts, suffixes: englishSuffixes, oneStep: true}
+// New is a stemmer for the language whose rules are given, from how often each of its words is used.
+func New(rules Rules, counts map[string]int) *Stemmer {
+	return &Stemmer{counts: counts, rules: rules}
 }
 
 // Prepare stems every word the stemmer knows, once, so Stem answers them at once and the stemmer can be shared.
@@ -127,10 +128,32 @@ func (stemmer *Stemmer) Stem(word string) string {
 	return stemmer.find(word)
 }
 
+// Count is how often the dictionary's meanings use a word, in lower case.
+func (stemmer *Stemmer) Count(word string) int { return stemmer.counts[strings.ToLower(word)] }
+
+// Language is the language the stemmer reads.
+func (stemmer *Stemmer) Language() models.Language { return stemmer.rules.Language }
+
+// Name says the stemmer is the morphology engine of its language: it reads how each word is built.
+func (stemmer *Stemmer) Name() engine.Name { return engine.Morphology }
+
+// Analyze reads the root of each word of the text. A root is taken only where the dictionary's meanings show it, so it
+// is likely, never certain; a word with no root found is its own root.
+func (stemmer *Stemmer) Analyze(text string) engine.Result {
+	result := engine.Result{Language: stemmer.Language(), Engine: stemmer.Name(), Text: text,
+		Readings: []engine.Reading{}, Findings: []engine.Finding{}}
+	for _, span := range engine.Words(text) {
+		word := engine.TextOf(text, span)
+		result.Readings = append(result.Readings, engine.Reading{Span: span, Text: word,
+			Features: map[engine.Feature]string{engine.FeatureRoot: stemmer.Stem(word)}, Confidence: engine.Likely})
+	}
+	return result
+}
+
 // find takes off the affixes, keeping the longest root the meanings use, and goes on from it until none is left.
 func (stemmer *Stemmer) find(word string) string {
 	steps := mostSteps
-	if stemmer.oneStep {
+	if stemmer.rules.OneStep {
 		steps = onlyStep
 	}
 	for range steps {
@@ -199,8 +222,12 @@ func (stemmer *Stemmer) longestRoot(word string) (string, bool) {
 		}
 		return stemmer.counts[first] > stemmer.counts[second]
 	}
+	// The roots are weighed in the order of their letters, so that two roots alike in every way give the same answer
+	// each time: a map has no order of its own.
+	ordered := slices.Sorted(maps.Keys(valid))
 	best := ""
-	for text, possible := range valid {
+	for _, text := range ordered {
+		possible := valid[text]
 		switch {
 		case best == "", len(text) > len(best):
 			best = text
@@ -213,25 +240,25 @@ func (stemmer *Stemmer) longestRoot(word string) (string, bool) {
 	}
 	// A root that is a prefix or a suffix and a shorter root is that root, when its family is the larger:
 	// mempersatukan is memper-satu-kan, not mem-persatu-kan; dicintai is di-cinta-i, not di-cintai.
-	for text := range valid {
-		for _, affix := range stemmer.prefixes {
-			if best == affix.text+text && stemmer.established(text) && heavier(text, best) {
+	for _, text := range ordered {
+		for _, affix := range stemmer.rules.Prefixes {
+			if best == affix.Text+text && stemmer.established(text) && heavier(text, best) {
 				best = text
 			}
 		}
-		for _, group := range stemmer.suffixes {
+		for _, group := range stemmer.rules.Suffixes {
 			for _, affix := range group {
-				if affix.derivational && best == text+affix.text && heavier(text, best) {
+				if affix.Derivational && best == text+affix.Text && heavier(text, best) {
 					best = text
 				}
 			}
 		}
 	}
-	for _, shorter := range []string{best[1:], best[:len(best)-1]} {
-		clash := strings.ContainsRune("kptsrl", rune(best[0])) && shorter == best[1:] ||
-			strings.HasSuffix(best, "k") && shorter == best[:len(best)-1]
-		if _, ok := valid[shorter]; ok && clash && heavier(shorter, best) {
-			best = shorter
+	if stemmer.rules.Clashes != nil {
+		for _, shorter := range []string{best[1:], best[:len(best)-1]} {
+			if _, found := valid[shorter]; found && stemmer.rules.Clashes(best, shorter) && heavier(shorter, best) {
+				best = shorter
+			}
 		}
 	}
 	return best, true
@@ -250,18 +277,14 @@ const fewestUses = 2
 // usedOften is how often a root of shortestUsedRoot letters is used as a word to be taken (tua).
 const usedOften = 20
 
-// productive says whether a candidate was made with an affix that makes words freely (meN-, di-, ber-, ter-, peN-, or a
-// suffix): such words show their root. Other prefixes alone are often part of a word (perang, kepala, teman, sepatu).
+// productive says whether a candidate was made with an affix that makes words freely (Malay meN-, di-, ber-, ter-,
+// peN-, or a suffix): such words show their root. A weak prefix alone is often part of a word (perang, kepala).
 func productive(possible candidate) bool {
 	if possible.weak {
 		return false
 	}
 	return possible.outer != "" || possible.suffix != ""
 }
-
-// weakPrefixes are often part of a word rather than a prefix: perang, kepala, teman, sepatu, terang.
-var weakPrefixes = map[string]bool{"pe": true, "pel": true, "per": true, "ke": true, "te": true, "se": true,
-	"bel": true, "ter": true, "be": true}
 
 // countFamilies counts, for each root, the words built on it with a productive affix that are not built on one
 // another. A root the meanings never use alone is counted too: its words are what show it.
@@ -282,7 +305,7 @@ func (stemmer *Stemmer) countFamilies() (map[string]int, map[string]int, map[str
 					shapes[possible.text] = map[string]bool{}
 				}
 				shapes[possible.text][possible.outer+"/"+possible.suffix] = true
-				if !possible.restored && !strings.HasPrefix(possible.outer, "me") && !strings.HasPrefix(possible.outer, "pe") {
+				if !possible.restored && !stemmer.swallows(possible.outer) {
 					plain[possible.text] = true
 				}
 			}
@@ -306,19 +329,19 @@ func (stemmer *Stemmer) countFamilies() (map[string]int, map[string]int, map[str
 	return families, patterns, plain
 }
 
-// candidates are what a word may be built on: each way of taking off its suffixes, then its prefixes, where Malay
-// allows the prefix and the suffix together.
+// candidates are what a word may be built on: each way of taking off its suffixes, then its prefixes, where the
+// language puts the prefix and the suffix together.
 func (stemmer *Stemmer) candidates(word string) []candidate {
 	bases := []candidate{{text: word}}
-	for _, group := range stemmer.suffixes {
+	for _, group := range stemmer.rules.Suffixes {
 		next := append([]candidate{}, bases...)
 		for _, base := range bases {
 			for _, affix := range group {
-				if rest, found := strings.CutSuffix(base.text, affix.text); found && len(rest) >= shortestRest {
+				if rest, found := strings.CutSuffix(base.text, affix.Text); found && len(rest) >= shortestRest {
 					taken := base
-					taken.text = rest + affix.restores
-					if affix.derivational {
-						taken.suffix = affix.text
+					taken.text = rest + affix.Restores
+					if affix.Derivational {
+						taken.suffix = affix.Text
 					}
 					next = append(next, taken)
 				}
@@ -329,7 +352,7 @@ func (stemmer *Stemmer) candidates(word string) []candidate {
 	all := []candidate{}
 	for _, base := range bases {
 		for _, possible := range stemmer.withoutPrefixes(base, mostPrefixes) {
-			if allowed(possible.outer, possible.suffix) {
+			if stemmer.rules.Joins == nil || stemmer.rules.Joins(possible.outer, possible.suffix) {
 				all = append(all, possible)
 			}
 		}
@@ -343,72 +366,33 @@ func (stemmer *Stemmer) withoutPrefixes(word candidate, depth int) []candidate {
 	if depth == 0 {
 		return found
 	}
-	for _, affix := range stemmer.prefixes {
-		rest, isPrefix := strings.CutPrefix(word.text, affix.text)
+	for _, affix := range stemmer.rules.Prefixes {
+		rest, isPrefix := strings.CutPrefix(word.text, affix.Text)
 		if !isPrefix || len(rest) < shortestRest {
 			continue
 		}
-		swallowed := affix.swallows
+		swallowed := affix.Swallows
 		if len(swallowed) == 0 {
 			swallowed = []string{""}
 		}
 		for _, letter := range swallowed {
-			if !fitsNasal(affix.text, letter+rest) {
+			if stemmer.rules.Fits != nil && !stemmer.rules.Fits(affix.Text, letter+rest) {
 				continue
 			}
 			next := word
 			next.text = letter + rest
 			if next.outer == "" {
-				next.outer = affix.text
+				next.outer = affix.Text
 			}
 			next.restored = next.restored || letter != ""
-			next.weak = next.weak || weakPrefixes[affix.text]
+			next.weak = next.weak || stemmer.rules.WeakPrefixes[affix.Text]
 			found = append(found, stemmer.withoutPrefixes(next, depth-1)...)
 		}
 	}
 	return found
 }
 
-// nasalOpenings are the letters a root starts with after each form of meN- and peN-: mem- before b, p, f and v
-// (membaca, memukul); men- before d, t, c, j, z and sy (mendidik, menulis); meng- before g, h, k and the vowels
-// (menggubah, mengubah, mengenal); meny- before s (menyapu); me- before l, m, n, r, w and y (melihat, menanti). Plain
-// pe- also makes the doer of a ber- verb, before any letter (pekerja of bekerja), so it is not held to these.
-var nasalOpenings = map[string]string{
-	"mem": "bpfv", "pem": "bpfv", "men": "dtcjzs", "pen": "dtcjzs", "meng": "ghkaeiou", "peng": "ghkaeiou",
-	"meny": "s", "peny": "s", "me": "lmnrwy",
-}
-
-// fitsNasal says whether a root may follow a form of meN- and peN-; other prefixes take any root.
-func fitsNasal(prefix, root string) bool {
-	openings, nasal := nasalOpenings[prefix]
-	if !nasal || root == "" {
-		return true
-	}
-	if (prefix == "men" || prefix == "pen") && root[0] == 's' {
-		return strings.HasPrefix(root, "sy")
-	}
-	return strings.ContainsRune(openings, rune(root[0]))
-}
-
-// allowed says whether Malay puts a prefix and a derivational suffix together. meN-, di- and ter- make verbs and take
-// -kan or -i, never -an (mengatakan is meN-kata-kan); peN- and ke- make nouns and take -an, never -kan or -i (pelangi is
-// no pe-…-i); -i needs a prefix (abadi, morfologi are words); per- goes with a suffix or after another prefix (perdana and perang are words), and se- with none.
-func allowed(outer, suffix string) bool {
-	switch {
-	case outer == "" && suffix == "i":
-		return false
-	case outer == "" || suffix == "" && outer != "per" && outer != "se":
-		return true
-	case strings.HasPrefix(outer, "me"), outer == "di", outer == "ter", outer == "te", outer == "diper":
-		return suffix != "an"
-	case strings.HasPrefix(outer, "pe") && outer != "per", outer == "ke":
-		return suffix == "an"
-	case outer == "per":
-		return suffix != ""
-	case outer == "ber", outer == "be", outer == "bel":
-		return suffix != "i"
-	case outer == "se":
-		return suffix == ""
-	}
-	return true
+// swallows says whether a prefix may swallow the first letter of its root.
+func (stemmer *Stemmer) swallows(prefix string) bool {
+	return stemmer.rules.Swallows != nil && stemmer.rules.Swallows(prefix)
 }

@@ -31,6 +31,10 @@ func TestTheDatabaseRefusesBrokenRows(t *testing.T) {
 			_, err := entry.Update(ctx, db.Values{"main_entry_id": 1, "sense_position": 2})
 			return err
 		},
+		"entries_transitivity_check": func(ctx context.Context) error {
+			_, err := entry.Update(ctx, db.Values{"transitivity": "sometimes"})
+			return err
+		},
 		"users_email_check": func(ctx context.Context) error {
 			return db.Table(tables.Users).Insert(ctx, db.Values{
 				"name": "Mixed Case", "email": "Mixed@Example.com", "password": "unusable",
@@ -50,6 +54,22 @@ func TestTheDatabaseRefusesBrokenRows(t *testing.T) {
 		},
 		"study_records_counted_day_check": func(ctx context.Context) error {
 			return db.Table(tables.StudyRecords).Insert(ctx, studyRecord(owner, db.Values{"counted_day": models.NeverCounted - 1}))
+		},
+		"sentences_level_check": func(ctx context.Context) error {
+			return db.Table(tables.Sentences).Insert(ctx, sentence(owner, db.Values{"level": models.LastGrammarLevel + 1}))
+		},
+		"sentences_source_check": func(ctx context.Context) error {
+			return db.Table(tables.Sentences).Insert(ctx, sentence(owner, db.Values{"source": "rumour"}))
+		},
+		"sentence_words_role_check": func(ctx context.Context) error {
+			id, err := db.Table(tables.Sentences).InsertGetID(ctx, sentence(owner, nil))
+			if err != nil {
+				return err
+			}
+			return db.Table(tables.SentenceWords).Insert(ctx, db.Values{
+				"sentence_id": id, "position": 1, "text": "زَيْدٌ", "word_type": models.WordIsm, "role": "hero",
+				"origin": models.OriginPerson,
+			})
 		},
 		"reports_resolved_check": func(ctx context.Context) error {
 			return db.Table(tables.Reports).Insert(ctx, db.Values{
@@ -72,4 +92,15 @@ func studyRecord(owner models.User, changes db.Values) db.Values {
 	}
 	maps.Copy(record, changes)
 	return record
+}
+
+// sentence is a valid sentence of nahwu, with the given columns changed.
+func sentence(author models.User, changes db.Values) db.Values {
+	row := db.Values{
+		"text": "زَيْدٌ قَائِمٌ", "text_plain": "زيد قائم", "translation_ms": "Zaid berdiri",
+		"level": models.FirstGrammarLevel, "source": models.SourceTeacher, "origin": models.OriginPerson,
+		"created_by": author.ID,
+	}
+	maps.Copy(row, changes)
+	return row
 }

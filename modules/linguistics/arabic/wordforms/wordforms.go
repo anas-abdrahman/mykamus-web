@@ -39,6 +39,9 @@ var kindNames = []string{
 	"ism maf'ul", "masdar", "ism makan / zaman", "masdar mimi",
 }
 
+// KindName is how a Match names a kind of form, one of Past to MimiMasdar.
+func KindName(kind int) string { return kindNames[kind] }
+
 // Match is a verb that has the word among its forms.
 type Match struct {
 	EntryID int64  `json:"entry_id"`
