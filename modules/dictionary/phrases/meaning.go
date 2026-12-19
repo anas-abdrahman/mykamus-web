@@ -1,0 +1,97 @@
+package phrases
+
+import (
+	"strings"
+	"unicode"
+
+	"app/modules/dictionary/meaningwords"
+)
+
+// Several entries may be spelt alike and mean different things: صَرْف is "pemecatan", "morfologi" and "peredaran zaman",
+// each an entry of its own. A phrase is built on one of them only, so the spelling alone cannot say which: the meanings
+// do. A phrase links to the entries whose meaning shares a word with its own (عِلْمُ الصَّرْف, "morfologi", is the
+// صَرْف of morphology). When no meaning is shared the phrase is in a sense the dictionary does not give (صَرْف أَجْنَبِيّ,
+// "penukaran valuta asing"), and it is not shown under any of them.
+
+// A word of meanings in more entries than this share of them, and than fewestCommonMeaning, says nothing of a sense:
+// "orang", "sesuatu", "keadaan".
+const (
+	mostCommonMeaning   = 0.01
+	fewestCommonMeaning = 100
+)
+
+// notMeaningWords are words of a meaning that say nothing of it: the ones every rule shares, and these.
+var notMeaningWords = meaningwords.StopWords(
+	// Malay
+	"tdk", "lain", "lebih", "sangat", "amat", "juga", "suatu", "satu", "para", "bagi", "secara", "jadi", "menjadi",
+	"buat", "membuat",
+	// English
+	"into", "out", "up", "not", "his", "her", "its", "their", "very", "make",
+)
+
+// meaningWords are the words of a meaning, each with the stems it may come from, so "penukaran" meets "tukar" and
+// "clauses" meets "clause".
+func meaningWords(meaning string) map[string]bool {
+	stems := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(meaning), func(character rune) bool {
+		return !unicode.IsLetter(character)
+	}) {
+		if len([]rune(word)) < 3 || notMeaningWords[word] {
+			continue
+		}
+		for _, stem := range stemsOf(word) {
+			stems[stem] = true
+		}
+	}
+	return stems
+}
+
+// malayPrefixes are taken off a Malay word, with the first letter a nasal prefix swallowed (penukaran from tukar,
+// pemecatan from pecat, pengiraan from kira, penyusunan from susun).
+var malayPrefixes = []struct {
+	prefix   string
+	swallows []string
+}{
+	{"memper", nil}, {"diper", nil},
+	{"meny", []string{"s"}}, {"peny", []string{"s"}},
+	{"meng", []string{"k", ""}}, {"peng", []string{"k", ""}},
+	{"mem", []string{"p", ""}}, {"pem", []string{"p", ""}},
+	{"men", []string{"t", ""}}, {"pen", []string{"t", ""}},
+	{"per", nil}, {"ber", nil}, {"ter", nil}, {"me", nil}, {"pe", nil}, {"di", nil}, {"ke", nil}, {"se", nil},
+}
+
+// stemsOf are the word and what it may be built on, by taking off at most one prefix and one suffix.
+func stemsOf(word string) []string {
+	bases := []string{word}
+	for _, malay := range malayPrefixes {
+		rest, found := strings.CutPrefix(word, malay.prefix)
+		if !found {
+			continue
+		}
+		if len(malay.swallows) == 0 {
+			bases = append(bases, rest)
+		}
+		for _, letter := range malay.swallows {
+			bases = append(bases, letter+rest)
+		}
+	}
+	stems := []string{word}
+	for _, base := range bases {
+		if base != word && len([]rune(base)) >= meaningwords.ShortestStem {
+			stems = append(stems, base)
+		}
+		stems = append(stems, meaningwords.SuffixStems(base)...)
+	}
+	return stems
+}
+
+// sharedMeaning is how many words two meanings share, the common ones aside.
+func (linker *Linker) sharedMeaning(first, second map[string]bool) int {
+	shared := 0
+	for stem := range first {
+		if second[stem] && !linker.commonMeaning[stem] {
+			shared++
+		}
+	}
+	return shared
+}

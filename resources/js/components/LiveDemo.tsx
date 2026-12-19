@@ -4,9 +4,9 @@ import CodeBlock from './CodeBlock';
 import { type Lang } from '../lib/types';
 
 const choices: [Lang, string, string][] = [
-    ['ms', 'Melayu', 'kitab'],
+    ['ms', 'Malay', 'kitab'],
     ['en', 'English', 'book'],
-    ['ar', 'Arab', 'كتاب'],
+    ['ar', 'Arabic', 'كتاب'],
 ];
 
 /** Type a word, see the API's real answer: the first thing a developer should feel. */

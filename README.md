@@ -1,98 +1,72 @@
 # MyKamus Web
 
-An Arabic · Malay · English dictionary on the web, with more than 79,000 entries and a **free public API**.
-It is the web companion of the MyKamus Android app.
+Arabic · Malay · English dictionary: <https://mykamus.mynasmah.com>. Website, free JSON API and an admin where
+corrections are written, reviewed and published.
 
-![Search](docs/images/web-search.png)
+Built with [Laravel for Go](https://laravel.com/go), PostgreSQL, React 19, Inertia and Tailwind.
 
-## Features
+## Run it on your machine
 
-- Search in Arabic, Malay or English, with suggestions as you type and "Did you mean" for misspellings
-- Result count, paging, favourites and history
-- Entry pages with their own URL, plus a sitemap for search engines
-- Light theme, a splash screen and smooth transitions, matching the mobile app
-- Server-side rendering, so search engines see every word page as real HTML
-- Installable as an app (PWA), and words you have opened still work offline
-- A share picture for every word (`/og/{slug}`), drawn on demand, for WhatsApp, Telegram, X and Facebook
-- Keyboard: `/` focuses the search box, `Esc` clears it
-- **Free public API** (`/api/v1`) with an OpenAPI 3.1 spec and live documentation at `/developers`
+You need Go 1.27+, Node 22+ and PostgreSQL.
 
-![API documentation](docs/images/web-api-docs.png)
-
-## Built with
-
-[Laravel for Rust](https://laravel.com/rust/docs) · Inertia v3 · React 19 · TypeScript · Vite · SQLite (the dictionary is loaded in memory)
-
-## Run it locally
-
-You need Rust and Node.js.
-
-```bash
-cp .env.example .env
+```sh
+cp .env.example .env          # then set DATABASE_URL, APP_URL and SEED_ADMIN_PASSWORD
+go run . key:generate
 npm install
-cargo run -- key:generate   # if APP_KEY is empty
-cargo run -- migrate
-npm run dev                 # server, queue worker and Vite together
+go run . migrate:fresh --seed # about half a minute
+npm run dev                   # or the Dev button in EnvKit
 ```
 
-Then open the address printed by the server (`SERVER_PORT` in `.env`).
+`migrate:fresh --seed` builds the whole database from the project: the migrations, then the seeders in
+`database/seeders`: the first admin (from the `SEED_ADMIN_*` settings), then the dictionary from
+`database/data/dictionary.jsonl.gz` (already corrected) with its phrases and senses. Sign in at `/admin` with the
+admin's email and password; more staff with `go run . admin:create`. Later corrections are made on the admin pages,
+which keep their history.
 
-Useful commands:
+The server starts with `migrate --force --seed` (`docker-start.sh`). Each seeder leaves alone a database that has what
+it adds, so a new database is filled on its first deployment and nothing changes after that.
 
-```bash
-cargo test            # API and page tests
-npm run check         # format + lint
-npm run types:check   # TypeScript
-npm run build         # production assets
+## Database
+
+PostgreSQL, one schema for each domain (`lexicon`, `translation`, `morphology`, `learning`, `assistant` and so on).
+The migrations are in `database/migrations`, one file for each schema with all its tables, written with the schema
+builder. A change is a new migration (`go run . make:migration`), never an edit of one that has run. Each connection
+sets its `search_path` to every schema (`configure` in `bootstrap/app.go`).
+
+Queries are written with the query builder (`db.Table`, `model.Query`) in the module that owns the tables:
+`modules/dictionary` for the entries, `modules/dictionary/editorial` for revisions, reports and AI suggestions, and
+`modules/community` for accounts, roles and moderation. An account has one role (`admin`, `moderator` or `learner`);
+`access.role_permissions` says what each may do.
+
+## AI suggestions (optional)
+
+With `ANTHROPIC_API_KEY` set, staff get a "Minta cadangan AI" button on the entry page that asks Claude for meanings,
+word type, root, plural and examples. Each use is billed to that key, at most 200 a day. A suggestion is only shown
+and recorded in `assistant.suggestions`; a person copies what is right into a draft. Without the key the button is hidden.
+
+## Community API (off by default)
+
+`COMMUNITY_ENABLED=true` opens `/api/v1/community`: accounts and bearer tokens (`POST /accounts`, `POST /tokens`),
+questions, answers, comments, articles, votes, bookmarks, groups, follows, notifications, reports and moderation,
+sources, verification, proposals and reference knowledge. `routes/api.go` lists every address. There are no screens
+for it yet.
+
+The rules that must not break:
+
+- What a viewer may read is one function in the database, `community.can_view`; lists and single reads use it.
+- Members' and AI texts are `community` content. Only a proposal another editor accepted becomes `reference`.
+- Published texts, reports and the audit log are never erased; the author deletes, a moderator removes.
+- Deleting an account (`DELETE /account`) empties the personal data and keeps what others rely on, unsigned.
+
+## Checks
+
+```sh
+go test ./...
+npm run check && npm run types:check
 ```
 
-## The API
+## Deploy
 
-Base URL: `https://<your-host>/api/v1`. No key, no sign-up, CORS open, 120 requests per minute per IP.
-
-| Endpoint | What it does |
-| --- | --- |
-| `GET /search` | Search entries (paged with `next_offset`) |
-| `GET /words/{id}` | One entry |
-| `GET /words?ids=1,2,3` | Several entries at once |
-| `GET /suggest` | Autocomplete |
-| `GET /translate` | Translate a word between the three languages |
-| `GET /spellcheck` | Suggest corrections |
-| `GET /random` | A random entry |
-| `GET /stats` | Dictionary facts |
-| `GET /openapi.json` | The machine-readable spec |
-
-```bash
-curl "https://<your-host>/api/v1/search?query=kitab&language=ms&limit=2"
-```
-
-The full guide, with a live "try it" for every endpoint, is at `/developers`.
-
-## Deploying
-
-```bash
-npm run build:ssr                 # browser assets and the server-rendering bundle
-cargo build --release
-cargo run --release -- migrate    # needed once: the rate limiter uses the database cache
-node bootstrap/ssr/app.js         # keep running beside the app (port 13714)
-```
-
-Set `INERTIA_SSR=true` and `APP_URL` (used for canonical links, the sitemap and share pictures) in the production `.env`.
-If the SSR process is down the site still works: pages are then rendered in the browser.
-
-### Docker / Coolify
-
-The repository has a `Dockerfile` (it builds the assets, the Rust binary, and runs the SSR process beside it).
-In Coolify choose the **Dockerfile** build pack, port **3000**, and set these environment variables:
-
-```
-APP_KEY=...        # cargo run -- key:generate --show
-APP_URL=https://your-domain
-```
-
-`APP_URL` must be the exact domain the site is served on: requests for any other host name are rejected with 400.
-Mount a persistent volume at `/app/storage` to keep the cache across deploys.
-
-## Licence
-
-See [LICENSE.md](LICENSE.md).
+The `Dockerfile` builds everything. Set `APP_KEY` (`./mykamus key:generate --show`), `APP_URL` and `DATABASE_URL`;
+optionally `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` and `ANTHROPIC_API_KEY`. On start the container migrates and, the first time, imports
+the dictionary. Back up the PostgreSQL database: it holds the corrections.

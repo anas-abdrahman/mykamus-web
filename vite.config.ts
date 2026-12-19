@@ -6,7 +6,7 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'handlers/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
@@ -18,8 +18,7 @@ export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
             input: 'resources/js/app.tsx',
-            refresh: ['resources/views/**'],
-            // The Rust server uses HTTP by default.
+            refresh: false,
             detectTls: false,
         }),
         inertia(),
@@ -28,7 +27,6 @@ export default defineConfig({
     ]),
     server: {
         host: 'localhost',
-        // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
-        watch: { ignored: ['**/storage/**', '**/target/**'] },
+        watch: { ignored: ['**/storage/**'] },
     },
 });

@@ -1,0 +1,56 @@
+@import './fonts.css';
+@import 'tailwindcss' source(none);
+
+@source '../js/components/ui';
+@source '../js/components/admin';
+@source '../js/pages/admin';
+
+/* The colours the shadcn components use, in MyKamus blue. */
+:root {
+    --background: #f4f8fe;
+    --foreground: #092b55;
+    --card: #ffffff;
+    --card-foreground: #092b55;
+    --primary: #1265c8;
+    --primary-foreground: #ffffff;
+    --secondary: #e8f1fd;
+    --secondary-foreground: #092b55;
+    --muted: #eef4fc;
+    --muted-foreground: #4a607c;
+    --accent: #e3eefc;
+    --accent-foreground: #092b55;
+    --destructive: #c62828;
+    --border: #d9e6f6;
+    --input: #cfdff3;
+    --ring: #1265c8;
+}
+
+@theme inline {
+    --font-sans: Poppins, system-ui, sans-serif;
+    --font-arabic: Amiri, serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+    }
+}

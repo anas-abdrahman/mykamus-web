@@ -13,8 +13,8 @@ const placeholders: Record<Lang, string> = {
 };
 
 const languageTabs: [Lang, string][] = [
-    ['ar', 'Arab'],
-    ['ms', 'Melayu'],
+    ['ar', 'Arabic'],
+    ['ms', 'Malay'],
     ['en', 'English'],
 ];
 
@@ -89,7 +89,8 @@ export default function SearchCard({ query, language }: { query: string; languag
         write('history', [{ query: word, language: searchLanguage }, ...history].slice(0, 30));
 
         setSuggestions([]);
-        router.get('/', { query: word, language: searchLanguage });
+        // preserveState keeps the card on screen; without it the page is rebuilt and the card blinks.
+        router.get('/', { query: word, language: searchLanguage }, { preserveState: true });
     }
 
     function changeText(newText: string) {
@@ -122,9 +123,9 @@ export default function SearchCard({ query, language }: { query: string; languag
         const rememberedText = recallText(newLanguage);
 
         if (rememberedText) {
-            router.get('/', { query: rememberedText, language: newLanguage });
+            router.get('/', { query: rememberedText, language: newLanguage }, { preserveState: true });
         } else if (query) {
-            router.get('/', { language: newLanguage });
+            router.get('/', { language: newLanguage }, { preserveState: true });
         } else {
             setText('');
             document.getElementById('query')?.focus();

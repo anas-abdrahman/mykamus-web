@@ -18,7 +18,7 @@
             // who asked for less motion.
             (function () {
                 try {
-                    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    if (!location.pathname.startsWith('/admin') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
                         document.documentElement.classList.add('splash');
                         window.splashStartedAt = performance.now();
                     }
@@ -103,10 +103,10 @@
                 });
             })();
         </script>
-        {{ vite_react_refresh() }}
-        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
         <script defer src="/analytics.js"></script>
-        {{ inertia_head }}
+        {{viteReactRefresh}}
+        {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
+        {{.Head}}
     </head>
     <body>
         <div id="splash" aria-hidden="true">
@@ -127,6 +127,6 @@
                 <div class="sp-tagline sp-fade"><b>Arab</b><span>·</span><b>Melayu</b><span>·</span><b>English</b></div>
             </div>
         </div>
-        {{ inertia }}
+        {{.Body}}
     </body>
 </html>

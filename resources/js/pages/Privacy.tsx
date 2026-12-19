@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 import Icon from '../components/Icon';
 import { withLayout } from '../components/Layout';
@@ -13,6 +13,9 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
 }
 
 export default function Privacy() {
+    const { community, wordLists } = usePage().props as { community?: boolean; wordLists?: boolean };
+    const accounts = community || wordLists;
+
     return (
         <section className="page privacy">
             <div className="dhead">
@@ -25,16 +28,22 @@ export default function Privacy() {
             <Part title="About this policy">
                 <p>
                     This policy covers the MyKamus Android app and the MyKamus website (mykamus.mynasmah.com), made by
-                    MyNasmah (Anas Abdrahman). Last updated: 13 December 2026.
+                    MyNasmah (Anas Abdrahman). Last updated: 14 December 2026.
                 </p>
-                <p>MyKamus has no accounts. We never ask for your name, phone number or password.</p>
+                <p>
+                    {accounts
+                        ? 'You can use the dictionary without an account. We never ask for your phone number or a password.'
+                        : 'MyKamus has no accounts. We never ask for your name, phone number or password.'}
+                </p>
             </Part>
 
             <Part title="Android app">
                 <p>
-                    The dictionary is inside the app, so looking up words works offline. Your bookmarks, history and
-                    settings are kept on your device. If Android backup is turned on, they may be included in the backup
-                    of your Google account.
+                    The words you search for are sent to our server to find results, unless the dictionary is on your
+                    device: downloaded for offline use, or included with version 7.0 and earlier. The server and hosting
+                    may keep technical logs (IP address, time and page requested) for security and fault finding. Your
+                    bookmarks, history and settings are kept on your device. If Android backup is turned on, they may be
+                    included in the backup of your Google account.
                 </p>
                 <p>The app uses these Google services, which collect data:</p>
                 <ul>
@@ -61,8 +70,8 @@ export default function Privacy() {
 
             <Part title="Website">
                 <p>
-                    Your favorites, history and text size are kept in your browser only. The website sets no cookies and
-                    shows no ads.
+                    Your favorites, history and text size are kept in your browser only.{' '}
+                    {accounts ? 'Outside the account pages the' : 'The'} website sets no cookies and shows no ads.
                 </p>
                 <p>
                     The words you search for are sent to our server to find results. The server and hosting may keep
@@ -77,6 +86,31 @@ export default function Privacy() {
                     browser.
                 </p>
             </Part>
+
+            {accounts && (
+                <Part title="Accounts">
+                    <p>
+                        An account is only needed to make word lists to share, to suggest corrections and vote, or to
+                        carry your practice to another device. You sign in with Google, through Firebase Authentication.
+                        We keep your name, e-mail address and a user name made from your name, together with your
+                        suggestions, votes, word lists, reports, who you blocked and when you agreed to the terms of
+                        use.
+                    </p>
+                    <p>
+                        Others see your user name, not your e-mail address. We keep nothing about who opens or practises
+                        a word list. Signing in uses cookies on the account pages. Your practice progress is kept in
+                        your browser. Only if you are signed in and press Sync on the Save progress page do we keep a
+                        copy of it with your account: for each word, how well you know it and when you last answered it.
+                        If you choose to speak a quiz answer, your browser turns the speech into text with its own
+                        speech service (for example Google’s); we receive no recording.
+                    </p>
+                    <p>
+                        You can delete your account on the page where you signed in. Your name, e-mail address and
+                        synced practice are erased; corrections that became part of the dictionary stay, without your
+                        name.
+                    </p>
+                </Part>
+            )}
 
             <Part title="Sharing">
                 <p>

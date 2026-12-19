@@ -1,33 +1,5 @@
-@font-face {
-    font-family: Amiri;
-    src: url(/fonts/amiri_regular.ttf);
-    font-weight: 400;
-    font-display: swap;
-}
-@font-face {
-    font-family: Amiri;
-    src: url(/fonts/amiri_bold.ttf);
-    font-weight: 700;
-    font-display: swap;
-}
-@font-face {
-    font-family: Poppins;
-    src: url(/fonts/poppins_medium.ttf);
-    font-weight: 500;
-    font-display: swap;
-}
-@font-face {
-    font-family: Poppins;
-    src: url(/fonts/poppins_semibold.ttf);
-    font-weight: 600;
-    font-display: swap;
-}
-@font-face {
-    font-family: Poppins;
-    src: url(/fonts/poppins_bold.ttf);
-    font-weight: 700;
-    font-display: swap;
-}
+@import './fonts.css';
+
 :root {
     color-scheme: light;
     --ts: 1;
@@ -527,42 +499,81 @@ main {
     animation: rise 0.4s both;
     animation-delay: calc(var(--i, 0)*30ms);
 }
-.blk {
-    margin-bottom: 10px;
+/* A result card lifts a little under the pointer. "translate" is used, not "transform", which the entrance animation holds. */
+.entry {
+    transition:
+        translate 0.25s cubic-bezier(0.3, 1.3, 0.5, 1),
+        box-shadow 0.25s;
 }
-.lbl {
+@media (hover: hover) {
+    .entry:hover {
+        translate: 0 -4px;
+        box-shadow: 0 18px 36px -14px rgba(5, 42, 102, 0.45);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .entry,
+    .entry:hover {
+        transition: none;
+        translate: none;
+    }
+}
+.entry-head {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 600;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
 }
-.lbl i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--primary);
-}
-.blk p {
-    margin: 2px 0 0;
+.entry-arabic {
+    color: var(--text);
+    font:
+        400 calc(1.35rem * var(--ts)) / 1.6 Amiri,
+        serif;
     overflow-wrap: anywhere;
 }
-.blk .ms {
-    font-weight: 600;
-    font-size: calc(1rem*var(--ts));
+.entry-forms::before {
+    content: ': ';
 }
-.blk .en {
+.entry-forms {
     color: var(--primary);
-    font-weight: 500;
-    font-size: calc(1rem*var(--ts));
-}
-.blk .ar {
     font:
-        400 calc(1.5rem*var(--ts)) Amiri,
+        400 calc(1.35rem * var(--ts)) / 1.6 Amiri,
         serif;
-    line-height: 1.7;
-    color: var(--text);
+}
+.entry-meanings {
+    margin: 8px 0 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+
+    p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+.meaning-malay {
+    font-weight: 600;
+    font-size: calc(1.08rem * var(--ts));
+}
+.meaning-english {
+    margin-top: 4px !important;
+    color: var(--muted);
+    font-size: calc(0.95rem * var(--ts));
+}
+/* The other meanings of a word, named in one quiet line that leads to its page. */
+.other-meanings {
+    display: block;
+    margin: -2px 0 10px;
+    color: var(--muted);
+    font-size: 0.88rem;
+    text-decoration: none;
+
+    span {
+        color: var(--text);
+    }
+
+    &:hover span {
+        color: var(--primary);
+    }
 }
 mark {
     background: none;
@@ -581,9 +592,6 @@ mark {
     color: var(--muted);
 }
 .fav[aria-pressed='true'],
-#fav[aria-pressed='true'] {
-    color: var(--fav);
-}
 .details {
     margin-inline-start: auto;
     display: flex;
@@ -632,87 +640,6 @@ mark {
 .size button:hover {
     background: rgba(18, 101, 200, 0.08);
 }
-.hero-word {
-    animation: pop 0.6s 0.05s cubic-bezier(0.3, 1.4, 0.5, 1) both;
-    text-align: center;
-    margin: 18px 0 6px;
-    cursor: copy;
-}
-.hero-word .main {
-    font:
-        400 calc(3rem*var(--ts)) Amiri,
-        serif;
-    line-height: 1.5;
-}
-.hero-word .sub {
-    font:
-        400 calc(1.5rem*var(--ts)) Amiri,
-        serif;
-    color: var(--muted);
-}
-.round .well:nth-child(1) {
-    animation: pop 0.5s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-.round .well:nth-child(2) {
-    animation: pop 0.5s 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-.round {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    margin: 12px 0 26px;
-}
-.well {
-    transition:
-        transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
-        background 0.2s,
-        color 0.2s;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    border: 0;
-    background: var(--chip);
-    display: grid;
-    place-items: center;
-    color: var(--text);
-}
-.mean {
-    padding: 16px 18px;
-    animation: rise 0.5s 0.35s both;
-}
-.mean + .mean {
-    animation-delay: 0.45s;
-}
-.mh {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-}
-.pill {
-    background: var(--chip);
-    padding: 4px 16px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    margin-inline-end: auto;
-}
-.mean .icon {
-    color: var(--muted);
-}
-.mean .t {
-    margin: 10px 0 0;
-    color: var(--primary);
-    font-weight: 700;
-    font-size: calc(1.25rem*var(--ts));
-    overflow-wrap: anywhere;
-    cursor: copy;
-}
-.pair {
-    display: flex;
-    gap: 12px;
-    margin-top: 20px;
-    animation: rise 0.5s 0.55s both;
-}
 .soft {
     transition:
         transform 0.15s,
@@ -732,6 +659,296 @@ mark {
 .soft.wide {
     width: 100%;
     margin-top: 18px;
+}
+
+/* a word's own page */
+.word-hero {
+    position: relative;
+    overflow: hidden;
+    margin: 8px 0 18px;
+    padding: 28px 18px 18px;
+    border-radius: 30px;
+    text-align: center;
+    color: #fff;
+    background:
+        radial-gradient(120% 90% at 85% -10%, rgba(92, 200, 255, 0.55), transparent 55%),
+        radial-gradient(90% 90% at 0% 110%, rgba(120, 90, 255, 0.45), transparent 60%),
+        linear-gradient(140deg, #0a3f86, #1265c8 55%, #0d4fa3);
+    box-shadow: 0 22px 44px -18px rgba(8, 57, 130, 0.65);
+    animation: rise 0.45s both;
+}
+.word-arabic {
+    font:
+        400 calc(3.6rem * var(--ts)) / 1.6 Amiri,
+        serif;
+    cursor: copy;
+    overflow-wrap: anywhere;
+    text-shadow: 0 6px 24px rgba(0, 20, 60, 0.35);
+    animation: pop 0.6s 0.05s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 0 0;
+}
+.facts div {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 0.85rem;
+}
+.facts dt {
+    opacity: 0.75;
+}
+.facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+.word-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 18px;
+}
+.word-actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition:
+        transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
+        background 0.2s;
+}
+.word-actions button:hover {
+    background: rgba(255, 255, 255, 0.24);
+    transform: translateY(-2px);
+}
+.word-actions button[aria-pressed='true'] {
+    background: #fff;
+    color: var(--fav);
+}
+.related h2,
+.similar h2,
+.examples h2,
+.sense-index h2 {
+    margin: 0 4px 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.related div,
+.meanings li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.related {
+    text-align: center;
+}
+.related div {
+    justify-content: center;
+}
+.chip {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--tint);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    transition:
+        transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
+        background 0.2s,
+        color 0.2s;
+}
+.chip:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    transform: translateY(-2px);
+}
+.related .chip {
+    background: var(--card);
+    font:
+        400 calc(1.45rem * var(--ts)) / 1.7 Amiri,
+        serif;
+}
+.related .chip:hover {
+    background: var(--primary);
+}
+.meaning-grid {
+    margin-top: 6px;
+}
+.meanings {
+    padding: 12px 16px 16px;
+    animation: rise 0.5s 0.15s both;
+}
+.meanings + .meanings {
+    animation-delay: 0.25s;
+}
+.meanings header {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.meanings h2 {
+    margin: 0 auto 0 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+.meanings .icon {
+    color: var(--muted);
+}
+.meanings ol {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: sense;
+    font-size: calc(1.05rem * var(--ts));
+}
+.meanings li + li {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+}
+.meanings .numbered li::before {
+    counter-increment: sense;
+    content: counter(sense);
+    width: 1.7em;
+    height: 1.7em;
+    align-self: center;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 0.75em;
+    font-weight: 700;
+}
+.examples {
+    padding: 16px 18px;
+}
+.examples figure {
+    margin: 0;
+    padding: 10px 0;
+}
+.examples figure + figure {
+    border-top: 1px dashed var(--line);
+}
+.examples p {
+    margin: 0 0 4px;
+    font:
+        400 calc(1.5rem * var(--ts)) / 1.8 Amiri,
+        serif;
+}
+.examples figcaption {
+    color: var(--muted);
+}
+.similar {
+    margin-top: 22px;
+}
+.similar > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+}
+.similar .card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 18px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+.similar .card:hover {
+    transform: translateY(-3px);
+}
+.similar-arabic {
+    font:
+        400 calc(1.7rem * var(--ts)) / 1.7 Amiri,
+        serif;
+    color: var(--text);
+}
+.report-open,
+.report-done {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin: 26px 0 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.report-open:hover {
+    color: var(--primary);
+}
+.report-open .i,
+.report-done .i {
+    width: 18px;
+    height: 18px;
+}
+.report {
+    display: grid;
+    gap: 10px;
+    margin-top: 26px;
+    padding: 16px 18px;
+}
+.report label {
+    font-weight: 600;
+}
+.report textarea {
+    font: inherit;
+    color: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    resize: vertical;
+}
+.report p {
+    margin: 0;
+    color: var(--mark);
+    font-size: 0.85rem;
+}
+.report .trap {
+    position: absolute;
+    left: -9999px;
+}
+.report-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.report-actions button {
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 18px;
+    background: var(--chip);
+    font-weight: 500;
+}
+.report-actions .send {
+    background: var(--primary);
+    color: var(--on-primary);
 }
 .page {
     padding-top: 4px;
@@ -1190,7 +1407,6 @@ body:has(.welcome) {
     }
 }
 .searchcard:focus-within {
-    animation: none;
     box-shadow:
         0 0 0 4px rgba(18, 101, 200, 0.14),
         var(--shadow);
@@ -1931,4 +2147,1198 @@ main.wide,
     .block {
         padding: 20px 18px;
     }
+}
+
+/* front page: searches to try, the word of the day and the size of the dictionary */
+.try-words {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 4px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+.today {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    margin: 18px 0 0;
+    padding: 18px 40px 16px;
+    border-radius: 28px;
+    text-align: center;
+    color: #fff;
+    background:
+        radial-gradient(120% 100% at 90% 0%, rgba(92, 200, 255, 0.55), transparent 55%),
+        linear-gradient(140deg, #0a3f86, #1265c8 60%, #0d4fa3);
+    box-shadow: 0 22px 44px -18px rgba(8, 57, 130, 0.65);
+    animation: rise 0.5s 0.3s both;
+    transition: transform 0.25s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.today:hover {
+    transform: translateY(-4px);
+}
+.today-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+.today-arabic {
+    font:
+        400 2.6rem / 1.7 Amiri,
+        serif;
+}
+.today-meaning {
+    font-weight: 600;
+}
+.today-english {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+.today .i {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    translate: 0 -50%;
+    opacity: 0.7;
+}
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    animation: rise 0.5s 0.4s both;
+}
+.numbers li {
+    padding: 12px 6px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid var(--line);
+}
+.numbers b {
+    display: block;
+    font-size: 1.15rem;
+    color: var(--primary);
+}
+
+/* Community: suggestions and votes. */
+.community .intro {
+    color: var(--muted);
+    margin: 8px 0 14px;
+}
+.who,
+.tabs,
+.suggestion footer,
+.moderate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.who {
+    justify-content: flex-end;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.who a,
+.who button {
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font-weight: 600;
+}
+.notice {
+    background: var(--chip);
+    border-radius: 14px;
+    padding: 10px 14px;
+}
+.notice.problem {
+    color: var(--mark);
+}
+.tabs a,
+.suggestion button {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 16px;
+    background: var(--chip);
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: none;
+}
+.tabs a[aria-current],
+.suggestion button[aria-pressed='true'] {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.suggestion {
+    padding: 14px 18px;
+}
+.suggestion header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.suggestion header a {
+    font:
+        400 1.8rem / 1.7 Amiri,
+        serif;
+    color: var(--text);
+}
+.suggestion dl {
+    margin: 8px 0;
+}
+.suggestion dl div {
+    display: flex;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--line);
+}
+.suggestion dt {
+    width: 62px;
+    flex: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.suggestion dd {
+    margin: 0;
+    display: grid;
+}
+.suggestion del {
+    color: var(--muted);
+}
+.suggestion ins {
+    text-decoration: none;
+    font-weight: 600;
+}
+.suggestion .why {
+    color: var(--muted);
+}
+.score {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.community-form {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+}
+.community-form label {
+    display: grid;
+    gap: 4px;
+    font-weight: 500;
+}
+.community-form input,
+.community-form select {
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    background: none;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    width: 100%;
+}
+.community-form input[lang='ar'] {
+    font-family: Amiri, serif;
+    font-size: 1.2rem;
+}
+.community-form small {
+    color: var(--muted);
+    font-weight: 400;
+}
+.checked {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    color: #0b6b3a;
+    font-size: 0.85rem;
+    margin: 8px 0 0;
+}
+.checked .i {
+    width: 16px;
+    height: 16px;
+}
+.suggest-link {
+    display: block;
+    text-align: center;
+    margin-top: 26px;
+    color: var(--primary);
+    font-weight: 600;
+}
+.safety {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.safety summary {
+    cursor: pointer;
+}
+.safety div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.blocked button {
+    border: 0;
+    background: none;
+    color: var(--primary);
+}
+
+/* Word lists and their practice. */
+.word-list,
+.word-row {
+    display: grid;
+    gap: 4px;
+    padding: 14px 18px;
+    margin-top: 10px;
+    color: var(--text);
+    text-decoration: none;
+}
+.word-list span,
+.word-row small {
+    color: var(--muted);
+}
+.word-row span[lang='ar'] {
+    font:
+        400 1.6rem / 1.8 Amiri,
+        serif;
+}
+.word-row .soft {
+    justify-self: end;
+}
+.share-link {
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+.send.wide {
+    width: 100%;
+    margin-top: 6px;
+}
+.practice {
+    text-align: center;
+}
+.practice progress {
+    width: 100%;
+}
+.practice-word {
+    font:
+        400 3rem / 1.8 Amiri,
+        serif;
+}
+.practice-answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.practice .tabs {
+    justify-content: center;
+}
+.practice .tabs button {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 14px;
+    background: var(--chip);
+    color: var(--text);
+}
+.practice .tabs button[aria-pressed='true'] {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+.practice .tabs button:disabled {
+    opacity: 0.4;
+}
+.choice {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    text-align: left;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+}
+.choice b {
+    color: var(--primary);
+}
+.choice.right {
+    border-color: #0b6b3a;
+    background: #e3f6ea;
+}
+.choice.wrong {
+    border-color: var(--mark);
+    background: #fdecea;
+}
+.written {
+    padding: 0;
+    text-align: left;
+}
+.verdict {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0b6b3a;
+}
+.verdict.wrong {
+    color: var(--mark);
+}
+.practice .ask {
+    color: var(--primary);
+    font-weight: 600;
+}
+.choice span[lang='ar'] {
+    flex: 1;
+    font:
+        400 1.6rem / 1.8 Amiri,
+        serif;
+}
+.countdown {
+    justify-self: end;
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+.countdown.ending {
+    color: var(--mark);
+}
+
+/* Tasrif: a verb conjugated by rules. A summary, then one part at a time in tabs. */
+.tasrif {
+    padding: 18px 18px 14px;
+    margin-top: 14px;
+}
+.tasrif h2,
+.family h2 {
+    margin: 0 0 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.tasrif-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.tasrif-chips span {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--tint);
+    font-size: 0.85rem;
+    color: var(--text);
+}
+.tasrif-chips [lang='ar'],
+.tasrif-chips b[lang='ar'] {
+    font:
+        400 1.05rem/1.4 Amiri,
+        serif;
+}
+.tasrif-hint,
+.tasrif-unchecked {
+    margin: 8px 2px 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--muted);
+}
+.tasrif-unchecked {
+    margin-top: 14px;
+    color: #8a5a00;
+}
+.tasrif-line {
+    margin: 14px 0 4px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--tint);
+    font:
+        400 calc(1.4rem * var(--ts)) / 2 Amiri,
+        serif;
+    color: var(--text);
+}
+.tasrif-line small {
+    font-size: 0.8em;
+    color: var(--muted);
+}
+.tasrif-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 10px;
+}
+.tasrif-tabs button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font: 600 0.85rem/1 inherit;
+    cursor: pointer;
+}
+.tasrif-tabs button[aria-pressed='true'] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+.tasrif-scroll {
+    overflow-x: auto;
+}
+.tasrif table {
+    width: 100%;
+    border-collapse: collapse;
+    font:
+        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        serif;
+}
+.tasrif th,
+.tasrif td {
+    padding: 4px 10px;
+    text-align: right;
+    white-space: nowrap;
+}
+.tasrif thead th {
+    font-size: 0.95rem;
+    color: var(--muted);
+    border-bottom: 2px solid var(--line);
+}
+.tasrif tbody th {
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+.tasrif tbody + tbody tr:first-child > * {
+    border-top: 1px solid var(--line);
+}
+.tasrif tbody tr:nth-child(odd) td {
+    background: rgb(18 101 200 / 3%);
+}
+.tasrif h3 {
+    margin: 16px 2px 6px;
+    font-size: 0.9rem;
+}
+.tasrif-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+.tasrif-fact {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--tint);
+}
+.tasrif-fact span {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+.tasrif-fact b {
+    display: block;
+    font:
+        400 calc(1.3rem * var(--ts)) / 1.6 Amiri,
+        serif;
+    text-align: right;
+}
+.tasrif table.tasrif-declension {
+    font: 400 0.85rem/1.4 inherit;
+}
+.tasrif-declension td {
+    font:
+        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        serif;
+}
+.tasrif-declension th {
+    text-align: left;
+}
+
+/* Why the verb is conjugated as it is. */
+.tasrif-notes details {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 2px;
+}
+.tasrif-notes summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 32px;
+}
+.tasrif-notes p {
+    margin: 6px 0;
+    line-height: 1.6;
+}
+.tasrif-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font:
+        400 calc(1.2rem * var(--ts)) / 1.7 Amiri,
+        serif;
+}
+
+/* The verbs an Arabic word may come from, above the search results. */
+.origins {
+    margin-bottom: 16px;
+    padding: 14px 18px;
+
+    h2 {
+        margin: 0 0 4px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    li {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    li:last-child {
+        border-bottom: 0;
+    }
+
+    a {
+        display: grid;
+        gap: 2px;
+        text-decoration: none;
+        color: var(--text);
+    }
+
+    .origins-verb {
+        text-align: right;
+        color: var(--primary);
+        font:
+            400 calc(1.3rem * var(--ts)) / 1.6 Amiri,
+            serif;
+    }
+
+    .origins-meaning {
+        font-weight: 600;
+    }
+
+    p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+    }
+
+    p [lang='ar'] {
+        font:
+            400 1.1rem/1 Amiri,
+            serif;
+        color: var(--text);
+    }
+
+    .tasrif-unchecked {
+        margin-top: 6px;
+        font-size: 0.82rem;
+    }
+}
+
+/* The words of the same root: Arabic, meaning and tags lined up. */
+.family {
+    padding: 18px;
+    margin-top: 14px;
+
+    h2 [lang='ar'] {
+        font:
+            400 1.2rem/1 Amiri,
+            serif;
+        letter-spacing: 0;
+    }
+
+    h3 {
+        margin: 12px 2px 4px;
+        font-size: 0.9rem;
+    }
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    li a {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'meaning word' 'tags word';
+        gap: 2px 14px;
+        align-items: center;
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+        color: var(--text);
+    }
+
+    li[aria-current] a {
+        background: var(--tint);
+        border-radius: 10px;
+    }
+
+    .family-word {
+        grid-area: word;
+        font:
+            400 calc(1.45rem * var(--ts)) / 1.5 Amiri,
+            serif;
+    }
+
+    .family-meaning {
+        grid-area: meaning;
+        font-size: 0.95rem;
+    }
+
+    .family-tags {
+        grid-area: tags;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        align-items: center;
+    }
+
+    .family-mizan {
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--chip);
+        font:
+            400 1rem/1.6 Amiri,
+            serif;
+    }
+
+    .family-kind {
+        font-size: 0.78rem;
+        color: var(--muted);
+    }
+
+    .family-kind.guess {
+        font-style: italic;
+    }
+
+    .family-more {
+        margin-top: 10px;
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--primary);
+        font-weight: 600;
+        cursor: pointer;
+    }
+}
+
+/* Root letters in red, added letters in green, a root letter that changed underlined. */
+.letter-root {
+    color: #c62828;
+}
+.letter-added {
+    color: #1b7f3b;
+}
+.letter-changed {
+    color: #c62828;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.35em;
+}
+.letter-key {
+    margin: 10px 2px 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.letter-key span {
+    font-weight: 700;
+}
+
+/* Phrases built on a word, under its result card and on its page. */
+.phrase-examples {
+    margin: 4px 0 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--tint);
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    li a {
+        display: grid;
+        gap: 2px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        text-decoration: none;
+        color: var(--text);
+    }
+
+    li:last-child a {
+        border-bottom: 0;
+    }
+}
+.phrase-examples-title {
+    margin: 0 0 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.example-ar {
+    font:
+        400 calc(1.25rem * var(--ts)) / 1.6 Amiri,
+        serif;
+    text-align: right;
+}
+.example-word {
+    font-weight: 700;
+    color: var(--primary);
+}
+.example-ms {
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+.phrase-examples-more {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+}
+.examples-card {
+    padding: 16px 18px;
+    margin-top: 14px;
+}
+.examples-card .phrase-examples {
+    margin: 0;
+    padding: 0;
+    background: none;
+}
+.built-on {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.built-on a {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--tint);
+    color: var(--text);
+    text-decoration: none;
+}
+.built-on [lang='ar'] {
+    font:
+        400 1.2rem/1.5 Amiri,
+        serif;
+}
+.built-on small {
+    color: var(--muted);
+}
+
+/* A word the dictionary wrote as several entries: its senses numbered, on a card and on its page. */
+.sense-number {
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+.meaning-of {
+    font-size: 0.8em;
+    font-weight: 500;
+    color: var(--muted);
+}
+.sense-index {
+    padding: 14px 12px 12px;
+    animation: rise 0.5s 0.1s both;
+}
+.sense-index ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.sense-index li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 8px 10px;
+    border-radius: 10px;
+}
+.sense-index li.current {
+    background: var(--chip);
+    font-weight: 600;
+}
+.sense-index a {
+    color: inherit;
+    text-decoration: none;
+}
+.sense-index a:hover {
+    color: var(--primary);
+}
+
+/* How near a result is to the search, at the far end of its headword line. */
+.relevance {
+    order: 99;
+    /* The line runs right to left: the space taken on the badge's right puts it at the far left. */
+    margin-right: auto;
+    align-self: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font:
+        700 0.7rem/1.5 system-ui,
+        sans-serif;
+    white-space: nowrap;
+}
+.relevance.high {
+    background: #e3f4e8;
+    color: #1d7a3e;
+}
+.relevance.mid {
+    background: var(--chip);
+    color: var(--primary);
+}
+.relevance.low {
+    background: #eef1f5;
+    color: var(--muted);
+}
+
+/* Meanings the dictionary gives together with the one searched, above the results. */
+.similar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 4px 12px;
+
+    > span {
+        margin-right: 4px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .chip {
+        text-transform: capitalize;
+    }
+
+    .chip[lang='ar'] {
+        font:
+            400 calc(1.15rem * var(--ts)) / 1.4 Amiri,
+            serif;
+    }
+}
+
+/* On a result card the phrases stand alone: no box, no title, a line above. */
+.phrase-examples.quiet {
+    margin: 0 0 8px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+
+    li a {
+        display: flex;
+        flex-direction: row-reverse;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2px 12px;
+        padding: 4px 0;
+        border-bottom: 0;
+    }
+
+    .example-ar {
+        font-size: calc(1.1rem * var(--ts));
+    }
+
+    .example-ms {
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+}
+
+/* Nahwu: sentences teachers approved, each word coloured by its place in the sentence. */
+.nahwu-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+.nahwu-levels .chip[aria-current='page'] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+.nahwu-row {
+    display: grid;
+    gap: 4px;
+    padding: 14px 18px;
+}
+.nahwu-row span[lang='ar'] {
+    font-family: Amiri, serif;
+    font-size: 1.5rem;
+}
+.nahwu-row small,
+.nahwu-translation {
+    color: var(--muted);
+}
+.nahwu-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin: 16px 0 8px;
+    font-family: Amiri, serif;
+    font-size: 2rem;
+    line-height: 1.8;
+}
+.nahwu-sentence button {
+    border: 0;
+    background: none;
+    font: inherit;
+    padding: 0 6px;
+    border-radius: 10px;
+    border-bottom: 3px solid transparent;
+}
+.nahwu-sentence button[aria-pressed='true'] {
+    background: var(--tint);
+    border-bottom-color: currentColor;
+}
+.nahwu-card {
+    padding: 14px 18px;
+}
+.nahwu-card h2 {
+    font-family: Amiri, serif;
+    font-size: 1.8rem;
+    font-weight: 400;
+}
+.nahwu-card dl {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0;
+}
+.nahwu-card dl div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.nahwu-card dt {
+    color: var(--muted);
+    min-width: 7rem;
+}
+.nahwu-card dd span[lang='ar'],
+.nahwu-irab {
+    font-family: Amiri, serif;
+    font-size: 1.2rem;
+}
+.nahwu-irab {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--tint);
+}
+.nahwu-lookup {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--primary);
+    font-weight: 500;
+}
+[data-role='mubtada'],
+[data-role='fail'] {
+    color: #0b6aa2;
+}
+[data-role='khabar'] {
+    color: #137a4b;
+}
+[data-role='fiil_madi'],
+[data-role='fiil_mudari'],
+[data-role='fiil_amr'] {
+    color: #b4233f;
+}
+[data-role='maful_bih'] {
+    color: #a35a00;
+}
+[data-role='harf_jar'] {
+    color: #6b3fb5;
+}
+[data-role='majrur'] {
+    color: #a2287d;
+}
+[data-role='mudaf_ilayh'] {
+    color: #0f7470;
+}
+[data-role='badal'] {
+    color: #b2430f;
+}
+.check-form {
+    display: grid;
+    gap: 12px;
+    padding: 16px 18px;
+}
+.check-form label {
+    font-weight: 600;
+}
+.check-form textarea {
+    font: inherit;
+    color: inherit;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    resize: vertical;
+}
+.check-actions,
+.check-languages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.check-actions {
+    justify-content: space-between;
+}
+.check-languages .chip[aria-checked='true'],
+.check-actions > .chip[aria-current='true'] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+.check-actions .send {
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 22px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+}
+.check-actions .send:disabled {
+    opacity: 0.55;
+}
+.check-problem {
+    margin: 0;
+    color: var(--mark);
+    font-size: 0.85rem;
+}
+.check-text {
+    padding: 16px 18px;
+    font-size: 1.1rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+}
+.check-text[lang='ar'] {
+    font:
+        400 calc(1.6rem * var(--ts)) / 2 Amiri,
+        serif;
+}
+.check-mistake {
+    text-decoration: underline wavy var(--mark);
+    text-underline-offset: 5px;
+}
+.check-lit {
+    background: var(--chip);
+    border-radius: 6px;
+}
+.check-result h2 {
+    font-size: 1rem;
+    margin: 22px 4px 4px;
+}
+.check-findings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.check-finding {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    margin: 10px 0;
+    padding: 12px 16px;
+    border: 2px solid transparent;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.check-finding.mistake {
+    border-inline-start-color: var(--mark);
+}
+.check-finding.note {
+    border-inline-start-color: var(--primary);
+}
+.check-finding[aria-pressed='true'] {
+    border-color: var(--primary);
+}
+.check-heading {
+    display: flex;
+    gap: 8px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
+.check-likely {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--tint);
+    text-transform: none;
+    letter-spacing: 0;
+}
+.check-part {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.05rem;
+}
+.check-part [lang='ar'] {
+    font:
+        400 calc(1.4rem * var(--ts)) / 1.7 Amiri,
+        serif;
+}
+.check-part .i {
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+}
+.check-part[dir='rtl'] .i {
+    transform: scaleX(-1);
+}
+.check-finding.mistake .check-part > span:first-child {
+    color: var(--mark);
+}
+.check-explanation {
+    color: var(--muted);
+}
+.check-none,
+.check-preview {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.check-preview {
+    margin-top: 26px;
+    font-size: 0.8rem;
+}
+.check-none .i,
+.check-preview .i {
+    flex: none;
+    width: 18px;
+    height: 18px;
 }

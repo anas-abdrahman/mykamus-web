@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useInstall } from '../lib/install';
@@ -9,12 +9,17 @@ import AppPromo from './AppPromo';
 import Icon from './Icon';
 import SplashFlight from './SplashFlight';
 
+// The public pages' look. The admin pages bring their own (css/admin.css).
+import '../../css/app.css';
+
 export default function Layout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
     const [message, setMessage] = useState('');
     const [visible, setVisible] = useState(false);
     const menuRef = useRef<HTMLDetailsElement>(null);
     const textScale = useStored<number>('textScale', 1);
     const { canInstall, install } = useInstall();
+    const page = usePage();
+    const { community, wordLists } = page.props as { community?: boolean; wordLists?: boolean };
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -106,6 +111,24 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                         <Link href="/favorites?tab=history">
                             <Icon name="history" /> History
                         </Link>
+                        <Link href="/check">
+                            <Icon name="check" /> Check a sentence
+                        </Link>
+                        {community && (
+                            <Link href="/community">
+                                <Icon name="check" /> Community
+                            </Link>
+                        )}
+                        {wordLists && (
+                            <Link href="/community/lists">
+                                <Icon name="check" /> Word lists
+                            </Link>
+                        )}
+                        {wordLists && (
+                            <Link href="/community/study">
+                                <Icon name="history" /> Keep your progress
+                            </Link>
+                        )}
                         <Link href="/developers">
                             <Icon name="code" /> API for developers
                         </Link>
@@ -139,7 +162,8 @@ export default function Layout({ children, wide = false }: { children: ReactNode
                 </nav>
                 <p>© MyNasmah · Arabic · Malay · English dictionary</p>
             </footer>
-            <AppPromo />
+            {/* The banner would sit on top of the forms' buttons. */}
+            {!/^\/(community|list\/)/.test(page.url) && <AppPromo />}
             <div id="toast" role="status" className={visible ? 'on' : ''}>
                 {message}
             </div>

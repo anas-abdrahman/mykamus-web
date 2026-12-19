@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main, go]
     pull_request:
 
 permissions:
@@ -13,42 +13,25 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    rust:
-        name: Rust
+    test:
+        name: Test
         runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:17
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                    POSTGRES_DB: mykamus
+                ports: ['5432:5432']
+                options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
         env:
-            CARGO_TERM_COLOR: always
-            CARGO_INCREMENTAL: 0
-            # Override .cargo/config.toml's shared local build-dir for rust-cache...
-            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            # This project uses SQLite: no database service is needed.
-            DB_CONNECTION: sqlite
-            DATABASE_URL: sqlite://storage/app/database.sqlite?mode=rwc
+            DATABASE_URL: postgres://postgres@127.0.0.1:5432/mykamus
         steps:
             - uses: actions/checkout@v7
 
-            - uses: dtolnay/rust-toolchain@stable
+            - uses: actions/setup-go@v6
               with:
-                  components: rustfmt, clippy
-
-            - name: Check formatting
-              run: cargo fmt --check
-
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  cache-on-failure: true
-
-            - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
-
-            - name: Test
-              run: cargo test
-
-    frontend:
-        name: Frontend
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
+                  go-version-file: go.mod
 
             - uses: actions/setup-node@v7
               with:
@@ -61,8 +44,25 @@ jobs:
             - name: Typecheck
               run: npm run types:check
 
-            - name: Lint and format
+            - name: Lint and format the frontend
               run: npm run check
 
+            - name: Test the frontend
+              run: npm test
+
             - name: Build assets
-              run: npm run build
+              run: npm run build:ssr
+
+            - name: Check Go formatting
+              run: test -z "$(git ls-files '*.go' | xargs gofmt -l)"
+
+            - name: Vet
+              run: go vet ./...
+
+            - name: Lint
+              uses: golangci/golangci-lint-action@v8
+              with:
+                  version: latest
+
+            - name: Test
+              run: go test ./...
