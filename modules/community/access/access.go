@@ -3,7 +3,6 @@ package access
 
 import (
 	"context"
-	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -24,7 +23,7 @@ type Registration struct {
 
 // Create makes a learner account with its profile.
 func Create(ctx context.Context, form Registration) (models.User, error) {
-	email := strings.ToLower(strings.TrimSpace(form.Email))
+	email := NormalizeEmail(form.Email)
 	var user models.User
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if exists, err := model.Query[models.User]().WhereEq("email", email).Exists(ctx); err != nil {

@@ -2,18 +2,12 @@ package commands
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"strings"
 
 	"go.laravel.com/console"
-	"go.laravel.com/hash"
-	"go.laravel.com/model"
 
-	"app/models"
+	"app/modules/community/access"
 )
-
-const leastPasswordLength = 10
 
 // CreateAdmin adds an admin. There is no sign-up page.
 type CreateAdmin struct{}
@@ -34,27 +28,16 @@ func (CreateAdmin) Run(ctx context.Context, c *console.Console) error {
 	if err != nil {
 		return err
 	}
-	password, err := c.Secret(ctx, fmt.Sprintf("Password (at least %d characters)", leastPasswordLength), console.Required())
+	password, err := c.Secret(ctx, fmt.Sprintf("Password (at least %d characters)", access.LeastAdminPasswordLength),
+		console.Required())
 	if err != nil {
 		return err
-	}
-	if len([]rune(password)) < leastPasswordLength {
-		return errors.New("the password is too short")
 	}
 
-	hashed, err := hash.Make(ctx, password)
+	admin, err := access.CreateAdmin(ctx, name, email, password)
 	if err != nil {
 		return err
 	}
-	user := models.User{
-		Name:     name,
-		Email:    strings.ToLower(strings.TrimSpace(email)),
-		Role:     models.Admin,
-		Password: hashed,
-	}
-	if err := model.Create(ctx, &user); err != nil {
-		return err
-	}
-	c.Successf("Created admin %s.", user.Email)
+	c.Successf("Created admin %s.", admin.Email)
 	return nil
 }

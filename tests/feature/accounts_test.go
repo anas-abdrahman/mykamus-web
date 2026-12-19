@@ -1,11 +1,14 @@
 package feature_test
 
 import (
+	"errors"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
@@ -97,5 +100,29 @@ func TestTheLastAdminStays(t *testing.T) {
 	user := client.Create(factories.User, func(u *models.User) { u.Role = models.Admin })
 	if err := access.Delete(client.Context(), user.ID); err == nil {
 		t.Fatal("the last admin was deleted")
+	}
+}
+
+// An admin is made with a long enough password and an e-mail address no other account has, kept in lower case.
+func TestCreateAdmin(t *testing.T) {
+	client := open(t)
+	ctx := client.Context()
+	password := strings.Repeat("a", access.LeastAdminPasswordLength)
+
+	if _, err := access.CreateAdmin(ctx, "Admin", "admin@example.com", password[1:]); !errors.Is(err, access.ErrPasswordTooShort) {
+		t.Fatalf("short password: got %v, want ErrPasswordTooShort", err)
+	}
+	admin, err := access.CreateAdmin(ctx, " Admin ", " Admin@Example.com ", password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if admin.Name != "Admin" || admin.Email != "admin@example.com" || admin.Role != models.Admin {
+		t.Errorf("got %q %q %q, want the trimmed name, the lower-case address and the admin role", admin.Name, admin.Email, admin.Role)
+	}
+	if !hash.Check(password, admin.Password) {
+		t.Error("the password does not match its hash")
+	}
+	if _, err := access.CreateAdmin(ctx, "Other", "ADMIN@example.com", password); !errors.Is(err, access.ErrEmailTaken) {
+		t.Fatalf("taken address: got %v, want ErrEmailTaken", err)
 	}
 }

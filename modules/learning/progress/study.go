@@ -34,7 +34,8 @@ type StudyRecord struct {
 // Valid says whether a record could have come from the browser's study.
 func (record StudyRecord) Valid() bool {
 	return record.EntryID > 0 && slices.Contains(models.Skills(), record.Skill) &&
-		record.Box >= 0 && record.Box <= highestBox && record.Recalls >= 0 && record.AnsweredAt >= 0
+		record.Box >= 0 && record.Box <= highestBox && record.Due >= 0 && record.Counted >= models.NeverCounted &&
+		record.Recalls >= 0 && record.AnsweredAt >= 0
 }
 
 // StudyKey is how the browser names a record: the entry and the skill, as "12:meaning".

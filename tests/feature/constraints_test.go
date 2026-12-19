@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"maps"
 	"strings"
 	"testing"
 
@@ -44,10 +45,31 @@ func TestTheDatabaseRefusesBrokenRows(t *testing.T) {
 		"decks_title_check": func(ctx context.Context) error {
 			return db.Table(tables.Decks).Insert(ctx, db.Values{"owner_id": owner.ID, "title": ""})
 		},
+		"study_records_due_day_check": func(ctx context.Context) error {
+			return db.Table(tables.StudyRecords).Insert(ctx, studyRecord(owner, db.Values{"due_day": -1}))
+		},
+		"study_records_counted_day_check": func(ctx context.Context) error {
+			return db.Table(tables.StudyRecords).Insert(ctx, studyRecord(owner, db.Values{"counted_day": models.NeverCounted - 1}))
+		},
+		"reports_resolved_check": func(ctx context.Context) error {
+			return db.Table(tables.Reports).Insert(ctx, db.Values{
+				"entry_id": 1, "message": "Wrong meaning", "resolved_by": owner.ID,
+			})
+		},
 	} {
 		err := db.Transaction(client.Context(), write)
 		if err == nil || !strings.Contains(err.Error(), constraint) {
 			t.Errorf("%s: got %v, want the row refused", constraint, err)
 		}
 	}
+}
+
+// studyRecord is a valid study record of the first entry, with the given columns changed.
+func studyRecord(owner models.User, changes db.Values) db.Values {
+	record := db.Values{
+		"user_id": owner.ID, "entry_id": 1, "skill": models.SkillMeaning,
+		"box": 0, "due_day": 0, "recalls": 0, "counted_day": models.NeverCounted,
+	}
+	maps.Copy(record, changes)
+	return record
 }

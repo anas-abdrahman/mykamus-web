@@ -124,6 +124,10 @@ const (
 // Skills are all the skills a learner practises.
 func Skills() []Skill { return []Skill{SkillMeaning, SkillSpelling} }
 
+// NeverCounted is the counted day of a study record whose word was never yet recalled or missed. Days are counted
+// from 1 January 1970, so every real day is zero or more.
+const NeverCounted = -1
+
 // Direction is which way a script is read.
 type Direction string
 

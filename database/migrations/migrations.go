@@ -24,6 +24,8 @@ var All = []db.Migration{
 	{Name: "2026_12_14_000012_create_learning_tables", Run: createLearningTables},
 	{Name: "2026_12_14_000013_create_community_tables", Run: createCommunityTables},
 	{Name: "2026_12_14_000014_create_progress_tables", Run: createProgressTables},
+	{Name: "2026_12_19_000001_add_day_checks_to_study_records_table", Run: addDayChecksToStudyRecordsTable},
+	{Name: "2026_12_19_000002_add_resolved_check_to_reports_table", Run: addResolvedCheckToReportsTable},
 }
 
 // The Postgres schemas the tables live in, one for each part of the system.

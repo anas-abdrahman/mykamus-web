@@ -2,12 +2,12 @@ package seeders
 
 import (
 	"context"
-	"strings"
+	"fmt"
 
-	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
 	"app/models"
+	"app/modules/community/access"
 	"app/services"
 )
 
@@ -15,7 +15,8 @@ import (
 const roleColumn = "role"
 
 // Admin adds the first admin from SEED_ADMIN_NAME, SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD. It adds nobody when
-// there is an admin already or no password is given, so no server gets an account with a known password.
+// there is an admin already or no password is given, so no server gets an account with a known password. A password
+// too short for an admin stops the seeding, so a deployment never starts with a weak admin.
 func Admin(ctx context.Context) error {
 	exists, err := adminExists(ctx)
 	if err != nil || exists {
@@ -26,16 +27,10 @@ func Admin(ctx context.Context) error {
 		return nil
 	}
 
-	hashed, err := hash.Make(ctx, seed.Password)
-	if err != nil {
-		return err
+	if _, err := access.CreateAdmin(ctx, seed.Name, seed.Email, seed.Password); err != nil {
+		return fmt.Errorf("SEED_ADMIN_PASSWORD and SEED_ADMIN_EMAIL: %w", err)
 	}
-	return model.Create(ctx, &models.User{
-		Name:     seed.Name,
-		Email:    strings.ToLower(strings.TrimSpace(seed.Email)),
-		Role:     models.Admin,
-		Password: hashed,
-	})
+	return nil
 }
 
 // adminExists tells whether any account is an admin.
